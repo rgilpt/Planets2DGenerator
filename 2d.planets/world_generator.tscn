@@ -1,0 +1,18 @@
+[gd_scene load_steps=3 format=3 uid="uid://b7fpihpoxiq30"]
+
+[ext_resource type="Script" uid="uid://dv16l0e4qnbai" path="res://world_generator.gd" id="1_g11jo"]
+[ext_resource type="Texture2D" uid="uid://ygav5i7myws0" path="res://assets/planeWhite.png" id="2_1n2ho"]
+
+[node name="WorldGenerator" type="Node2D"]
+script = ExtResource("1_g11jo")
+
+[node name="Planet" type="Sprite2D" parent="."]
+texture_filter = 1
+position = Vector2(208, 150)
+texture = ExtResource("2_1n2ho")
+
+[node name="Label" type="Label" parent="."]
+offset_left = 178.0
+offset_top = 36.0
+offset_right = 218.0
+offset_bottom = 59.0
