@@ -1,0 +1,14 @@
+[gd_scene format=3 uid="uid://csrspjvsrwgrf"]
+
+[ext_resource type="Script" uid="uid://xtwapmc5fb8v" path="res://scenes/eva_suit.gd" id="1_script"]
+[ext_resource type="Texture2D" uid="uid://dwfvmflqd3hff" path="res://assets/characters.png" id="2_fq1xj"]
+
+[node name="EvaSuit" type="Node2D" unique_id=2135339022]
+script = ExtResource("1_script")
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1216278841]
+texture_filter = 1
+texture = ExtResource("2_fq1xj")
+hframes = 4
+region_enabled = true
+region_rect = Rect2(0, 0, 64, 16)

@@ -1,0 +1,583 @@
+{
+  "_metadata": {
+    "title": "Stellar Habitable Zone & Planet Generation Database",
+    "version": "1.0",
+    "sources": [
+      "Kopparapu et al. 2013, ApJ 765:131 — Habitable Zones Around Main-Sequence Stars: New Estimates",
+      "Kopparapu et al. 2014, ApJL 787:L29 — Habitable Zones Around Main-Sequence Stars: Dependence on Planetary Mass",
+      "Ramirez & Kaltenegger 2016, ApJ 823:6 — Habitable Zones of Post-Main-Sequence Stars",
+      "Heller & Armstrong 2014, Astrobiology 14:1 — Superhabitable Worlds",
+      "Heller & Barnes 2013, Astrobiology 13:18 — Habitability of Extrasolar Moons",
+      "Reynolds, McKay & Kasting 1987, GRL 14:1420 — Europa: Tidal Heating of an Ice-Covered Ocean",
+      "Dressing & Charbonneau 2015, ApJ 807:45 — The Occurrence of Potentially Habitable Planets Around M Dwarfs",
+      "Gray & Corbally 2009, Stellar Spectral Classification, Princeton University Press"
+    ],
+    "hz_formula": {
+      "description": "Habitable zone distance in AU. Seff values from Kopparapu 2013 Table 3.",
+      "formula": "d_au = sqrt(L_star_solar / Seff)",
+      "seff_boundaries": {
+        "recent_venus_inner_optimistic": 1.776,
+        "runaway_greenhouse_inner_conservative": 1.04,
+        "maximum_greenhouse_outer_conservative": 0.356,
+        "early_mars_outer_optimistic": 0.320
+      }
+    },
+    "snow_line_formula": "d_snow_au = 2.7 * sqrt(L_star_solar)",
+    "inferno_threshold": "0.30 * hz_inner_optimistic",
+    "game_notes": "Zone boundaries use OPTIMISTIC HZ limits for planet placement. Planet type weights sum to 100 per zone. Anomaly probabilities are independent rolls applied after the base type is chosen. Moons of gas giants in cold/frozen zones may be flagged as pseudo-goldilocks candidates."
+  },
+
+  "zones": {
+    "inferno": {
+      "name": "Inferno Zone",
+      "description": "Extreme proximity to the star. Surface temperatures exceed 600 C. Atmospheres are stripped by radiation pressure and extreme tidal forces. Only bare silicate rock or active magma survives.",
+      "typical_surface_temp_C": [600, 3000],
+      "liquid_water": false,
+      "atmosphere_likely": false,
+      "planet_biome_hint": "Lava world, tidally locked, glowing-hot regolith"
+    },
+    "hot": {
+      "name": "Hot Zone",
+      "description": "Too hot for surface liquid water. Dense CO2-SO2 atmospheres possible, creating extreme greenhouse conditions. Venus is the real-world example at the transition edge.",
+      "typical_surface_temp_C": [100, 600],
+      "liquid_water": false,
+      "atmosphere_likely": true,
+      "planet_biome_hint": "Sulphuric acid clouds, crushing pressure, no liquid water"
+    },
+    "goldilocks": {
+      "name": "Goldilocks Zone",
+      "description": "The circumstellar habitable zone where liquid water is stable on a planetary surface under sufficient atmospheric pressure. Based on optimistic Kopparapu 2013 limits (Recent Venus inner, Early Mars outer).",
+      "typical_surface_temp_C": [-30, 80],
+      "liquid_water": true,
+      "atmosphere_likely": true,
+      "planet_biome_hint": "Liquid oceans, temperate continents, biosphere possible"
+    },
+    "cold": {
+      "name": "Cold Zone",
+      "description": "Beyond the outer habitable zone but inside the volatile frost line. Surface water freezes. Subsurface liquid water possible via geothermal or tidal heating. Corresponds roughly to the Mars-asteroid belt region in our system.",
+      "typical_surface_temp_C": [-130, -30],
+      "liquid_water": false,
+      "liquid_water_subsurface": true,
+      "atmosphere_likely": true,
+      "planet_biome_hint": "Permafrost, dry plains, possible cryovolcanism"
+    },
+    "frozen": {
+      "name": "Frozen Zone",
+      "description": "Beyond the volatile frost line (snow line). Water, CO2 and other volatiles condense as solids, enabling the rapid accretion of gas giant cores. Corresponds to Jupiter and beyond in our system. Moons of gas giants here are candidates for pseudo-goldilocks conditions.",
+      "typical_surface_temp_C": [-230, -130],
+      "liquid_water": false,
+      "liquid_water_subsurface": true,
+      "atmosphere_likely": false,
+      "planet_biome_hint": "Gas giants, ice moons, ammonia ice, dark outer system"
+    }
+  },
+
+  "star_types": [
+    {
+      "id": "M",
+      "name": "Red Dwarf",
+      "spectral_class": "M",
+      "frequency": 0.76,
+      "color_hex": "#ff5522",
+      "luminosity_solar": { "min": 0.001, "max": 0.08, "typical": 0.04 },
+      "temperature_K": { "min": 2400, "max": 3700, "typical": 3200 },
+      "mass_solar": { "min": 0.08, "max": 0.45, "typical": 0.30 },
+      "radius_solar": { "min": 0.10, "max": 0.70, "typical": 0.35 },
+      "lifespan_Gyr": { "min": 45.0, "max": 200.0, "typical": 100.0 },
+      "hz_au": {
+        "inner_optimistic": 0.15,
+        "inner_conservative": 0.20,
+        "outer_conservative": 0.33,
+        "outer_optimistic": 0.35
+      },
+      "zones_au": {
+        "inferno":    { "min": 0.00, "max": 0.05 },
+        "hot":        { "min": 0.05, "max": 0.15 },
+        "goldilocks": { "min": 0.15, "max": 0.35 },
+        "cold":       { "min": 0.35, "max": 0.54 },
+        "frozen":     { "min": 0.54, "max": 10.0 }
+      },
+      "snow_line_au": 0.54,
+      "tidal_lock_radius_au": 0.30,
+      "max_system_au": 8.0,
+      "flare_activity": "high",
+      "xuv_flux_relative": "extreme",
+      "special_conditions": [
+        "tidal_locking_likely_in_hz",
+        "stellar_flares_strip_atmospheres",
+        "atmospheric_erosion_by_xuv",
+        "very_long_lifespan"
+      ],
+      "notes": "Most common star (76 percent of all stars). HZ planets almost certainly tidally locked — one side permanently facing the star, one permanently dark. Frequent X-ray/UV flares can destroy ozone and erode atmospheres over Gyr timescales. The long lifespan (45-200 Gyr) in principle allows complex evolution if planets retain atmospheres. Real candidates: TRAPPIST-1 system, Proxima Centauri b.",
+      "planet_type_weights_by_zone": {
+        "inferno":    { "VOLCANIC": 65, "ARID": 25, "DESERT": 10 },
+        "hot":        { "VOLCANIC": 25, "ARID": 35, "DESERT": 30, "TERRESTRIAL": 5, "GAS_GIANT": 5 },
+        "goldilocks": { "TERRESTRIAL": 30, "OCEANIC": 20, "ARID": 22, "DESERT": 18, "VOLCANIC": 7, "GAS_GIANT": 3 },
+        "cold":       { "FROZEN": 45, "ARID": 25, "DESERT": 20, "TERRESTRIAL": 8, "OCEANIC": 2 },
+        "frozen":     { "GAS_GIANT": 25, "FROZEN": 60, "ARID": 8, "DESERT": 7 }
+      }
+    },
+    {
+      "id": "K",
+      "name": "Orange Dwarf",
+      "spectral_class": "K",
+      "frequency": 0.12,
+      "color_hex": "#ff8833",
+      "luminosity_solar": { "min": 0.08, "max": 0.60, "typical": 0.30 },
+      "temperature_K": { "min": 3700, "max": 5200, "typical": 4500 },
+      "mass_solar": { "min": 0.45, "max": 0.80, "typical": 0.65 },
+      "radius_solar": { "min": 0.70, "max": 0.96, "typical": 0.85 },
+      "lifespan_Gyr": { "min": 15.0, "max": 70.0, "typical": 30.0 },
+      "hz_au": {
+        "inner_optimistic": 0.41,
+        "inner_conservative": 0.54,
+        "outer_conservative": 0.90,
+        "outer_optimistic": 0.97
+      },
+      "zones_au": {
+        "inferno":    { "min": 0.00, "max": 0.12 },
+        "hot":        { "min": 0.12, "max": 0.41 },
+        "goldilocks": { "min": 0.41, "max": 0.97 },
+        "cold":       { "min": 0.97, "max": 1.48 },
+        "frozen":     { "min": 1.48, "max": 20.0 }
+      },
+      "snow_line_au": 1.48,
+      "tidal_lock_radius_au": 0.15,
+      "max_system_au": 15.0,
+      "flare_activity": "low",
+      "xuv_flux_relative": "low",
+      "special_conditions": [
+        "superhabitable_candidate",
+        "stable_long_lived",
+        "minimal_tidal_locking_in_hz"
+      ],
+      "notes": "Often called the 'superhabitable' sweet spot (Heller & Armstrong 2014). Lower flare activity than M dwarfs, longer lifespan than G stars (15-70 Gyr). HZ planets are generally NOT tidally locked. The combination of stability, longevity and moderate radiation makes K dwarfs statistically more likely to host complex life than G stars. Alpha Centauri B is a K1V star.",
+      "planet_type_weights_by_zone": {
+        "inferno":    { "VOLCANIC": 60, "ARID": 28, "DESERT": 12 },
+        "hot":        { "VOLCANIC": 20, "ARID": 30, "DESERT": 35, "TERRESTRIAL": 10, "GAS_GIANT": 5 },
+        "goldilocks": { "TERRESTRIAL": 35, "OCEANIC": 25, "ARID": 18, "DESERT": 14, "VOLCANIC": 5, "GAS_GIANT": 3 },
+        "cold":       { "FROZEN": 40, "ARID": 25, "DESERT": 20, "TERRESTRIAL": 12, "OCEANIC": 3 },
+        "frozen":     { "GAS_GIANT": 35, "FROZEN": 52, "ARID": 8, "DESERT": 5 }
+      }
+    },
+    {
+      "id": "G",
+      "name": "Yellow Dwarf",
+      "spectral_class": "G",
+      "frequency": 0.07,
+      "color_hex": "#ffee44",
+      "luminosity_solar": { "min": 0.60, "max": 1.50, "typical": 1.00 },
+      "temperature_K": { "min": 5200, "max": 6000, "typical": 5780 },
+      "mass_solar": { "min": 0.80, "max": 1.04, "typical": 1.00 },
+      "radius_solar": { "min": 0.96, "max": 1.15, "typical": 1.00 },
+      "lifespan_Gyr": { "min": 7.0, "max": 15.0, "typical": 10.0 },
+      "hz_au": {
+        "inner_optimistic": 0.75,
+        "inner_conservative": 0.98,
+        "outer_conservative": 1.67,
+        "outer_optimistic": 1.77
+      },
+      "zones_au": {
+        "inferno":    { "min": 0.00, "max": 0.22 },
+        "hot":        { "min": 0.22, "max": 0.75 },
+        "goldilocks": { "min": 0.75, "max": 1.77 },
+        "cold":       { "min": 1.77, "max": 2.70 },
+        "frozen":     { "min": 2.70, "max": 40.0 }
+      },
+      "snow_line_au": 2.70,
+      "tidal_lock_radius_au": 0.05,
+      "max_system_au": 30.0,
+      "flare_activity": "low",
+      "xuv_flux_relative": "moderate",
+      "special_conditions": [
+        "solar_analog",
+        "earth_reference_system"
+      ],
+      "notes": "Our own Sun is G2V, the reference case for all habitable zone calculations. Snow line at ~2.7 AU matches observed gas giant formation in our solar system (Jupiter at 5.2 AU formed inside the frost line during migration). Earth sits near the inner conservative boundary. Mars (~1.52 AU) is just inside the outer optimistic boundary. Lifespan of ~10 Gyr allows complex multicellular life.",
+      "planet_type_weights_by_zone": {
+        "inferno":    { "VOLCANIC": 55, "ARID": 30, "DESERT": 15 },
+        "hot":        { "VOLCANIC": 18, "ARID": 28, "DESERT": 38, "TERRESTRIAL": 10, "GAS_GIANT": 6 },
+        "goldilocks": { "TERRESTRIAL": 35, "OCEANIC": 22, "ARID": 20, "DESERT": 14, "VOLCANIC": 6, "GAS_GIANT": 3 },
+        "cold":       { "FROZEN": 38, "ARID": 25, "DESERT": 20, "TERRESTRIAL": 12, "OCEANIC": 3, "GAS_GIANT": 2 },
+        "frozen":     { "GAS_GIANT": 40, "FROZEN": 48, "ARID": 6, "DESERT": 6 }
+      }
+    },
+    {
+      "id": "F",
+      "name": "Yellow-White Dwarf",
+      "spectral_class": "F",
+      "frequency": 0.03,
+      "color_hex": "#ffeebb",
+      "luminosity_solar": { "min": 1.50, "max": 6.50, "typical": 3.00 },
+      "temperature_K": { "min": 6000, "max": 7500, "typical": 6700 },
+      "mass_solar": { "min": 1.04, "max": 1.40, "typical": 1.20 },
+      "radius_solar": { "min": 1.15, "max": 1.60, "typical": 1.35 },
+      "lifespan_Gyr": { "min": 2.0, "max": 7.0, "typical": 4.0 },
+      "hz_au": {
+        "inner_optimistic": 1.30,
+        "inner_conservative": 1.70,
+        "outer_conservative": 2.89,
+        "outer_optimistic": 3.06
+      },
+      "zones_au": {
+        "inferno":    { "min": 0.00, "max": 0.39 },
+        "hot":        { "min": 0.39, "max": 1.30 },
+        "goldilocks": { "min": 1.30, "max": 3.06 },
+        "cold":       { "min": 3.06, "max": 4.68 },
+        "frozen":     { "min": 4.68, "max": 50.0 }
+      },
+      "snow_line_au": 4.68,
+      "tidal_lock_radius_au": 0.02,
+      "max_system_au": 40.0,
+      "flare_activity": "very_low",
+      "xuv_flux_relative": "high",
+      "special_conditions": [
+        "high_uv_flux",
+        "moderate_lifespan",
+        "hz_in_asteroid_belt_analog"
+      ],
+      "notes": "Hotter and more luminous than the Sun. Elevated UV flux may inhibit surface life unless planets develop effective UV screening (ozone or biological pigments). Goldilocks zone extends into the 1.3–3.1 AU range — equivalent to the inner asteroid belt in our system. Moderate lifespan (2-7 Gyr) still allows complex life given fast enough evolution. Procyon A is an F5IV-V star.",
+      "planet_type_weights_by_zone": {
+        "inferno":    { "VOLCANIC": 55, "ARID": 28, "DESERT": 17 },
+        "hot":        { "VOLCANIC": 15, "ARID": 25, "DESERT": 42, "TERRESTRIAL": 12, "GAS_GIANT": 6 },
+        "goldilocks": { "TERRESTRIAL": 32, "OCEANIC": 20, "ARID": 22, "DESERT": 16, "VOLCANIC": 5, "GAS_GIANT": 5 },
+        "cold":       { "FROZEN": 35, "ARID": 22, "DESERT": 22, "TERRESTRIAL": 12, "OCEANIC": 4, "GAS_GIANT": 5 },
+        "frozen":     { "GAS_GIANT": 42, "FROZEN": 45, "ARID": 7, "DESERT": 6 }
+      }
+    },
+    {
+      "id": "A",
+      "name": "White Star",
+      "spectral_class": "A",
+      "frequency": 0.006,
+      "color_hex": "#ddeeff",
+      "luminosity_solar": { "min": 6.50, "max": 80.0, "typical": 20.0 },
+      "temperature_K": { "min": 7500, "max": 10000, "typical": 8500 },
+      "mass_solar": { "min": 1.40, "max": 2.10, "typical": 1.75 },
+      "radius_solar": { "min": 1.60, "max": 2.50, "typical": 2.00 },
+      "lifespan_Gyr": { "min": 0.5, "max": 2.0, "typical": 1.0 },
+      "hz_au": {
+        "inner_optimistic": 3.36,
+        "inner_conservative": 4.39,
+        "outer_conservative": 7.46,
+        "outer_optimistic": 7.91
+      },
+      "zones_au": {
+        "inferno":    { "min": 0.00, "max": 1.00 },
+        "hot":        { "min": 1.00, "max": 3.36 },
+        "goldilocks": { "min": 3.36, "max": 7.91 },
+        "cold":       { "min": 7.91, "max": 12.1 },
+        "frozen":     { "min": 12.1, "max": 100.0 }
+      },
+      "snow_line_au": 12.1,
+      "tidal_lock_radius_au": 0.01,
+      "max_system_au": 80.0,
+      "flare_activity": "very_low",
+      "xuv_flux_relative": "very_high",
+      "special_conditions": [
+        "very_high_uv",
+        "short_lifespan",
+        "hz_coincides_with_gas_giant_region",
+        "rare"
+      ],
+      "notes": "Very short main-sequence lifespan (0.5-2 Gyr). Complex life unlikely in stellar lifetime unless pre-existing. Goldilocks zone at 3.4-7.9 AU — equivalent to the outer solar system where gas giants dominate. Hot Jupiters may have migrated inward. Intense UV/ionising radiation hostile to surface life. Sirius A is an A1V star.",
+      "planet_type_weights_by_zone": {
+        "inferno":    { "VOLCANIC": 60, "ARID": 28, "DESERT": 12 },
+        "hot":        { "VOLCANIC": 12, "ARID": 22, "DESERT": 42, "TERRESTRIAL": 10, "GAS_GIANT": 14 },
+        "goldilocks": { "TERRESTRIAL": 22, "OCEANIC": 15, "ARID": 22, "DESERT": 18, "VOLCANIC": 5, "GAS_GIANT": 18 },
+        "cold":       { "FROZEN": 30, "ARID": 18, "DESERT": 18, "TERRESTRIAL": 10, "GAS_GIANT": 18, "OCEANIC": 6 },
+        "frozen":     { "GAS_GIANT": 48, "FROZEN": 42, "ARID": 5, "DESERT": 5 }
+      }
+    },
+    {
+      "id": "B",
+      "name": "Blue Giant",
+      "spectral_class": "B",
+      "frequency": 0.001,
+      "color_hex": "#99bbff",
+      "luminosity_solar": { "min": 100.0, "max": 30000.0, "typical": 1000.0 },
+      "temperature_K": { "min": 10000, "max": 30000, "typical": 18000 },
+      "mass_solar": { "min": 2.10, "max": 16.0, "typical": 8.00 },
+      "radius_solar": { "min": 2.50, "max": 10.0, "typical": 5.00 },
+      "lifespan_Gyr": { "min": 0.01, "max": 0.50, "typical": 0.10 },
+      "hz_au": {
+        "inner_optimistic": 23.7,
+        "inner_conservative": 31.0,
+        "outer_conservative": 52.7,
+        "outer_optimistic": 55.9
+      },
+      "zones_au": {
+        "inferno":    { "min": 0.00, "max": 7.10 },
+        "hot":        { "min": 7.10, "max": 23.7 },
+        "goldilocks": { "min": 23.7, "max": 55.9 },
+        "cold":       { "min": 55.9, "max": 85.4 },
+        "frozen":     { "min": 85.4, "max": 500.0 }
+      },
+      "snow_line_au": 85.4,
+      "tidal_lock_radius_au": 0.005,
+      "max_system_au": 200.0,
+      "flare_activity": "none",
+      "xuv_flux_relative": "lethal",
+      "special_conditions": [
+        "lethal_ionising_radiation",
+        "extremely_short_lifespan",
+        "very_rare",
+        "stellar_wind_strips_all_atmospheres",
+        "supernova_candidate"
+      ],
+      "notes": "Extremely rare and short-lived (10-500 Myr). Ionising radiation is lethal at practically all distances. Surface life is essentially impossible. Sci-fi use: ancient pre-supernova ruins, extreme combat-zone environments, alien artifacts from civilisations that somehow survived. The entire HZ is at 24-56 AU — further than Neptune in our solar system.",
+      "planet_type_weights_by_zone": {
+        "inferno":    { "VOLCANIC": 75, "ARID": 18, "DESERT": 7 },
+        "hot":        { "VOLCANIC": 22, "ARID": 20, "DESERT": 43, "GAS_GIANT": 15 },
+        "goldilocks": { "ARID": 25, "DESERT": 24, "TERRESTRIAL": 12, "OCEANIC": 8, "GAS_GIANT": 22, "VOLCANIC": 9 },
+        "cold":       { "FROZEN": 28, "ARID": 17, "DESERT": 17, "GAS_GIANT": 33, "OCEANIC": 5 },
+        "frozen":     { "GAS_GIANT": 52, "FROZEN": 43, "ARID": 3, "DESERT": 2 }
+      }
+    },
+    {
+      "id": "red_giant",
+      "name": "Red Giant",
+      "spectral_class": "K_III",
+      "frequency": 0.004,
+      "color_hex": "#ff2200",
+      "luminosity_solar": { "min": 50.0, "max": 2000.0, "typical": 200.0 },
+      "temperature_K": { "min": 3500, "max": 5000, "typical": 4200 },
+      "mass_solar": { "min": 0.80, "max": 8.00, "typical": 2.00 },
+      "radius_solar": { "min": 10.0, "max": 200.0, "typical": 50.0 },
+      "lifespan_Gyr": { "min": 0.1, "max": 2.0, "typical": 0.5 },
+      "hz_au": {
+        "inner_optimistic": 10.6,
+        "inner_conservative": 13.9,
+        "outer_conservative": 23.6,
+        "outer_optimistic": 25.0
+      },
+      "zones_au": {
+        "inferno":    { "min": 0.00, "max": 3.18 },
+        "hot":        { "min": 3.18, "max": 10.6 },
+        "goldilocks": { "min": 10.6, "max": 25.0 },
+        "cold":       { "min": 25.0, "max": 38.2 },
+        "frozen":     { "min": 38.2, "max": 200.0 }
+      },
+      "snow_line_au": 38.2,
+      "tidal_lock_radius_au": 0.01,
+      "max_system_au": 100.0,
+      "flare_activity": "very_low",
+      "xuv_flux_relative": "low",
+      "special_conditions": [
+        "hz_shifted_outward_dramatically",
+        "inner_planets_engulfed_or_scorched",
+        "former_frozen_worlds_now_habitable",
+        "short_remaining_lifespan"
+      ],
+      "notes": "Post-main-sequence expansion. The HZ has moved outward to 10.6-25 AU: former Earth-analog planets are now engulfed or scorched; former Jovian-range worlds and their moons are now potentially habitable. Ramirez & Kaltenegger 2016 show this phase lasts ~0.1-2 Gyr — short but potentially enough for surface life to emerge on thawed worlds. Ice moons of former gas giants may now have liquid water oceans.",
+      "planet_type_weights_by_zone": {
+        "inferno":    { "VOLCANIC": 72, "ARID": 22, "DESERT": 6 },
+        "hot":        { "VOLCANIC": 38, "ARID": 35, "DESERT": 22, "TERRESTRIAL": 5 },
+        "goldilocks": { "OCEANIC": 22, "FROZEN": 12, "TERRESTRIAL": 20, "ARID": 20, "DESERT": 14, "GAS_GIANT": 8, "VOLCANIC": 4 },
+        "cold":       { "FROZEN": 32, "ARID": 20, "DESERT": 18, "GAS_GIANT": 18, "OCEANIC": 12 },
+        "frozen":     { "GAS_GIANT": 38, "FROZEN": 52, "ARID": 5, "DESERT": 5 }
+      }
+    }
+  ],
+
+  "moon_habitability": {
+    "description": "Moons orbiting gas giants in the cold or frozen zone can sustain liquid water and potentially life through mechanisms unavailable to standalone planets. This creates pseudo-goldilocks conditions independent of direct stellar irradiation.",
+    "eligible_host_types": ["GAS_GIANT"],
+    "eligible_host_zones": ["cold", "frozen"],
+    "probability_of_interesting_moon": 0.20,
+    "mechanisms": {
+      "tidal_heating": {
+        "description": "Gravitational kneading by the host gas giant — amplified by orbital resonance with sibling moons — generates continuous internal heat. Sufficient to maintain a global subsurface liquid water ocean even at 5+ AU from the star.",
+        "real_examples": ["Io (extreme, lava world)", "Europa (moderate, subsurface ocean)", "Enceladus (moderate, active geysers confirmed)", "Ganymede (weak, likely internal ocean)"],
+        "required_conditions": {
+          "orbital_resonance": "Laplace-type resonance (e.g. 1:2:4) sustains tidal dissipation",
+          "host_min_mass_earth": 50,
+          "moon_max_orbital_radius_parent_radii": 30,
+          "note": "Without resonance, tidal heating decays as the orbit circularises"
+        },
+        "source": "Reynolds et al. 1987; Heller & Barnes 2013"
+      },
+      "atmospheric_insulation": {
+        "description": "A dense nitrogen-methane atmosphere retains heat well above the radiative equilibrium temperature. Allows exotic hydrocarbon chemistry and possibly pre-biotic reactions in liquid methane lakes.",
+        "real_examples": ["Titan (N2-CH4 atmosphere, hydrocarbon lakes at -180 C)"],
+        "required_conditions": {
+          "min_moon_mass_earth": 0.02,
+          "atmosphere_type": "nitrogen_methane"
+        }
+      },
+      "radiogenic_heating": {
+        "description": "Decay of long-lived radionuclides (U-238, Th-232, K-40) provides a baseline heat flux independent of stellar or tidal input. Alone insufficient for surface liquid water, but contributes to subsurface habitability.",
+        "real_examples": ["All large rocky bodies — significant for bodies with silicate interiors"],
+        "required_conditions": {
+          "min_moon_mass_earth": 0.05,
+          "silicate_interior": true
+        }
+      },
+      "reflected_stellar_flux": {
+        "description": "A gas giant reflects 30-60% of incident starlight back onto its inner moons, providing a secondary illumination source that supplements direct stellar flux. Effect is small but non-negligible for the closest moons.",
+        "real_examples": ["Jupiter reflects ~52% of incident sunlight; inner Galilean moons receive ~10-20% extra flux"],
+        "required_conditions": {
+          "moon_orbital_radius_parent_radii": [3, 15]
+        }
+      }
+    },
+    "pseudo_goldilocks_moon_types": [
+      {
+        "id": "europa_like",
+        "planet_type": "OCEANIC",
+        "weight": 30,
+        "min_moon_mass_earth": 0.005,
+        "description": "Ice shell over a global subsurface saltwater ocean, maintained by tidal heating. Possible chemosynthetic life around hydrothermal vents, independent of sunlight.",
+        "surface_conditions": "Featureless cracked ice plain with occasional cryovolcanic vents",
+        "game_flavour": "The surface is geologically young — older ice constantly recycled by the ocean below. The real biosphere, if any, is under 10 km of ice."
+      },
+      {
+        "id": "titan_like",
+        "planet_type": "FROZEN",
+        "weight": 30,
+        "min_moon_mass_earth": 0.02,
+        "description": "Dense nitrogen-methane atmosphere. Hydrocarbon lakes and rivers of liquid methane. Pre-biotic chemistry possible. Surface cold but chemically rich.",
+        "surface_conditions": "Orange haze, methane rain, liquid hydrocarbon lake beds",
+        "game_flavour": "The thick orange atmosphere scatters everything into a perpetual amber twilight. The scanner reads organic molecules in the rain."
+      },
+      {
+        "id": "io_like",
+        "planet_type": "VOLCANIC",
+        "weight": 20,
+        "min_moon_mass_earth": 0.005,
+        "description": "Extreme tidal heating creates relentless surface volcanism. No liquid water but geologically the most active body possible. Sulphur dioxide plumes and lava lakes.",
+        "surface_conditions": "Active lava lakes, sulphur dioxide snowfields, constant plume eruptions",
+        "game_flavour": "The geology here changes daily. Any map is already outdated by the time you land."
+      },
+      {
+        "id": "enceladus_like",
+        "planet_type": "OCEANIC",
+        "weight": 12,
+        "min_moon_mass_earth": 0.0001,
+        "description": "Small moon with a surprisingly active subsurface ocean fed by hydrothermal vents. Active geyser plumes erupt through the south polar ice. Simple life highly plausible.",
+        "surface_conditions": "Ice geysers, fresh icy regolith, tiger-stripe fractures near poles",
+        "game_flavour": "The plumes are venting directly into space. If there is life here, it is already up there in the ice."
+      },
+      {
+        "id": "ganymede_like",
+        "planet_type": "FROZEN",
+        "weight": 8,
+        "min_moon_mass_earth": 0.025,
+        "description": "Large icy moon with a deep internal ocean under a thick ice mantle. Weak tidal heating supplemented by radiogenic decay. Its own magnetosphere partially shields the surface from radiation.",
+        "surface_conditions": "Ancient grooved ice terrain, minimal active geology",
+        "game_flavour": "Old. This world has not changed meaningfully in three billion years. Whatever was here is gone — or waiting."
+      }
+    ]
+  },
+
+  "anomalies": [
+    {
+      "id": "runaway_greenhouse",
+      "name": "Runaway Greenhouse Effect",
+      "probability_per_planet": 0.08,
+      "applicable_zones": ["goldilocks", "hot"],
+      "original_type_bias": ["TERRESTRIAL", "OCEANIC", "ARID"],
+      "overrides_to_type": "VOLCANIC",
+      "description": "A positive feedback loop: water vapour and CO2 trap heat until oceans evaporate completely and surface temperatures exceed 400 C. The planet locks into a permanent hellstate. This is distinct from the moderate greenhouse that makes Earth habitable.",
+      "real_example": "Venus — orbital distance 0.72 AU puts it just inside the HZ inner edge, yet surface temperature is 462 C (hotter than Mercury). Atmospheric pressure 92 bar. Sulphuric acid clouds.",
+      "triggering_conditions": ["high initial CO2 outgassing", "slow rotation reducing day-side cooling", "loss of ocean-carbonate cycle"],
+      "game_flavour": "The clouds never break. Pressure would crush an unshielded human in seconds. Surface temperature never drops below 400 C, day or night."
+    },
+    {
+      "id": "tidal_heating_extreme",
+      "name": "Extreme Tidal Heating (Io-analogue)",
+      "probability_per_planet": 0.05,
+      "applicable_zones": ["cold", "frozen"],
+      "original_type_bias": ["FROZEN", "ARID", "DESERT"],
+      "overrides_to_type": "VOLCANIC",
+      "description": "A planet or moon in powerful gravitational resonance with a nearby massive body (gas giant or binary companion) is kneaded so violently that its entire interior is molten. Surface volcanism is constant and violent.",
+      "real_example": "Io — innermost large moon of Jupiter, in 1:2:4 Laplace resonance with Europa and Ganymede. More volcanic than any other body in the solar system. Over 400 active volcanoes.",
+      "triggering_conditions": ["orbital resonance with gas giant", "eccentricity maintained by resonance", "mass sufficient for differentiation"],
+      "game_flavour": "Lava flows that would bury cities happen every week here. The sky is perpetually orange with sulphur dioxide. Every landing site is already different from the survey scan."
+    },
+    {
+      "id": "subsurface_ocean",
+      "name": "Hidden Subsurface Ocean",
+      "probability_per_planet": 0.10,
+      "applicable_zones": ["cold", "frozen"],
+      "original_type_bias": ["FROZEN"],
+      "overrides_to_type": "OCEANIC",
+      "description": "Beneath a kilometres-thick ice shell, tidal or radiogenic heating maintains a global liquid water ocean. Chemosynthetic life around hydrothermal vents is possible without any surface sunlight. The surface appears dead; the ocean is not.",
+      "real_example": "Europa — ~100 km deep saltwater ocean under ~15-25 km ice shell. Enceladus — active geysers confirm subsurface ocean with organic compounds and silica nanoparticles (hydrothermal activity).",
+      "triggering_conditions": ["tidal heating from host body", "sufficient silicate interior for hydrothermal activity", "ice shell thick enough to insulate"],
+      "game_flavour": "The surface is a silent, featureless ice plain. The scanner reads thermal anomalies consistent with a liquid water layer at depth. Nothing on the surface. Something below."
+    },
+    {
+      "id": "atmospheric_stripping",
+      "name": "Atmospheric Stripping",
+      "probability_per_planet": 0.12,
+      "applicable_zones": ["goldilocks", "hot", "cold"],
+      "original_type_bias": ["TERRESTRIAL", "OCEANIC", "FROZEN"],
+      "overrides_to_type": "ARID",
+      "description": "Sustained stellar wind bombardment (especially M dwarf XUV flares), the absence of a protective magnetosphere, or a giant impactor event strips most of the planetary atmosphere. Surface water escapes to space over geological time. The world becomes a dry, barren shell of its former self.",
+      "real_example": "Mars — lost its global magnetosphere ~3.9 Gya, atmospheric pressure dropped from ~1 bar to 0.006 bar over ~500 Myr. Ancient riverbeds, delta fans and ocean basins are preserved on the now-dry surface.",
+      "triggering_conditions": ["no planetary magnetosphere", "close proximity to active M dwarf", "giant impact stripping event", "low planetary mass / gravity"],
+      "game_flavour": "Ancient riverbeds carve a dust plain that has not seen rain in a billion years. The geological record says this should not be desert. Something took the atmosphere."
+    },
+    {
+      "id": "super_rotation_terminator_life",
+      "name": "Terminator Zone Habitation",
+      "probability_per_planet": 0.06,
+      "applicable_zones": ["hot", "goldilocks"],
+      "original_type_bias": ["DESERT", "TERRESTRIAL"],
+      "overrides_to_type": "TERRESTRIAL",
+      "description": "A tidally locked planet develops powerful atmospheric super-rotation jets that redistribute heat from the permanent dayside toward the nightside. A narrow habitable strip forms along the terminator (day-night boundary) where temperatures and pressures are survivable. Life clings to the perpetual ring of twilight.",
+      "real_example": "Modelled theoretically for TRAPPIST-1 planets and Proxima b; Kopparapu et al. 2016 3D climate models confirm a habitable terminator is plausible.",
+      "triggering_conditions": ["tidal locking", "sufficient atmospheric mass to drive circulation", "moderate stellar irradiation"],
+      "game_flavour": "One side of the sky is a blinding white-hot inferno. The other is absolute black cold. The only survivable strip is the eternal grey ring in between. Everything lives on the edge."
+    },
+    {
+      "id": "water_world_delivery",
+      "name": "Ocean World — Comet Delivery",
+      "probability_per_planet": 0.07,
+      "applicable_zones": ["goldilocks", "cold"],
+      "original_type_bias": ["TERRESTRIAL", "ARID"],
+      "overrides_to_type": "OCEANIC",
+      "description": "Unusually heavy delivery of water-rich comets and asteroids during system formation gives the planet a water mass fraction far above Earth (0.02% by mass). No exposed continents exist — a global ocean 50-200 km deep covers everything. Albedo feedback stabilises temperature.",
+      "real_example": "Theoretical 'ocean planets' (Leger et al. 2004, A&A 420). Kepler-22b is a candidate at 2.4 Earth radii. GJ 1214b (super-Earth) has a very low density consistent with a thick water layer.",
+      "triggering_conditions": ["water-rich asteroid/comet bombardment during late heavy bombardment analog", "migration of water-rich planetesimals from beyond snow line"],
+      "game_flavour": "No land. The deepest sonar ping in the survey returned nothing. The ocean goes all the way down. Storm systems the size of continents circle the globe."
+    },
+    {
+      "id": "eccentric_orbit",
+      "name": "Extreme Orbital Eccentricity",
+      "probability_per_planet": 0.08,
+      "applicable_zones": ["goldilocks", "cold", "hot"],
+      "original_type_bias": ["TERRESTRIAL", "OCEANIC", "ARID"],
+      "overrides_to_type": "DESERT",
+      "description": "A highly elliptical orbit subjects the planet to catastrophic seasonal temperature extremes. Near perihelion it scorches; near aphelion it freezes. Only deep-ocean life or extreme-tolerant microbial organisms could survive. Surface is scarred by alternating glaciation and flash-flood erosion.",
+      "real_example": "HD 20782 b — eccentricity 0.97, orbit takes it from 0.06 AU to 1.97 AU every 585 days. At perihelion, irradiance is 850× greater than at aphelion. 16 Cygni Bb has e=0.68, orbiting a G-type star.",
+      "triggering_conditions": ["gravitational perturbation by giant planet or binary companion", "Kozai-Lidov mechanism in multi-star systems"],
+      "game_flavour": "Ice sheets that buried the equator four months ago are now flash-flood meltwater. The climate system never reaches equilibrium. Life here would evolve fast or not at all."
+    },
+    {
+      "id": "ancient_biosphere",
+      "name": "Remnant Ancient Biosphere",
+      "probability_per_planet": 0.03,
+      "applicable_zones": ["hot", "cold", "frozen"],
+      "original_type_bias": ["ARID", "FROZEN", "DESERT"],
+      "overrides_to_type": "ARID",
+      "description": "The planet is now outside the habitable zone due to stellar evolution, orbital migration, or catastrophic atmospheric loss — but evidence of ancient complex life persists. Fossilised organisms, biological carbon signatures, ruins, or dormant spores may be found.",
+      "real_example": "Mars may have hosted surface liquid water and possibly microbial life ~3.5-4 Gya during the Noachian period, before atmospheric stripping. Speculative: Venusian highlands were potentially habitable ~0.5-1 Gya.",
+      "triggering_conditions": ["stellar evolution (HZ moved outward)", "catastrophic atmospheric loss", "orbital migration due to giant planet interaction"],
+      "game_flavour": "The scanner flags anomalous carbon signatures. The rock sample contains what might be a fossil. This world was not always this dead. Something lived here. Something might still."
+    },
+    {
+      "id": "exotic_atmosphere",
+      "name": "Exotic Atmospheric Chemistry",
+      "probability_per_planet": 0.04,
+      "applicable_zones": ["hot", "goldilocks", "cold"],
+      "original_type_bias": ["VOLCANIC", "DESERT", "ARID"],
+      "overrides_to_type": "TERRESTRIAL",
+      "description": "An unusual or engineered atmospheric composition — possibly photosynthetically generated, possibly a remnant of an ancient technological civilisation — maintains habitable surface conditions despite extreme stellar input or orbital placement. The atmospheric spectral lines match no known natural process.",
+      "real_example": "Speculative. Inspired by proposals for near-infrared-driven photosynthesis under M dwarf spectra (Takahashi & Miyaji 2013). Some exoplanet atmospheric models predict exotic hazes from organic tholins (as on Titan but in HZ conditions).",
+      "triggering_conditions": ["biological planetary engineering (megaflora biosphere)", "technological atmospheric seeding (alien civilisation)", "unusual photochemistry from unique stellar spectrum"],
+      "game_flavour": "The atmospheric spectroscopy returns absorption lines for no catalogued compound. The surface temperature should not be what it is at this orbital distance. The computer flags it as an anomaly and moves on. You do not."
+    }
+  ]
+}

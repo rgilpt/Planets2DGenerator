@@ -1,0 +1,290 @@
+{
+  "_readme": "NPC crew manifest for Echoes of Silence. skill_variance is applied as a ±random offset to each base skill on spawn so crew members of the same role feel distinct. ship_position is world-space offset from the spacecraft origin. research_profile (scientists only): affinities = tech categories they gravitate toward; risk_tolerance = max profile_signature_cost they'll accept unprompted; commander_influence = probability (0–1) they act on a commander suggestion; research_pace = thorough (high-value picks) or fast (low-cost picks). hidden_traits: loves/likes are NEVER shown in any UI or tooltip — the player must discover them through observation (watching NPC free-time behaviour) or conversation. observation_hint = what the player notices if they watch the NPC during idle time. conversation_hint = what the NPC says or implies when the player engages them in dialogue.",
+
+  "_hidden_traits_categories": {
+	"fieldwork":    "Surface EVA, sample collection, hands-on planetary work.",
+	"physical":     "Heavy lifting, cargo transport, strength-based tasks.",
+	"cooking":      "Food preparation, nutrition, feeding the crew.",
+	"social":       "Conversation, teaching, morale support, talking to anyone who will listen.",
+	"solitude":     "Solo work, quiet time, tasks done without company.",
+	"art":          "Sculpting, sketching, carving — any creative hand-work.",
+	"engineering":  "Mechanical repair, fabrication, building things.",
+	"medicine":     "Field triage, healing, medical procedures.",
+	"navigation":   "Piloting, star chart plotting, route planning.",
+	"biology":      "Specimen analysis, life-science observation.",
+	"defense":      "Physical training, protective posture, readiness drills."
+  },
+
+  "crew": [
+	{
+	  "id": 0,
+	  "name": "Dr. Chen",
+	  "role": "Scientist",
+	  "age": 38,
+	  "origin": "Kepler Station, Outer Belt",
+	  "personality": ["methodical", "cautious", "observant"],
+	  "skills": {
+		"strength":    2,
+		"piloting":    1,
+		"navigation":  2,
+		"biology":     4,
+		"engineering": 1,
+		"science":     6,
+		"cooking":     1
+	  },
+	  "skill_variance": 1,
+	  "ship_position": { "x": -40, "y": -15 },
+	  "preferred_tasks": ["survey", "collect_samples", "analyze", "research"],
+	  "hidden_traits": {
+		"loves": ["fieldwork", "surface_exploration"],
+		"likes": ["solitude", "cooking"],
+		"observation_hint": "During free time she gravitates to the airlock observation port and stares at the surface. She volunteered for every EVA in her previous postings — all of them.",
+		"conversation_hint": "She deflects questions about the lab with questions about when the next surface window opens. Late at night she makes plain food for one and eats it alone in the lab."
+	  },
+	  "research_profile": {
+		"affinities":          ["xenobiology", "planetary_science", "atmospheric_science"],
+		"risk_tolerance":      0.02,
+		"commander_influence": 0.25,
+		"research_pace":       "thorough",
+		"accept_phrases": [
+		  "That aligns with my current dataset. I'll redirect after this run.",
+		  "Noted, Commander. It fits the analysis pattern I've been tracking."
+		],
+		"decline_phrases": [
+		  "I need more data before shifting focus. The current analysis cannot be interrupted.",
+		  "With respect, Commander — I'm in the middle of something that won't wait."
+		]
+	  },
+	  "morale": 75,
+	  "appearance": {
+		"female":       true,
+		"hair_style":   2,
+		"beard_style":  0,
+		"torso":        1,
+		"top":          1,
+		"top_color":    { "r": 0.25, "g": 0.45, "b": 0.80, "a": 1.0 },
+		"bottom":       0,
+		"bottom_color": { "r": 0.15, "g": 0.25, "b": 0.50, "a": 1.0 }
+	  },
+	  "description": "Astrobiologist specialised in extremophile detection and non-terrestrial organic chemistry. Joined this expedition 14 months after her previous team went silent on Kepler-442b. She took meticulous notes then. She still does. She never discusses what they found."
+	},
+	{
+	  "id": 1,
+	  "name": "Dr. Vasquez",
+	  "role": "Scientist",
+	  "age": 44,
+	  "origin": "Universidad Central de Marte, Olympus Campus",
+	  "personality": ["curious", "talkative", "analytical"],
+	  "skills": {
+		"strength":    2,
+		"piloting":    1,
+		"navigation":  2,
+		"biology":     3,
+		"engineering": 1,
+		"science":     5,
+		"cooking":     2
+	  },
+	  "skill_variance": 1,
+	  "ship_position": { "x": -40, "y": 15 },
+	  "preferred_tasks": ["survey", "research", "analyze", "document"],
+	  "hidden_traits": {
+		"loves": ["social", "teaching"],
+		"likes": ["cooking", "navigation"],
+		"observation_hint": "Explains his current research to anyone nearby, whether they asked or not. Gets visibly energised when someone asks a follow-up question. Spends off-hours plotting hypothetical jump routes on the nav computer.",
+		"conversation_hint": "Talks about former students unprompted. Becomes animated when teaching even a basic concept. Has strong opinions about how the galley should be stocked."
+	  },
+	  "research_profile": {
+		"affinities":          ["planetary_science", "atmospheric_science", "materials_science"],
+		"risk_tolerance":      0.06,
+		"commander_influence": 0.55,
+		"research_pace":       "fast",
+		"accept_phrases": [
+		  "Oh, yes — that opens several questions I hadn't considered. Let's do it.",
+		  "Good call, Commander. I was going to get there eventually anyway."
+		],
+		"decline_phrases": [
+		  "I'm already chasing something more interesting. Come back to me on that.",
+		  "Maybe after I finish this one — it's genuinely fascinating, you should look at the data."
+		]
+	  },
+	  "morale": 80,
+	  "appearance": {
+		"female":       false,
+		"hair_style":   1,
+		"beard_style":  2,
+		"torso":        0,
+		"top":          2,
+		"top_color":    { "r": 0.35, "g": 0.55, "b": 0.35, "a": 1.0 },
+		"bottom":       1,
+		"bottom_color": { "r": 0.20, "g": 0.30, "b": 0.20, "a": 1.0 }
+	  },
+	  "description": "Geochemist with a secondary specialisation in biosignature chemistry. Developed the 'Silence Index' — a statistical model for estimating the rate of civilisational extinction by star type. His own model gives a figure he finds hard to publish. He remains optimistic in conversation. His data does not."
+	},
+	{
+	  "id": 2,
+	  "name": "Dr. Okafor",
+	  "role": "Scientist",
+	  "age": 57,
+	  "origin": "Lagos Orbital, Earth Lagrange-2",
+	  "personality": ["reserved", "experienced", "pragmatic"],
+	  "skills": {
+		"strength":    1,
+		"piloting":    1,
+		"navigation":  3,
+		"biology":     5,
+		"engineering": 2,
+		"science":     7,
+		"cooking":     1
+	  },
+	  "skill_variance": 1,
+	  "ship_position": { "x": 0, "y": -20 },
+	  "preferred_tasks": ["analyze", "research", "document", "collect_samples"],
+	  "hidden_traits": {
+		"loves": ["physical", "transport"],
+		"likes": ["engineering"],
+		"observation_hint": "Carries equipment himself and refuses help. Does laps in the cargo hold before the rest of the crew wakes. Has moved the same crate twice with no visible reason.",
+		"conversation_hint": "Mentions marathon times from thirty years ago with the precision of someone who still counts. Refers to lab work as 'sitting'. Says physical work 'clears the signal'."
+	  },
+	  "research_profile": {
+		"affinities":          ["xenobiology", "xenoarchaeology", "materials_science"],
+		"risk_tolerance":      0.01,
+		"commander_influence": 0.15,
+		"research_pace":       "thorough",
+		"accept_phrases": [
+		  "I had already considered this. We can proceed.",
+		  "If you insist, Commander. The data does point in that direction."
+		],
+		"decline_phrases": [
+		  "My current work takes precedence. I'll consider it when I'm done.",
+		  "I've been down that road before. Trust me — this first."
+		]
+	  },
+	  "morale": 65,
+	  "appearance": {
+		"female":       false,
+		"hair_style":   7,
+		"beard_style":  1,
+		"torso":        2,
+		"top":          0,
+		"top_color":    { "r": 0.50, "g": 0.50, "b": 0.55, "a": 1.0 },
+		"bottom":       2,
+		"bottom_color": { "r": 0.30, "g": 0.30, "b": 0.35, "a": 1.0 }
+	  },
+	  "description": "Xenobiologist. Three previous deep-survey expeditions. The oldest member of the crew and the only one who required psychiatric re-clearance before departure. He speaks rarely about the third expedition. The mission report is classified at a level that does not officially exist."
+	},
+	{
+	  "id": 3,
+	  "name": "Eng. Reyes",
+	  "role": "Engineer",
+	  "age": 34,
+	  "origin": "Titan Shipyards, Saturn System",
+	  "personality": ["practical", "dependable", "protective"],
+	  "skills": {
+		"strength":    5,
+		"piloting":    5,
+		"navigation":  3,
+		"biology":     1,
+		"engineering": 6,
+		"science":     1,
+		"cooking":     2
+	  },
+	  "skill_variance": 1,
+	  "ship_position": { "x": 0, "y": 20 },
+	  "preferred_tasks": ["repair", "maintain", "build", "diagnose"],
+	  "hidden_traits": {
+		"loves": ["physical", "defense"],
+		"likes": ["medicine"],
+		"observation_hint": "Trains alone every morning. Has a pull-up bar welded to a service corridor beam that she installed without filing the modification. Checks the airlock seals more than regulation requires.",
+		"conversation_hint": "Talks about crew safety in concrete terms — distances, response times, which corridor is fastest. Learned field trauma care after an incident she doesn't name. Torres filled in the rest."
+	  },
+	  "morale": 85,
+	  "appearance": {
+		"female":       true,
+		"hair_style":   14,
+		"beard_style":  0,
+		"torso":        3,
+		"top":          3,
+		"top_color":    { "r": 0.80, "g": 0.45, "b": 0.10, "a": 1.0 },
+		"bottom":       3,
+		"bottom_color": { "r": 0.50, "g": 0.25, "b": 0.05, "a": 1.0 }
+	  },
+	  "description": "Propulsion and structural systems engineer. Has patched hull breaches on four different vessel classes in conditions she declines to elaborate on. She does not theorise about what is out there. She keeps the ship running so that if something is, the crew can leave quickly. She has a family photo taped to every console she maintains."
+	},
+	{
+	  "id": 4,
+	  "name": "Eng. Park",
+	  "role": "Engineer",
+	  "age": 26,
+	  "origin": "New Seoul Hab-Ring, Earth Orbit",
+	  "personality": ["inquisitive", "nervous", "detail-oriented"],
+	  "skills": {
+		"strength":    3,
+		"piloting":    4,
+		"navigation":  4,
+		"biology":     1,
+		"engineering": 5,
+		"science":     2,
+		"cooking":     1
+	  },
+	  "skill_variance": 1,
+	  "ship_position": { "x": 60, "y": -15 },
+	  "preferred_tasks": ["maintain", "diagnose", "communications", "navigate"],
+	  "hidden_traits": {
+		"loves": ["art", "sculpting"],
+		"likes": ["science"],
+		"observation_hint": "Three small carved figures are bolted to his console — wood, bone, and something unidentified. He carves during system waits with the focused calm he never shows otherwise. Reads every science report filed on the ship.",
+		"conversation_hint": "Gets quieter and more precise when carving. Doesn't explain the figures. Asks detailed follow-up questions about Dr. Vasquez's findings that suggest he read the full report."
+	  },
+	  "morale": 70,
+	  "appearance": {
+		"female":       false,
+		"hair_style":   15,
+		"beard_style":  0,
+		"torso":        0,
+		"top":          1,
+		"top_color":    { "r": 0.20, "g": 0.60, "b": 0.40, "a": 1.0 },
+		"bottom":       0,
+		"bottom_color": { "r": 0.10, "g": 0.35, "b": 0.25, "a": 1.0 }
+	  },
+	  "description": "Communications and computer systems engineer. First deep-space assignment. Asked more questions during pre-departure briefings than any other crew member. Has been logging an irregular pattern in cosmic background noise for six weeks and has not yet decided whether to report it. He is leaning toward not."
+	},
+	{
+	  "id": 5,
+	  "name": "Medic Torres",
+	  "role": "Medic",
+	  "age": 41,
+	  "origin": "Ceres Medical Institute, Asteroid Belt",
+	  "personality": ["calm", "empathetic", "secretive"],
+	  "skills": {
+		"strength":    3,
+		"piloting":    1,
+		"navigation":  2,
+		"biology":     7,
+		"engineering": 1,
+		"science":     3,
+		"cooking":     5
+	  },
+	  "skill_variance": 1,
+	  "ship_position": { "x": 60, "y": 15 },
+	  "preferred_tasks": ["medical", "cook", "morale_support", "nutrition"],
+	  "hidden_traits": {
+		"loves": ["cooking"],
+		"likes": ["biology", "exploration"],
+		"observation_hint": "Cooks elaborate meals on rest days when she isn't required to. Watches the crew eat with quiet attention. Keeps a separate encrypted research log that has nothing to do with crew health records.",
+		"conversation_hint": "Talks about food as care, not sustenance. Asks biological questions about alien specimens that go well beyond medical relevance. Studied the contamination incident on Ceres-7 extensively — she says 'for reference'."
+	  },
+	  "morale": 78,
+	  "appearance": {
+		"female":       true,
+		"hair_style":   19,
+		"beard_style":  0,
+		"torso":        2,
+		"top":          2,
+		"top_color":    { "r": 0.88, "g": 0.90, "b": 0.92, "a": 1.0 },
+		"bottom":       1,
+		"bottom_color": { "r": 0.70, "g": 0.72, "b": 0.75, "a": 1.0 }
+	  },
+	  "description": "Field physician, nutritionist and the best cook the crew has ever encountered. Was present at the only confirmed xenobiological contamination event in recorded history. The official report states the situation was contained. She keeps a second medical log, encrypted separately from the ship's archive. The meals she prepares are, by unanimous agreement, exceptional. Crew morale improves measurably on days she cooks."
+	}
+  ]
+}

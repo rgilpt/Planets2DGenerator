@@ -1,0 +1,54 @@
+{
+  "_difficulty": "normal",
+
+  "oxygen": {
+	"suit_depletion_rate":       0.5,
+	"suit_critical_threshold":   0.20,
+	"deprivation_drain":         6.0,
+	"ship_refill_rate":          5.0
+  },
+
+  "vitals": {
+	"food_drain_rate":           0.05,
+	"starvation_drain":          0.02,
+	"daily_drain_rate":          0.02,
+	"mood_fatigue_drain_rate":   0.04,
+	"health_fatigue_drain_rate": 0.015,
+	"daily_low_threshold":       0.40,
+	"daily_critical_threshold":  0.20,
+	"sprint_drain_rate":         20.0,
+	"sprint_regen_rate":         8.0
+  },
+
+  "time_warp": {
+	"levels": [1.0, 5.0, 10.0, 50.0, 100.0]
+  },
+
+  "hydroponics": {
+	"base_interval": 120.0
+  },
+
+  "medic": {
+	"save_chance": 0.70,
+	"save_range":  350.0
+  },
+
+  "sleep": {
+	"duration": 8.0
+  },
+
+  "travel": {
+	"em_per_ly":      3.0,
+	"de_per_ly":      3.0,
+	"min_em":         15.0,
+	"min_de":         15.0,
+	"seconds_per_au": 60.0
+  },
+
+  "equipment": {
+	"default_mount_time":  5.0,
+	"default_mtbf":        1200.0,
+	"default_repair_time": 6.0,
+	"mtbf_multiplier":     1.0
+  }
+}

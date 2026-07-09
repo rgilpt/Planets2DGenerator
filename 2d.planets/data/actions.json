@@ -1,0 +1,1413 @@
+{
+  "_readme": "Master action registry for Echoes of Silence. Each entry describes one discrete action that a character (player or NPC) can perform. Fields: id (snake_case key), name, category, description, context (surface/shuttle/spacecraft — omit for any), actor (player/npc/both), skill (SkillComponent key required to perform; omit if none), skill_xp (XP awarded on success), item_required (item ids that trigger the action; omit if none), station (interactable id on the spacecraft; omit if none), task_id (tasks.json id; omit if none), effect (runtime outcome summary), location (boolean flags — on_ship/on_surface/in_space), roles (boolean flags per character archetype — true = this archetype can/should do this action).",
+
+  "actions": [
+
+	{
+	  "_section": "── Movement ─────────────────────────────────────────────────────────────────"
+	},
+	{
+	  "id": "move",
+	  "name": "Move",
+	  "category": "movement",
+	  "description": "Walk in any direction across the terrain. Speed is reduced by biome modifiers (water, dense vegetation, etc.).",
+	  "context": ["surface", "shuttle", "spacecraft"],
+	  "actor": "both",
+	  "effect": "Changes world position; terrain modifier applied via MovementModifierComponent.",
+	  "location": {
+		"on_ship":   true,
+		"on_surface": true,
+		"in_space":  true
+	  },
+	  "roles": {
+		"player":    true,
+		"scientist": true,
+		"engineer":  true,
+		"medic":     true,
+		"artist":    true,
+		"pilot":     true
+	  }
+	},
+	{
+	  "id": "sprint",
+	  "name": "Sprint",
+	  "category": "movement",
+	  "description": "Move at 1.6× normal speed by holding the run key (Shift). Drains instant_stamina while active.",
+	  "context": ["surface", "shuttle", "spacecraft"],
+	  "actor": "player",
+	  "effect": "Speed multiplier ×1.6; instant_stamina decreases each tick. Cannot sprint when instant_stamina is 0.",
+	  "location": {
+		"on_ship":    true,
+		"on_surface": true,
+		"in_space":   true
+	  },
+	  "roles": {
+		"player":    true,
+		"scientist": false,
+		"engineer":  false,
+		"medic":     false,
+		"artist":    false,
+		"pilot":     false
+	  }
+	},
+
+	{
+	  "_section": "── Survival / Vitals ────────────────────────────────────────────────────────"
+	},
+	{
+	  "id": "eat",
+	  "name": "Eat",
+	  "category": "survival",
+	  "description": "Consume food rations or a cooked meal to restore the food vital. A cook-prepared meal also restores mood.",
+	  "context": ["surface", "shuttle", "spacecraft"],
+	  "actor": "both",
+	  "item_required": ["food_rations", "ration_supplement"],
+	  "effect": "Restores food stat. Mood bonus applied when prepared by a character with high cooking skill.",
+	  "location": {
+		"on_ship":    true,
+		"on_surface": true,
+		"in_space":   false
+	  },
+	  "roles": {
+		"player":    true,
+		"scientist": true,
+		"engineer":  true,
+		"medic":     true,
+		"artist":    true,
+		"pilot":     true
+	  }
+	},
+	{
+	  "id": "sleep_in_bed",
+	  "name": "Sleep in Bed",
+	  "category": "survival",
+	  "description": "Use a crew bed on the spacecraft for an 8-hour rest. Fully restores daily_stamina.",
+	  "context": ["spacecraft"],
+	  "actor": "both",
+	  "station": "Bed",
+	  "effect": "8 hours of rest → full daily_stamina recovery. Partial hours give proportional benefit.",
+	  "location": {
+		"on_ship":    true,
+		"on_surface": false,
+		"in_space":   false
+	  },
+	  "roles": {
+		"player":    true,
+		"scientist": true,
+		"engineer":  true,
+		"medic":     true,
+		"artist":    true,
+		"pilot":     true
+	  }
+	},
+	{
+	  "id": "sleep_in_medical_bed",
+	  "name": "Sleep in Medical Bed",
+	  "category": "survival",
+	  "description": "Rest in the medical bed for accelerated recovery from injuries or contamination.",
+	  "context": ["spacecraft"],
+	  "actor": "both",
+	  "station": "Medical Bed",
+	  "effect": "Restores daily_stamina and applies an additional healing bonus while resting.",
+	  "location": {
+		"on_ship":    true,
+		"on_surface": false,
+		"in_space":   false
+	  },
+	  "roles": {
+		"player":    true,
+		"scientist": true,
+		"engineer":  true,
+		"medic":     true,
+		"artist":    true,
+		"pilot":     true
+	  }
+	},
+	{
+	  "id": "rest",
+	  "name": "Rest",
+	  "category": "survival",
+	  "description": "Stand down between surface operations to partially recover instant_stamina.",
+	  "context": ["surface", "shuttle", "spacecraft"],
+	  "actor": "both",
+	  "task_id": "rest",
+	  "effect": "Gradual instant_stamina regeneration. Does not restore daily_stamina (bed required).",
+	  "location": {
+		"on_ship":    true,
+		"on_surface": true,
+		"in_space":   false
+	  },
+	  "roles": {
+		"player":    true,
+		"scientist": true,
+		"engineer":  true,
+		"medic":     true,
+		"artist":    true,
+		"pilot":     true
+	  }
+	},
+	{
+	  "id": "refill_eva_oxygen_station",
+	  "name": "Refill EVA Oxygen (Station)",
+	  "category": "survival",
+	  "description": "Use the O₂ Refill Station aboard the spacecraft to top up the EVA suit from shuttle reserves.",
+	  "context": ["spacecraft"],
+	  "actor": "player",
+	  "station": "O2 Refill Station",
+	  "effect": "Restores EVA suit O₂ to 100%. Draws from the shuttle's O₂ tank (max 500 L).",
+	  "location": {
+		"on_ship":    true,
+		"on_surface": false,
+		"in_space":   false
+	  },
+	  "roles": {
+		"player":    true,
+		"scientist": false,
+		"engineer":  false,
+		"medic":     false,
+		"artist":    false,
+		"pilot":     false
+	  }
+	},
+	{
+	  "id": "refill_eva_oxygen_field",
+	  "name": "Refill EVA Oxygen (Field)",
+	  "category": "survival",
+	  "description": "Dock an Oxygen Tanks canister into a deployed Portable O₂ Refill station and press [E] to refill the EVA suit on the surface.",
+	  "context": ["surface"],
+	  "actor": "player",
+	  "item_required": ["portable_o2_refill", "oxygen_tanks"],
+	  "effect": "Each oxygen canister restores 50 units of EVA suit O₂.",
+	  "location": {
+		"on_ship":    false,
+		"on_surface": true,
+		"in_space":   false
+	  },
+	  "roles": {
+		"player":    true,
+		"scientist": false,
+		"engineer":  false,
+		"medic":     false,
+		"artist":    false,
+		"pilot":     false
+	  }
+	},
+
+	{
+	  "_section": "── Medical ──────────────────────────────────────────────────────────────────"
+	},
+	{
+	  "id": "use_med_kit",
+	  "name": "Use Med Kit",
+	  "category": "medical",
+	  "description": "Apply a med kit to restore health. Effectiveness scales with the user's biology skill.",
+	  "context": ["surface", "spacecraft"],
+	  "actor": "both",
+	  "skill": "biology",
+	  "item_required": ["med_kit"],
+	  "effect": "Restores health. Medics with high biology skill restore significantly more HP per kit.",
+	  "location": {
+		"on_ship":    true,
+		"on_surface": true,
+		"in_space":   true
+	  },
+	  "roles": {
+		"player":    true,
+		"scientist": false,
+		"engineer":  false,
+		"medic":     true,
+		"artist":    false,
+		"pilot":     false
+	  }
+	},
+	{
+	  "id": "emergency_save",
+	  "name": "Emergency Save",
+	  "category": "medical",
+	  "description": "A medic within 350 m automatically attempts a 70% chance save when the player's health reaches 0.",
+	  "context": ["surface", "spacecraft"],
+	  "actor": "npc",
+	  "skill": "biology",
+	  "effect": "On success: restores 10 HP and 5 O₂ to the downed character. On failure: Game Over.",
+	  "location": {
+		"on_ship":    true,
+		"on_surface": true,
+		"in_space":   false
+	  },
+	  "roles": {
+		"player":    false,
+		"scientist": false,
+		"engineer":  false,
+		"medic":     true,
+		"artist":    false,
+		"pilot":     false
+	  }
+	},
+	{
+	  "id": "monitor_crew_health",
+	  "name": "Monitor Crew Health",
+	  "category": "medical",
+	  "description": "Continuously check crew vitals, administer treatment, and flag any medical concerns.",
+	  "context": ["surface", "spacecraft"],
+	  "actor": "npc",
+	  "skill": "biology",
+	  "task_id": "monitor_crew_health",
+	  "effect": "Reduces health deterioration speed for nearby crew; flags critical vitals.",
+	  "location": {
+		"on_ship":    true,
+		"on_surface": true,
+		"in_space":   false
+	  },
+	  "roles": {
+		"player":    false,
+		"scientist": false,
+		"engineer":  false,
+		"medic":     true,
+		"artist":    false,
+		"pilot":     false
+	  }
+	},
+	{
+	  "id": "apply_antiseptic",
+	  "name": "Apply Medical Antiseptic",
+	  "category": "medical",
+	  "description": "Use medical antiseptic to treat wounds or decontaminate a crew member exposed to hazardous materials.",
+	  "context": ["surface", "spacecraft"],
+	  "actor": "both",
+	  "skill": "biology",
+	  "item_required": ["medical_antiseptic"],
+	  "effect": "Reduces contamination/infection state; complements med_kit healing.",
+	  "location": {
+		"on_ship":    true,
+		"on_surface": true,
+		"in_space":   false
+	  },
+	  "roles": {
+		"player":    true,
+		"scientist": false,
+		"engineer":  false,
+		"medic":     true,
+		"artist":    false,
+		"pilot":     false
+	  }
+	},
+
+	{
+	  "_section": "── Exploration (Surface) ────────────────────────────────────────────────────"
+	},
+	{
+	  "id": "scan_surface",
+	  "name": "Scan Surface",
+	  "category": "exploration",
+	  "description": "Use a geological or quantum scanner to reveal mineral deposits and points of interest within range.",
+	  "context": ["surface"],
+	  "actor": "both",
+	  "skill": "science",
+	  "skill_xp": 5,
+	  "item_required": ["geological_scanner", "quantum_scanner"],
+	  "effect": "Reveals resource nodes within scan_range (500 m base / 1500 m quantum). Scan range extended +250 m per scanner_module installed.",
+	  "location": {
+		"on_ship":    false,
+		"on_surface": true,
+		"in_space":   false
+	  },
+	  "roles": {
+		"player":    true,
+		"scientist": true,
+		"engineer":  false,
+		"medic":     false,
+		"artist":    false,
+		"pilot":     false
+	  }
+	},
+	{
+	  "id": "atmospheric_scan",
+	  "name": "Atmospheric Scan",
+	  "category": "exploration",
+	  "description": "Run a full atmospheric composition analysis using the atmospheric sampler and flag any toxins or anomalies.",
+	  "context": ["surface"],
+	  "actor": "both",
+	  "skill": "science",
+	  "item_required": ["atmospheric_sampler"],
+	  "task_id": "atmospheric_scan",
+	  "effect": "Generates atmospheric composition data; flags hazardous compounds; fills atmospheric_sample containers.",
+	  "location": {
+		"on_ship":    false,
+		"on_surface": true,
+		"in_space":   true
+	  },
+	  "roles": {
+		"player":    true,
+		"scientist": true,
+		"engineer":  false,
+		"medic":     false,
+		"artist":    false,
+		"pilot":     false
+	  }
+	},
+	{
+	  "id": "bio_scan",
+	  "name": "Bio Scan",
+	  "category": "exploration",
+	  "description": "Use the bio scanner to detect amino-acid chirality and metabolic heat signatures within 50 m.",
+	  "context": ["surface"],
+	  "actor": "both",
+	  "skill": "biology",
+	  "item_required": ["bio_scanner"],
+	  "effect": "Reveals life signatures and biological hazards within 50 m. No false positives by design.",
+	  "location": {
+		"on_ship":    false,
+		"on_surface": true,
+		"in_space":   false
+	  },
+	  "roles": {
+		"player":    true,
+		"scientist": true,
+		"engineer":  false,
+		"medic":     true,
+		"artist":    false,
+		"pilot":     false
+	  }
+	},
+	{
+	  "id": "radiation_check",
+	  "name": "Radiation Check",
+	  "category": "exploration",
+	  "description": "Use the radiation detector to passively log gamma bursts and flag radioactive deposits.",
+	  "context": ["surface"],
+	  "actor": "both",
+	  "skill": "science",
+	  "item_required": ["radiation_detector"],
+	  "effect": "Flags radioactive ore nodes (thorium, uranium, plutonium); logs gamma burst events.",
+	  "location": {
+		"on_ship":    false,
+		"on_surface": true,
+		"in_space":   true
+	  },
+	  "roles": {
+		"player":    true,
+		"scientist": true,
+		"engineer":  true,
+		"medic":     false,
+		"artist":    false,
+		"pilot":     false
+	  }
+	},
+	{
+	  "id": "survey_terrain",
+	  "name": "Survey Terrain",
+	  "category": "exploration",
+	  "description": "Scout the surrounding area and report terrain features, hazards, and points of interest.",
+	  "context": ["surface"],
+	  "actor": "both",
+	  "skill": "navigation",
+	  "task_id": "survey_terrain",
+	  "effect": "Extends the surface map with tagged landmarks, resource nodes, and safe paths.",
+	  "location": {
+		"on_ship":    false,
+		"on_surface": true,
+		"in_space":   false
+	  },
+	  "roles": {
+		"player":    true,
+		"scientist": true,
+		"engineer":  false,
+		"medic":     false,
+		"artist":    false,
+		"pilot":     true
+	  }
+	},
+	{
+	  "id": "map_area",
+	  "name": "Map Area",
+	  "category": "exploration",
+	  "description": "Extend the surface map by tagging landmarks, resource nodes, and safe paths.",
+	  "context": ["surface"],
+	  "actor": "both",
+	  "skill": "navigation",
+	  "task_id": "map_area",
+	  "effect": "Adds new waypoints and terrain data to the mission map.",
+	  "location": {
+		"on_ship":    false,
+		"on_surface": true,
+		"in_space":   false
+	  },
+	  "roles": {
+		"player":    true,
+		"scientist": true,
+		"engineer":  false,
+		"medic":     false,
+		"artist":    false,
+		"pilot":     true
+	  }
+	},
+	{
+	  "id": "collect_samples",
+	  "name": "Collect Samples",
+	  "category": "exploration",
+	  "description": "Gather geological, biological, or atmospheric samples using a sample container or atmospheric sampler.",
+	  "context": ["surface"],
+	  "actor": "both",
+	  "skill": "science",
+	  "item_required": ["sample_container", "atmospheric_sampler"],
+	  "task_id": "collect_samples",
+	  "effect": "Adds mineral_sample, biological_specimen, sediment_core, or atmospheric_sample to inventory.",
+	  "location": {
+		"on_ship":    false,
+		"on_surface": true,
+		"in_space":   false
+	  },
+	  "roles": {
+		"player":    true,
+		"scientist": true,
+		"engineer":  false,
+		"medic":     false,
+		"artist":    false,
+		"pilot":     false
+	  }
+	},
+	{
+	  "id": "field_analysis",
+	  "name": "Field Analysis",
+	  "category": "exploration",
+	  "description": "Perform on-site sample analysis with the field lab kit rather than waiting for ship return.",
+	  "context": ["surface"],
+	  "actor": "both",
+	  "skill": "science",
+	  "item_required": ["field_lab_kit"],
+	  "effect": "Generates preliminary research data from samples on the surface. Some results cannot be unread.",
+	  "location": {
+		"on_ship":    false,
+		"on_surface": true,
+		"in_space":   false
+	  },
+	  "roles": {
+		"player":    true,
+		"scientist": true,
+		"engineer":  false,
+		"medic":     true,
+		"artist":    false,
+		"pilot":     false
+	  }
+	},
+	{
+	  "id": "upload_data",
+	  "name": "Upload Field Data",
+	  "category": "exploration",
+	  "description": "Use the data uplink device to burst-transmit field data to the ship archive.",
+	  "context": ["surface"],
+	  "actor": "both",
+	  "skill": "navigation",
+	  "item_required": ["data_uplink_device"],
+	  "effect": "Syncs collected research data with the spacecraft archive. Signal range drops inside deep craters.",
+	  "location": {
+		"on_ship":    false,
+		"on_surface": true,
+		"in_space":   true
+	  },
+	  "roles": {
+		"player":    true,
+		"scientist": true,
+		"engineer":  false,
+		"medic":     false,
+		"artist":    false,
+		"pilot":     true
+	  }
+	},
+	{
+	  "id": "send_distress_signal",
+	  "name": "Send Distress Signal",
+	  "category": "exploration",
+	  "description": "Activate the emergency beacon to broadcast a distress signal on all frequencies.",
+	  "context": ["surface"],
+	  "actor": "player",
+	  "item_required": ["emergency_beacon"],
+	  "effect": "Transmits distress signal for 72 hours. No guarantee anyone friendly is listening.",
+	  "location": {
+		"on_ship":    false,
+		"on_surface": true,
+		"in_space":   true
+	  },
+	  "roles": {
+		"player":    true,
+		"scientist": false,
+		"engineer":  false,
+		"medic":     false,
+		"artist":    false,
+		"pilot":     false
+	  }
+	},
+
+	{
+	  "_section": "── Science / Research ───────────────────────────────────────────────────────"
+	},
+	{
+	  "id": "open_science_analyser",
+	  "name": "Use Science Analyser",
+	  "category": "science",
+	  "description": "Process collected samples in the ship's science analyser to generate research data.",
+	  "context": ["spacecraft"],
+	  "actor": "both",
+	  "skill": "science",
+	  "station": "Science Analyser",
+	  "task_id": "science_analysis",
+	  "effect": "Converts mineral_sample, biological_specimen, sediment_core into processed research output and XP.",
+	  "location": {
+		"on_ship":    true,
+		"on_surface": false,
+		"in_space":   false
+	  },
+	  "roles": {
+		"player":    true,
+		"scientist": true,
+		"engineer":  false,
+		"medic":     false,
+		"artist":    false,
+		"pilot":     false
+	  }
+	},
+	{
+	  "id": "open_biotech",
+	  "name": "Use Biotech Station",
+	  "category": "science",
+	  "description": "Run biological processing, sample culture, and food preparation in the biotech bay.",
+	  "context": ["spacecraft"],
+	  "actor": "both",
+	  "skill": "biology",
+	  "station": "Biotech",
+	  "effect": "Processes biofluid_sample, biological_specimen; supports cook actions for crew morale.",
+	  "location": {
+		"on_ship":    true,
+		"on_surface": false,
+		"in_space":   false
+	  },
+	  "roles": {
+		"player":    true,
+		"scientist": true,
+		"engineer":  false,
+		"medic":     true,
+		"artist":    false,
+		"pilot":     false
+	  }
+	},
+	{
+	  "id": "open_quantum_lab",
+	  "name": "Use Quantum Lab",
+	  "category": "science",
+	  "description": "Conduct advanced quantum-coherence experiments and process exotic materials.",
+	  "context": ["spacecraft"],
+	  "actor": "both",
+	  "skill": "science",
+	  "station": "Quantum Lab",
+	  "effect": "Required for processing exotic_material, alien_artifact, neural_interface_chip, and exotic_gas_sample.",
+	  "location": {
+		"on_ship":    true,
+		"on_surface": false,
+		"in_space":   false
+	  },
+	  "roles": {
+		"player":    true,
+		"scientist": true,
+		"engineer":  false,
+		"medic":     false,
+		"artist":    false,
+		"pilot":     false
+	  }
+	},
+	{
+	  "id": "plant_vegetables",
+	  "name": "Plant Vegetables",
+	  "category": "science",
+	  "description": "Cultivate fast-growing crops from the seed stock in the hydroponics bay to supplement food rations.",
+	  "context": ["spacecraft"],
+	  "actor": "both",
+	  "skill": "biology",
+	  "task_id": "plant vegetables",
+	  "effect": "Hydroponics system generates food_rations every 120 s (scaled by best cooking skill aboard).",
+	  "location": {
+		"on_ship":    true,
+		"on_surface": false,
+		"in_space":   false
+	  },
+	  "roles": {
+		"player":    true,
+		"scientist": true,
+		"engineer":  false,
+		"medic":     true,
+		"artist":    false,
+		"pilot":     false
+	  }
+	},
+
+	{
+	  "_section": "── Engineering / Maintenance ────────────────────────────────────────────────"
+	},
+	{
+	  "id": "repair_equipment",
+	  "name": "Repair Equipment",
+	  "category": "engineering",
+	  "description": "Inspect and repair deployed or ship-board equipment that is showing faults.",
+	  "context": ["surface", "spacecraft"],
+	  "actor": "both",
+	  "skill": "engineering",
+	  "item_required": ["repair_kit"],
+	  "task_id": "repair_equipment",
+	  "effect": "Restores equipment health; repair time scales inversely with engineering skill.",
+	  "location": {
+		"on_ship":    true,
+		"on_surface": true,
+		"in_space":   true
+	  },
+	  "roles": {
+		"player":    true,
+		"scientist": false,
+		"engineer":  true,
+		"medic":     false,
+		"artist":    false,
+		"pilot":     false
+	  }
+	},
+	{
+	  "id": "maintain_systems",
+	  "name": "Maintain Systems",
+	  "category": "engineering",
+	  "description": "Run diagnostics and preventive maintenance on spacecraft systems.",
+	  "context": ["spacecraft"],
+	  "actor": "npc",
+	  "skill": "engineering",
+	  "task_id": "maintain_systems",
+	  "effect": "Extends MTBF of all ship-board systems; prevents cascade failures.",
+	  "location": {
+		"on_ship":    true,
+		"on_surface": false,
+		"in_space":   false
+	  },
+	  "roles": {
+		"player":    false,
+		"scientist": false,
+		"engineer":  true,
+		"medic":     false,
+		"artist":    false,
+		"pilot":     false
+	  }
+	},
+	{
+	  "id": "open_electronics",
+	  "name": "Use Electronics Station",
+	  "category": "engineering",
+	  "description": "Open the electronics workstation to repair circuit boards, run diagnostics, and craft electronic components.",
+	  "context": ["spacecraft"],
+	  "actor": "both",
+	  "skill": "engineering",
+	  "station": "Electronics",
+	  "effect": "Processes electronic_components, repair_parts; restores damaged ship systems.",
+	  "location": {
+		"on_ship":    true,
+		"on_surface": false,
+		"in_space":   false
+	  },
+	  "roles": {
+		"player":    true,
+		"scientist": false,
+		"engineer":  true,
+		"medic":     false,
+		"artist":    false,
+		"pilot":     false
+	  }
+	},
+	{
+	  "id": "open_smelter",
+	  "name": "Use Smelter",
+	  "category": "engineering",
+	  "description": "Process raw ore into refined materials and alloys.",
+	  "context": ["spacecraft"],
+	  "actor": "both",
+	  "skill": "engineering",
+	  "station": "Smelter",
+	  "effect": "Converts iron_ore, titanium_ore, copper_ore, etc. into metal composites and carbon_composite.",
+	  "location": {
+		"on_ship":    true,
+		"on_surface": false,
+		"in_space":   false
+	  },
+	  "roles": {
+		"player":    true,
+		"scientist": false,
+		"engineer":  true,
+		"medic":     false,
+		"artist":    false,
+		"pilot":     false
+	  }
+	},
+	{
+	  "id": "open_3d_printer",
+	  "name": "Use 3D Printer",
+	  "category": "engineering",
+	  "description": "Manufacture equipment and spare parts from refined materials.",
+	  "context": ["spacecraft"],
+	  "actor": "both",
+	  "skill": "engineering",
+	  "station": "3D Printer",
+	  "effect": "Fabricates repair_kit, electronic_components, and other equipment from raw materials.",
+	  "location": {
+		"on_ship":    true,
+		"on_surface": false,
+		"in_space":   false
+	  },
+	  "roles": {
+		"player":    true,
+		"scientist": false,
+		"engineer":  true,
+		"medic":     false,
+		"artist":    false,
+		"pilot":     false
+	  }
+	},
+	{
+	  "id": "deploy_equipment",
+	  "name": "Deploy Equipment",
+	  "category": "engineering",
+	  "description": "Drag a placeable item from inventory onto the world surface to deploy and mount it.",
+	  "context": ["surface"],
+	  "actor": "both",
+	  "skill": "engineering",
+	  "item_required": ["portable_miner", "portable_solar_panel", "large_batteries", "portable_o2_refill", "portable_generator"],
+	  "task_id": "deploy_equipment",
+	  "effect": "Mounts equipment at target location after mount_time_base seconds. Unit becomes operational and tracked for MTBF.",
+	  "location": {
+		"on_ship":    false,
+		"on_surface": true,
+		"in_space":   false
+	  },
+	  "roles": {
+		"player":    true,
+		"scientist": false,
+		"engineer":  true,
+		"medic":     false,
+		"artist":    false,
+		"pilot":     false
+	  }
+	},
+	{
+	  "id": "use_plasma_cutter",
+	  "name": "Use Plasma Cutter",
+	  "category": "engineering",
+	  "description": "Cut through up to 30 cm of ferrous alloy to clear debris or access sealed structures.",
+	  "context": ["surface"],
+	  "actor": "both",
+	  "skill": "engineering",
+	  "item_required": ["plasma_cutter"],
+	  "effect": "Removes obstructions; unlocks sealed structural access points.",
+	  "location": {
+		"on_ship":    false,
+		"on_surface": true,
+		"in_space":   true
+	  },
+	  "roles": {
+		"player":    true,
+		"scientist": false,
+		"engineer":  true,
+		"medic":     false,
+		"artist":    false,
+		"pilot":     false
+	  }
+	},
+	{
+	  "id": "use_explosive_charges",
+	  "name": "Use Explosive Charges",
+	  "category": "engineering",
+	  "description": "Plant shaped demolition charges for mining, excavation, or controlled structural demolition.",
+	  "context": ["surface"],
+	  "actor": "both",
+	  "skill": "engineering",
+	  "item_required": ["explosive_charges"],
+	  "effect": "Clears terrain obstacles or opens sealed vaults. Requires engineering-grade caution.",
+	  "location": {
+		"on_ship":    false,
+		"on_surface": true,
+		"in_space":   false
+	  },
+	  "roles": {
+		"player":    true,
+		"scientist": false,
+		"engineer":  true,
+		"medic":     false,
+		"artist":    false,
+		"pilot":     false
+	  }
+	},
+	{
+	  "id": "install_scanner_module",
+	  "name": "Install Scanner Module",
+	  "category": "engineering",
+	  "description": "Permanently attach the auxiliary scanner module to the geological scanner, extending detection range by 250 m.",
+	  "context": ["surface"],
+	  "actor": "player",
+	  "skill": "science",
+	  "item_required": ["scanner_module", "geological_scanner"],
+	  "effect": "geological_scanner.scan_range += 250. One-time calibration; upgrade persists.",
+	  "location": {
+		"on_ship":    false,
+		"on_surface": true,
+		"in_space":   false
+	  },
+	  "roles": {
+		"player":    true,
+		"scientist": true,
+		"engineer":  true,
+		"medic":     false,
+		"artist":    false,
+		"pilot":     false
+	  }
+	},
+
+	{
+	  "_section": "── Crafting / Art ───────────────────────────────────────────────────────────"
+	},
+	{
+	  "id": "sculpt",
+	  "name": "Sculpt",
+	  "category": "crafting",
+	  "description": "Open the field sculpting panel and carve art pieces from surface rocks and crystals.",
+	  "context": ["surface"],
+	  "actor": "both",
+	  "skill": "sculpting",
+	  "item_required": ["sculpting_tools"],
+	  "effect": "Crafts one of the sculpting recipes below. Grants sculpting XP on completion.",
+	  "location": {
+		"on_ship":    false,
+		"on_surface": true,
+		"in_space":   false
+	  },
+	  "roles": {
+		"player":    true,
+		"scientist": false,
+		"engineer":  false,
+		"medic":     false,
+		"artist":    true,
+		"pilot":     false
+	  }
+	},
+	{
+	  "id": "sculpt_mini_statue",
+	  "name": "Carve Mini Statue",
+	  "category": "crafting",
+	  "description": "Carve a palm-sized figure from a single mineral sample. Requires sculpting level 1.",
+	  "context": ["surface"],
+	  "actor": "both",
+	  "skill": "sculpting",
+	  "skill_xp": 20,
+	  "item_required": ["sculpting_tools", "mineral_sample"],
+	  "effect": "Produces mini_statue (value 180 cr). Consumes 1 mineral_sample.",
+	  "location": {
+		"on_ship":    false,
+		"on_surface": true,
+		"in_space":   false
+	  },
+	  "roles": {
+		"player":    true,
+		"scientist": false,
+		"engineer":  false,
+		"medic":     false,
+		"artist":    true,
+		"pilot":     false
+	  }
+	},
+	{
+	  "id": "sculpt_rock_figure",
+	  "name": "Carve Rock Figure",
+	  "category": "crafting",
+	  "description": "Work two mineral samples into a recognisable body form. Requires sculpting level 3.",
+	  "context": ["surface"],
+	  "actor": "both",
+	  "skill": "sculpting",
+	  "skill_xp": 50,
+	  "item_required": ["sculpting_tools", "mineral_sample"],
+	  "effect": "Produces rock_figure (value 420 cr). Consumes 2 mineral_samples.",
+	  "location": {
+		"on_ship":    false,
+		"on_surface": true,
+		"in_space":   false
+	  },
+	  "roles": {
+		"player":    true,
+		"scientist": false,
+		"engineer":  false,
+		"medic":     false,
+		"artist":    true,
+		"pilot":     false
+	  }
+	},
+	{
+	  "id": "sculpt_crystal_figurine",
+	  "name": "Carve Crystal Figurine",
+	  "category": "crafting",
+	  "description": "Work a crystal fragment into deliberate form. Requires sculpting level 5.",
+	  "context": ["surface"],
+	  "actor": "both",
+	  "skill": "sculpting",
+	  "skill_xp": 100,
+	  "item_required": ["sculpting_tools", "crystal_fragment"],
+	  "effect": "Produces crystal_figurine (value 900 cr). Consumes 1 crystal_fragment.",
+	  "location": {
+		"on_ship":    false,
+		"on_surface": true,
+		"in_space":   false
+	  },
+	  "roles": {
+		"player":    true,
+		"scientist": false,
+		"engineer":  false,
+		"medic":     false,
+		"artist":    true,
+		"pilot":     false
+	  }
+	},
+	{
+	  "id": "sculpt_planet_idol",
+	  "name": "Carve Planet Idol",
+	  "category": "crafting",
+	  "description": "Create a tribute to the world you are standing on. Requires sculpting level 10.",
+	  "context": ["surface"],
+	  "actor": "both",
+	  "skill": "sculpting",
+	  "skill_xp": 220,
+	  "item_required": ["sculpting_tools", "mineral_sample", "crystal_fragment"],
+	  "effect": "Produces planet_idol (value 1800 cr). Consumes 2 mineral_samples + 1 crystal_fragment.",
+	  "location": {
+		"on_ship":    false,
+		"on_surface": true,
+		"in_space":   false
+	  },
+	  "roles": {
+		"player":    true,
+		"scientist": false,
+		"engineer":  false,
+		"medic":     false,
+		"artist":    true,
+		"pilot":     false
+	  }
+	},
+	{
+	  "id": "sculpt_stone_sentinel",
+	  "name": "Carve Stone Sentinel",
+	  "category": "crafting",
+	  "description": "A massive, precise work that surprises even its creator. Requires sculpting level 20.",
+	  "context": ["surface"],
+	  "actor": "both",
+	  "skill": "sculpting",
+	  "skill_xp": 550,
+	  "item_required": ["sculpting_tools", "mineral_sample", "crystal_fragment"],
+	  "effect": "Produces stone_sentinel (value 4500 cr). Consumes 4 mineral_samples + 2 crystal_fragments.",
+	  "location": {
+		"on_ship":    false,
+		"on_surface": true,
+		"in_space":   false
+	  },
+	  "roles": {
+		"player":    true,
+		"scientist": false,
+		"engineer":  false,
+		"medic":     false,
+		"artist":    true,
+		"pilot":     false
+	  }
+	},
+	{
+	  "id": "prepare_food",
+	  "name": "Prepare Food",
+	  "category": "crafting",
+	  "description": "Cook a meal from rations and supplements to restore crew morale and stamina beyond baseline.",
+	  "context": ["spacecraft"],
+	  "actor": "both",
+	  "skill": "cooking",
+	  "item_required": ["food_rations", "ration_supplement"],
+	  "task_id": "prepare_food",
+	  "effect": "Produces an improved meal that restores extra mood and food stats when eaten. Quality scales with cooking skill.",
+	  "location": {
+		"on_ship":    true,
+		"on_surface": false,
+		"in_space":   false
+	  },
+	  "roles": {
+		"player":    true,
+		"scientist": false,
+		"engineer":  false,
+		"medic":     true,
+		"artist":    false,
+		"pilot":     false
+	  }
+	},
+
+	{
+	  "_section": "── Navigation / Spacecraft ──────────────────────────────────────────────────"
+	},
+	{
+	  "id": "show_solar_navigation",
+	  "name": "Open Solar Navigation",
+	  "category": "navigation",
+	  "description": "Use the solar navigation computer to view and select destinations within the current solar system.",
+	  "context": ["spacecraft"],
+	  "actor": "both",
+	  "skill": "navigation",
+	  "station": "Solar Navigation Computer",
+	  "effect": "Opens the solar-system viewer and allows plotting a course to a planet or moon.",
+	  "location": {
+		"on_ship":    true,
+		"on_surface": false,
+		"in_space":   false
+	  },
+	  "roles": {
+		"player":    true,
+		"scientist": false,
+		"engineer":  false,
+		"medic":     false,
+		"artist":    false,
+		"pilot":     true
+	  }
+	},
+	{
+	  "id": "open_interstellar_nav",
+	  "name": "Open Interstellar Navigation",
+	  "category": "navigation",
+	  "description": "Use the interstellar navigation computer to chart a course between solar systems.",
+	  "context": ["spacecraft"],
+	  "actor": "both",
+	  "skill": "navigation",
+	  "station": "Interstellar Navigation Computer",
+	  "effect": "Opens the star map; allows FTL jump plotting. Piloting skill affects travel efficiency.",
+	  "location": {
+		"on_ship":    true,
+		"on_surface": false,
+		"in_space":   false
+	  },
+	  "roles": {
+		"player":    true,
+		"scientist": false,
+		"engineer":  false,
+		"medic":     false,
+		"artist":    false,
+		"pilot":     true
+	  }
+	},
+	{
+	  "id": "show_planet_information",
+	  "name": "View Planet Information",
+	  "category": "navigation",
+	  "description": "Use the planet information computer to review data on the currently orbited world.",
+	  "context": ["spacecraft"],
+	  "actor": "both",
+	  "station": "Planet Information Computer",
+	  "effect": "Displays planet stats, discovered resources, biome data, and mission notes.",
+	  "location": {
+		"on_ship":    true,
+		"on_surface": false,
+		"in_space":   false
+	  },
+	  "roles": {
+		"player":    true,
+		"scientist": true,
+		"engineer":  false,
+		"medic":     false,
+		"artist":    false,
+		"pilot":     true
+	  }
+	},
+	{
+	  "id": "enter_shuttle",
+	  "name": "Enter Shuttle",
+	  "category": "navigation",
+	  "description": "Board the landing shuttle to descend to the planetary surface.",
+	  "context": ["spacecraft"],
+	  "actor": "player",
+	  "skill": "piloting",
+	  "station": "Shuttle",
+	  "effect": "Transitions the scene to the surface. Player takes the shuttle down; crew may accompany.",
+	  "location": {
+		"on_ship":    true,
+		"on_surface": false,
+		"in_space":   false
+	  },
+	  "roles": {
+		"player":    true,
+		"scientist": false,
+		"engineer":  false,
+		"medic":     false,
+		"artist":    false,
+		"pilot":     false
+	  }
+	},
+	{
+	  "id": "return_to_ship",
+	  "name": "Return to Ship",
+	  "category": "navigation",
+	  "description": "Board the shuttle from the surface and return to the spacecraft.",
+	  "context": ["surface"],
+	  "actor": "player",
+	  "skill": "piloting",
+	  "effect": "Transitions the scene back to the spacecraft interior.",
+	  "location": {
+		"on_ship":    false,
+		"on_surface": true,
+		"in_space":   false
+	  },
+	  "roles": {
+		"player":    true,
+		"scientist": false,
+		"engineer":  false,
+		"medic":     false,
+		"artist":    false,
+		"pilot":     false
+	  }
+	},
+
+	{
+	  "_section": "── Social / Logistics ───────────────────────────────────────────────────────"
+	},
+	{
+	  "id": "trade",
+	  "name": "Trade",
+	  "category": "social",
+	  "description": "Press [E] near an NPC to open the trade panel and exchange items from both inventories.",
+	  "context": ["surface", "shuttle", "spacecraft"],
+	  "actor": "player",
+	  "effect": "Opens trade UI; player and NPC can swap inventory items. Useful for crew-carry redistribution.",
+	  "location": {
+		"on_ship":    true,
+		"on_surface": true,
+		"in_space":   false
+	  },
+	  "roles": {
+		"player":    true,
+		"scientist": false,
+		"engineer":  false,
+		"medic":     false,
+		"artist":    false,
+		"pilot":     false
+	  }
+	},
+	{
+	  "id": "add_to_team",
+	  "name": "Add NPC to Team",
+	  "category": "social",
+	  "description": "Recruit an NPC crew member to follow the player, adding their carry capacity to the team total.",
+	  "context": ["surface", "shuttle", "spacecraft"],
+	  "actor": "player",
+	  "effect": "NPC follows player; their inventory weight limit adds to combined team carry capacity.",
+	  "location": {
+		"on_ship":    true,
+		"on_surface": true,
+		"in_space":   false
+	  },
+	  "roles": {
+		"player":    true,
+		"scientist": false,
+		"engineer":  false,
+		"medic":     false,
+		"artist":    false,
+		"pilot":     false
+	  }
+	},
+	{
+	  "id": "remove_from_team",
+	  "name": "Remove NPC from Team",
+	  "category": "social",
+	  "description": "Dismiss an NPC from the active team. They return to independent behaviour.",
+	  "context": ["surface", "shuttle", "spacecraft"],
+	  "actor": "player",
+	  "effect": "NPC detaches from follow group; team carry capacity decreases accordingly.",
+	  "location": {
+		"on_ship":    true,
+		"on_surface": true,
+		"in_space":   false
+	  },
+	  "roles": {
+		"player":    true,
+		"scientist": false,
+		"engineer":  false,
+		"medic":     false,
+		"artist":    false,
+		"pilot":     false
+	  }
+	},
+	{
+	  "id": "open_mission_briefing",
+	  "name": "Open Mission Briefing",
+	  "category": "social",
+	  "description": "Use the briefing table to assign crew members to specific tasks for the current mission.",
+	  "context": ["spacecraft"],
+	  "actor": "player",
+	  "station": "Briefing Table",
+	  "effect": "Opens the task assignment UI; player sets NPC task_id for autonomous behaviour.",
+	  "location": {
+		"on_ship":    true,
+		"on_surface": false,
+		"in_space":   false
+	  },
+	  "roles": {
+		"player":    true,
+		"scientist": false,
+		"engineer":  false,
+		"medic":     false,
+		"artist":    false,
+		"pilot":     false
+	  }
+	},
+	{
+	  "id": "manage_inventory",
+	  "name": "Manage Inventory",
+	  "category": "logistics",
+	  "description": "Sort, stack, and restock ship storage with gathered resources and equipment.",
+	  "context": ["spacecraft"],
+	  "actor": "both",
+	  "task_id": "manage_inventory",
+	  "effect": "Organises cargo; keeps ship storage optimal for the next mission.",
+	  "location": {
+		"on_ship":    true,
+		"on_surface": false,
+		"in_space":   false
+	  },
+	  "roles": {
+		"player":    true,
+		"scientist": false,
+		"engineer":  true,
+		"medic":     false,
+		"artist":    false,
+		"pilot":     false
+	  }
+	},
+	{
+	  "id": "open_ship_storage",
+	  "name": "Open Ship Storage",
+	  "category": "logistics",
+	  "description": "Access the ship's cargo hold to deposit or retrieve items.",
+	  "context": ["spacecraft"],
+	  "actor": "both",
+	  "station": "Ship Storage",
+	  "effect": "Opens the ship storage panel for inventory management.",
+	  "location": {
+		"on_ship":    true,
+		"on_surface": false,
+		"in_space":   false
+	  },
+	  "roles": {
+		"player":    true,
+		"scientist": true,
+		"engineer":  true,
+		"medic":     true,
+		"artist":    true,
+		"pilot":     true
+	  }
+	},
+
+	{
+	  "_section": "── Security ─────────────────────────────────────────────────────────────────"
+	},
+	{
+	  "id": "guard_perimeter",
+	  "name": "Guard Perimeter",
+	  "category": "security",
+	  "description": "Patrol the landing zone and alert the crew to any incoming threats.",
+	  "context": ["surface"],
+	  "actor": "npc",
+	  "task_id": "guard_perimeter",
+	  "effect": "NPC patrols a fixed radius; broadcasts threat alerts to all active crew.",
+	  "location": {
+		"on_ship":    false,
+		"on_surface": true,
+		"in_space":   false
+	  },
+	  "roles": {
+		"player":    false,
+		"scientist": false,
+		"engineer":  false,
+		"medic":     false,
+		"artist":    false,
+		"pilot":     true
+	  }
+	},
+	{
+	  "id": "signal_watch",
+	  "name": "Signal Watch",
+	  "category": "security",
+	  "description": "Monitor communication frequencies for unusual transmissions or signals.",
+	  "context": ["spacecraft"],
+	  "actor": "npc",
+	  "skill": "navigation",
+	  "task_id": "signal_watch",
+	  "effect": "Flags anomalous signals from the planet or deep space. Pilots and navigators excel at this.",
+	  "location": {
+		"on_ship":    true,
+		"on_surface": false,
+		"in_space":   false
+	  },
+	  "roles": {
+		"player":    false,
+		"scientist": true,
+		"engineer":  false,
+		"medic":     false,
+		"artist":    false,
+		"pilot":     true
+	  }
+	},
+
+	{
+	  "_section": "── Interaction (E key) ──────────────────────────────────────────────────────"
+	},
+	{
+	  "id": "interact",
+	  "name": "Interact",
+	  "category": "interaction",
+	  "description": "General-purpose [E] key action. Context determines outcome: talk to NPC, use machine, pick up item, or trigger placeable equipment.",
+	  "context": ["surface", "shuttle", "spacecraft"],
+	  "actor": "player",
+	  "effect": "Dispatched by ActionComponent. Routes to the appropriate handler based on what is in range.",
+	  "location": {
+		"on_ship":    true,
+		"on_surface": true,
+		"in_space":   false
+	  },
+	  "roles": {
+		"player":    true,
+		"scientist": false,
+		"engineer":  false,
+		"medic":     false,
+		"artist":    false,
+		"pilot":     false
+	  }
+	}
+
+  ],
+
+  "roles": {
+	"player":    "The main character controlled by the user.",
+	"scientist": "Crew member specialised in SCIENCE and BIOLOGY. Best at scanning, sample analysis, and xenobiology.",
+	"engineer":  "Crew member specialised in ENGINEERING and STRENGTH. Best at repairs, manufacturing, and equipment deployment.",
+	"medic":     "Crew member specialised in BIOLOGY and COOKING. Best at healing, monitoring health, and cooking morale meals.",
+	"artist":    "Character with high SCULPTING skill. Best at carving art pieces from surface materials.",
+	"pilot":     "Character with high PILOTING and NAVIGATION. Best at flying, mapping, and signal monitoring."
+  },
+
+  "skills": {
+	"strength":    "Carry capacity multiplier.",
+	"piloting":    "Spacecraft and shuttle handling efficiency.",
+	"navigation":  "Pathfinding, map reading, and signal interception.",
+	"biology":     "Medical effectiveness, xenobiology, bioscan accuracy.",
+	"engineering": "Equipment repair speed, construction quality, smelting output.",
+	"science":     "Scan range bonus, research yield, sample analysis depth.",
+	"cooking":     "Meal quality and crew morale boost.",
+	"sculpting":   "Art piece quality and crafting recipe unlock (levels 1/3/5/10/20)."
+  },
+
+  "contexts": {
+	"surface":    "On a planetary surface (EVA suit required).",
+	"shuttle":    "Inside the landing shuttle.",
+	"spacecraft": "Aboard the main spacecraft."
+  },
+
+  "locations": {
+	"on_ship":    "Aboard the spacecraft or inside the shuttle.",
+	"on_surface": "On a planetary surface (gravity, atmosphere varies by world).",
+	"in_space":   "EVA outside the ship in open space — zero gravity, no atmosphere, suit O₂ is the only lifeline."
+  }
+}

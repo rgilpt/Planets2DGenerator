@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://game_over_scene"]
+
+[ext_resource type="Script" path="res://scripts/game_over.gd" id="1_go"]
+
+[node name="GameOver" type="Control"]
+script = ExtResource("1_go")

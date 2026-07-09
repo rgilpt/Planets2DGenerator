@@ -1,0 +1,17 @@
+[gd_scene format=3 uid="uid://d4k7r2p8qxax"]
+
+[ext_resource type="Script" uid="uid://bce23k3o5cmot" path="res://scripts/star_generator.gd" id="1_star"]
+[ext_resource type="Texture2D" uid="uid://ygav5i7myws0" path="res://assets/planeWhite.png" id="2_1n2ho"]
+
+[node name="StarGenerator" type="Node2D" unique_id=1770939589]
+script = ExtResource("1_star")
+
+[node name="Star" type="Sprite2D" parent="." unique_id=652989978]
+texture_filter = 1
+texture = ExtResource("2_1n2ho")
+
+[node name="Label" type="Label" parent="." unique_id=1890270912]
+offset_left = -39.0
+offset_top = -130.0
+offset_right = 1.0
+offset_bottom = -107.0

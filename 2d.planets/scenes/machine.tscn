@@ -1,0 +1,11 @@
+[gd_scene format=3 uid="uid://d7lam3n8p5q1"]
+
+[ext_resource type="Script" uid="uid://dq5qsvjmwvkvq" path="res://scripts/machine.gd" id="1_mc"]
+
+[node name="Machine" type="Node2D" unique_id=276717855]
+script = ExtResource("1_mc")
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1]
+texture_filter = 1
+
+[node name="Area2D" type="Area2D" parent="." unique_id=2]

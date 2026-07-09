@@ -1,0 +1,57 @@
+[gd_scene format=3 uid="uid://b8t6rw24bi4vm"]
+
+[ext_resource type="Script" uid="uid://dpgqfssr5v7fc" path="res://scenes/player_composition.gd" id="1_c4aex"]
+[ext_resource type="Texture2D" uid="uid://dwfvmflqd3hff" path="res://assets/characters.png" id="1_kitaa"]
+[ext_resource type="PackedScene" uid="uid://csrspjvsrwgrf" path="res://scenes/eva_suit.tscn" id="2_evasuit"]
+
+[node name="PlayerComposition" type="Node2D" unique_id=624686187]
+script = ExtResource("1_c4aex")
+
+[node name="Torso" type="Sprite2D" parent="." unique_id=1614127546]
+texture_filter = 1
+texture = ExtResource("1_kitaa")
+hframes = 4
+region_enabled = true
+region_rect = Rect2(0, 16, 64, 16)
+
+[node name="Bra" type="Sprite2D" parent="." unique_id=1933304310]
+visible = false
+texture_filter = 1
+texture = ExtResource("1_kitaa")
+region_enabled = true
+region_rect = Rect2(80, 16, 16, 16)
+
+[node name="Top" type="Sprite2D" parent="." unique_id=969797868]
+visible = false
+texture_filter = 1
+texture = ExtResource("1_kitaa")
+hframes = 4
+region_enabled = true
+region_rect = Rect2(64, 128, 64, 16)
+
+[node name="Bottom" type="Sprite2D" parent="." unique_id=1519011500]
+visible = false
+texture_filter = 1
+texture = ExtResource("1_kitaa")
+hframes = 4
+region_enabled = true
+region_rect = Rect2(0, 128, 64, 16)
+
+[node name="Hair" type="Sprite2D" parent="." unique_id=627806305]
+texture_filter = 1
+texture = ExtResource("1_kitaa")
+hframes = 4
+vframes = 6
+region_enabled = true
+region_rect = Rect2(0, 32, 64, 96)
+
+[node name="Beard" type="Sprite2D" parent="." unique_id=122795241]
+texture_filter = 1
+texture = ExtResource("1_kitaa")
+hframes = 4
+vframes = 6
+region_enabled = true
+region_rect = Rect2(64, 32, 64, 96)
+
+[node name="EvaSuit" parent="." unique_id=981234567 instance=ExtResource("2_evasuit")]
+visible = false

@@ -1,0 +1,51 @@
+{
+	"_readme": "Resource pools per planet type per extraction level. Level 1 = surface (portable miner). Level 2 = mid-depth. Level 3 = deep crust (full miner required). Survey picks 2-3 entries per level deterministically from the planet seed.",
+
+	"ARID": {
+		"level_1": ["Iron Ore", "Basalt Dust", "Silica Sand", "Magnetite", "Hematite"],
+		"level_2": ["Titanium Deposits", "Copper Veins", "Chromite", "Manganese Ore"],
+		"level_3": ["Platinum Ore", "Iridium Traces", "Deep-Crust Crystals", "Osmium Deposits"]
+	},
+
+	"DESERT": {
+		"level_1": ["Silica Sand", "Feldspar", "Iron Oxide", "Gypsum Crust", "Evaporite Salts"],
+		"level_2": ["Sulfur Deposits", "Beryllium Ore", "Phosphate Rock", "Borax Veins"],
+		"level_3": ["Buried Meteorite Iron", "Sub-Desert Aquifer Minerals", "Rare Sand Formations", "Xenolith Ore"]
+	},
+
+	"OCEANIC": {
+		"level_1": ["Sea-Floor Sediment", "Calcium Carbonate", "Bio-Mineral Crusts", "Shell Silica"],
+		"level_2": ["Manganese Nodules", "Cobalt Crust", "Hydrothermal Sulfides", "Phosphorite"],
+		"level_3": ["Deep-Vent Minerals", "Pressure-Formed Alloys", "Rare Aquatic Crystals", "Abyssal Clay Metals"]
+	},
+
+	"VOLCANIC": {
+		"level_1": ["Obsidian", "Sulfur Crust", "Basalt Rock", "Volcanic Ash Minerals"],
+		"level_2": ["Magma Ore", "Chromite", "Nickel Deposits", "Pyroxene Crystals"],
+		"level_3": ["Kimberlite Pipes", "Volcanic Diamonds", "Deep Magma Metals", "Ultramafic Ore"]
+	},
+
+	"TERRESTRIAL": {
+		"level_1": ["Topsoil Minerals", "Limestone", "Clay Deposits", "Sandstone"],
+		"level_2": ["Coal Seams", "Bauxite", "Copper Ore", "Zinc Sulfide"],
+		"level_3": ["Gold Veins", "Uranium Ore", "Diamond Deposits", "Platinum Group Metals"]
+	},
+
+	"FROZEN": {
+		"level_1": ["Ice-Bound Silicates", "Surface Frost Crystals", "Frozen Iron Dust", "Cryo-Clay"],
+		"level_2": ["Sub-Ice Rock Ore", "Ammonia Compounds", "Cryogenic Mineral Veins", "Dry Ice Salts"],
+		"level_3": ["Ancient Cryo-Metals", "Exotic Ice Compounds", "Frozen Core Alloys", "Deep-Ice Rare Earths"]
+	},
+
+	"MOON": {
+		"level_1": ["Regolith Dust", "Impact Glass", "Iron-Nickel Fragments", "Olivine"],
+		"level_2": ["Anorthosite Ore", "Ilmenite", "Pyroxenite", "Sub-Surface Ice"],
+		"level_3": ["Helium-3 Pockets", "Deep Mantle Ore", "Ancient Core Metals", "Rare Crater Deposits"]
+	},
+
+	"DWARF PLANET": {
+		"level_1": ["Ice Silicates", "Carbon Dust", "Surface Frost", "Methane Clathrates"],
+		"level_2": ["Nitrogen Ice Deposits", "Rock-Ice Mixture", "Organic Tholins", "Silicate Gravel"],
+		"level_3": ["Compressed Ice Core", "Subsurface Brines", "Exotic Volatiles", "Ultra-Dense Core Metals"]
+	}
+}

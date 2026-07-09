@@ -1,0 +1,149 @@
+[gd_scene format=3 uid="uid://cocuunehi11uo"]
+
+[ext_resource type="PackedScene" uid="uid://djlvq3p6buut8" path="res://scenes/solar_system_generator.tscn" id="1_q66iv"]
+[ext_resource type="Script" uid="uid://dqjwwdcltiuwl" path="res://scripts/solar_system_viewer_close.gd" id="3_close"]
+
+[node name="Solar_system_viewer" type="Control" unique_id=2031857509]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("3_close")
+
+[node name="PanelContainer" type="PanelContainer" parent="." unique_id=1752659938]
+clip_contents = true
+custom_minimum_size = Vector2(500, 390)
+layout_mode = 0
+offset_left = 301.0
+offset_top = 75.0
+offset_right = 801.0
+offset_bottom = 465.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="PanelContainer" unique_id=1852659001]
+layout_mode = 2
+
+[node name="MarginContainer" type="MarginContainer" parent="PanelContainer/VBoxContainer" unique_id=1023326258]
+clip_contents = true
+layout_mode = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 10
+
+[node name="SubViewportContainer" type="SubViewportContainer" parent="PanelContainer/VBoxContainer/MarginContainer" unique_id=664864573]
+clip_contents = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 280)
+
+[node name="SubViewport" type="SubViewport" parent="PanelContainer/VBoxContainer/MarginContainer/SubViewportContainer" unique_id=53078828]
+handle_input_locally = false
+render_target_update_mode = 4
+
+[node name="SolarSystemGenerator" parent="PanelContainer/VBoxContainer/MarginContainer/SubViewportContainer/SubViewport" unique_id=1664767510 instance=ExtResource("1_q66iv")]
+position = Vector2(551, 324)
+
+[node name="FuelMargin" type="MarginContainer" parent="PanelContainer/VBoxContainer" unique_id=1952659002]
+layout_mode = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
+
+[node name="FuelPanel" type="HBoxContainer" parent="PanelContainer/VBoxContainer/FuelMargin" unique_id=1952659003]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="FuelGrid" type="GridContainer" parent="PanelContainer/VBoxContainer/FuelMargin/FuelPanel" unique_id=1952659004]
+layout_mode = 2
+size_flags_horizontal = 3
+columns = 4
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 4
+
+[node name="ChemLabel" type="Label" parent="PanelContainer/VBoxContainer/FuelMargin/FuelPanel/FuelGrid" unique_id=1952659010]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.65, 0.6, 1.0)
+theme_override_font_sizes/font_size = 10
+text = "CHEM"
+
+[node name="ChemBar" type="ProgressBar" parent="PanelContainer/VBoxContainer/FuelMargin/FuelPanel/FuelGrid" unique_id=1952659011]
+layout_mode = 2
+custom_minimum_size = Vector2(90, 10)
+show_percentage = false
+
+[node name="XenonLabel" type="Label" parent="PanelContainer/VBoxContainer/FuelMargin/FuelPanel/FuelGrid" unique_id=1952659012]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.65, 0.6, 1.0)
+theme_override_font_sizes/font_size = 10
+text = "XENON"
+
+[node name="XenonBar" type="ProgressBar" parent="PanelContainer/VBoxContainer/FuelMargin/FuelPanel/FuelGrid" unique_id=1952659013]
+layout_mode = 2
+custom_minimum_size = Vector2(90, 10)
+show_percentage = false
+
+[node name="ExoticLabel" type="Label" parent="PanelContainer/VBoxContainer/FuelMargin/FuelPanel/FuelGrid" unique_id=1952659014]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.65, 0.6, 1.0)
+theme_override_font_sizes/font_size = 10
+text = "EX.MAT"
+
+[node name="ExoticBar" type="ProgressBar" parent="PanelContainer/VBoxContainer/FuelMargin/FuelPanel/FuelGrid" unique_id=1952659015]
+layout_mode = 2
+custom_minimum_size = Vector2(90, 10)
+show_percentage = false
+
+[node name="DarkLabel" type="Label" parent="PanelContainer/VBoxContainer/FuelMargin/FuelPanel/FuelGrid" unique_id=1952659016]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.65, 0.6, 1.0)
+theme_override_font_sizes/font_size = 10
+text = "DARK EN."
+
+[node name="DarkBar" type="ProgressBar" parent="PanelContainer/VBoxContainer/FuelMargin/FuelPanel/FuelGrid" unique_id=1952659017]
+layout_mode = 2
+custom_minimum_size = Vector2(90, 10)
+show_percentage = false
+
+[node name="InfoVBox" type="VBoxContainer" parent="PanelContainer/VBoxContainer/FuelMargin/FuelPanel" unique_id=1952659020]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 2
+
+[node name="CostLabel" type="Label" parent="PanelContainer/VBoxContainer/FuelMargin/FuelPanel/InfoVBox" unique_id=1952659021]
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = ""
+
+[node name="JumpLabel" type="Label" parent="PanelContainer/VBoxContainer/FuelMargin/FuelPanel/InfoVBox" unique_id=1952659022]
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = ""
+
+[node name="WarnLabel" type="Label" parent="PanelContainer/VBoxContainer/FuelMargin/FuelPanel/InfoVBox" unique_id=1952659023]
+layout_mode = 2
+theme_override_colors/font_color = Color(1.0, 0.25, 0.2, 1.0)
+theme_override_font_sizes/font_size = 10
+text = "INSUFFICIENT FUEL"
+visible = false
+
+[node name="TravelButton" type="Button" parent="PanelContainer/VBoxContainer/FuelMargin/FuelPanel/InfoVBox" unique_id=1952659030]
+layout_mode = 2
+disabled = true
+text = "TRAVEL"
+
+[node name="CloseButton" type="Button" parent="." unique_id=999999999]
+layout_mode = 0
+offset_left = 780.0
+offset_top = 81.0
+offset_right = 801.0
+offset_bottom = 102.0
+grow_horizontal = 0
+grow_vertical = 0
+text = "Close"
+
+[connection signal="pressed" from="CloseButton" to="." method="_on_CloseButton_pressed"]
+[connection signal="pressed" from="PanelContainer/VBoxContainer/FuelMargin/FuelPanel/InfoVBox/TravelButton" to="." method="_on_TravelButton_pressed"]

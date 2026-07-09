@@ -1,0 +1,72 @@
+{
+  "_readme": "NPC crew manifest for Echoes of Silence. skill_variance is applied as a ±random offset to each base skill on spawn so crew members of the same role feel distinct. ship_position is world-space offset from the spacecraft origin. research_profile (scientists only): affinities = tech categories they gravitate toward; risk_tolerance = max profile_signature_cost they'll accept unprompted; commander_influence = probability (0–1) they act on a commander suggestion; research_pace = thorough (high-value picks) or fast (low-cost picks). hidden_traits: loves/likes are NEVER shown in any UI or tooltip — the player must discover them through observation (watching NPC free-time behaviour) or conversation. observation_hint = what the player notices if they watch the NPC during idle time. conversation_hint = what the NPC says or implies when the player engages them in dialogue.",
+
+  "_hidden_traits_categories": {
+	"fieldwork":    "Surface EVA, sample collection, hands-on planetary work.",
+	"physical":     "Heavy lifting, cargo transport, strength-based tasks.",
+	"cooking":      "Food preparation, nutrition, feeding the crew.",
+	"social":       "Conversation, teaching, morale support, talking to anyone who will listen.",
+	"solitude":     "Solo work, quiet time, tasks done without company.",
+	"art":          "Sculpting, sketching, carving — any creative hand-work.",
+	"engineering":  "Mechanical repair, fabrication, building things.",
+	"medicine":     "Field triage, healing, medical procedures.",
+	"navigation":   "Piloting, star chart plotting, route planning.",
+	"biology":      "Specimen analysis, life-science observation.",
+	"defense":      "Physical training, protective posture, readiness drills."
+  },
+
+  "crew": [
+	{
+	  "id": 0,
+	  "name": "Dr. Chen",
+	  "role": "Scientist",
+	  "age": 38,
+	  "origin": "Kepler Station, Outer Belt",
+	  "personality": ["methodical", "cautious", "observant"],
+	  "skills": {
+		"strength":    2,
+		"piloting":    1,
+		"navigation":  2,
+		"biology":     4,
+		"engineering": 1,
+		"science":     6,
+		"cooking":     1
+	  },
+	  "skill_variance": 1,
+	  "ship_position": { "x": -40, "y": -15 },
+	  "preferred_tasks": ["survey", "collect_samples", "analyze", "research"],
+	  "hidden_traits": {
+		"loves": ["fieldwork", "surface_exploration"],
+		"likes": ["solitude", "cooking"],
+		"observation_hint": "During free time she gravitates to the airlock observation port and stares at the surface. She volunteered for every EVA in her previous postings — all of them.",
+		"conversation_hint": "She deflects questions about the lab with questions about when the next surface window opens. Late at night she makes plain food for one and eats it alone in the lab."
+	  },
+	  "research_profile": {
+		"affinities":          ["xenobiology", "planetary_science", "atmospheric_science"],
+		"risk_tolerance":      0.02,
+		"commander_influence": 0.25,
+		"research_pace":       "thorough",
+		"accept_phrases": [
+		  "That aligns with my current dataset. I'll redirect after this run.",
+		  "Noted, Commander. It fits the analysis pattern I've been tracking."
+		],
+		"decline_phrases": [
+		  "I need more data before shifting focus. The current analysis cannot be interrupted.",
+		  "With respect, Commander — I'm in the middle of something that won't wait."
+		]
+	  },
+	  "morale": 75,
+	  "appearance": {
+		"female":       true,
+		"hair_style":   2,
+		"beard_style":  0,
+		"torso":        1,
+		"top":          1,
+		"top_color":    { "r": 0.25, "g": 0.45, "b": 0.80, "a": 1.0 },
+		"bottom":       0,
+		"bottom_color": { "r": 0.15, "g": 0.25, "b": 0.50, "a": 1.0 }
+	  },
+	  "description": "Astrobiologist specialised in extremophile detection and non-terrestrial organic chemistry. Joined this expedition 14 months after her previous team went silent on Kepler-442b. She took meticulous notes then. She still does. She never discusses what they found."
+	}
+  ]
+}

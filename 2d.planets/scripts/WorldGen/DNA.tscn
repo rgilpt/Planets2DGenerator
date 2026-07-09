@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://yix4g56ixwhv"]
+
+[ext_resource type="Script" uid="uid://bilul4rwyufve" path="res://scripts/WorldGen/DNA.gd" id="1"]
+
+[node name="DNA" type="Node2D" unique_id=1864019944]
+script = ExtResource("1")

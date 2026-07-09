@@ -1,0 +1,19 @@
+{
+	"tasks": [
+		{ "id": "survey_terrain",      "name": "Survey Terrain",       "category": "exploration", "description": "Scout the surrounding area and report terrain features, hazards, and points of interest." },
+		{ "id": "collect_samples",     "name": "Collect Samples",      "category": "science",     "description": "Gather geological, biological, or atmospheric samples for lab analysis." },
+		{ "id": "science_analysis",    "name": "Science Analysis",     "category": "science",     "description": "Process collected samples and run experiments in the science bay." },
+		{ "id": "repair_equipment",    "name": "Repair Equipment",     "category": "engineering", "description": "Inspect and repair any deployed or ship-board equipment showing faults." },
+		{ "id": "maintain_systems",    "name": "Maintain Systems",     "category": "engineering", "description": "Run diagnostics and preventive maintenance on spacecraft systems." },
+		{ "id": "monitor_crew_health", "name": "Monitor Crew Health",  "category": "medical",     "description": "Check crew vitals, administer treatment, and flag any medical concerns." },
+		{ "id": "guard_perimeter",     "name": "Guard Perimeter",      "category": "security",    "description": "Patrol the landing zone and alert the crew to any incoming threats." },
+		{ "id": "map_area",            "name": "Map Area",             "category": "exploration", "description": "Extend the surface map by tagging landmarks, resource nodes, and safe paths." },
+		{ "id": "prepare_food",        "name": "Prepare Food",         "category": "logistics",   "description": "Cook a meal from available rations to restore crew morale and stamina." },
+		{ "id": "plant vegetables",    "name": "Plant Vegetables",     "category": "science",     "description": "Cultivate fast-growing crops from the seed stock to supplement food rations. Requires fertile soil or a hydroponic bay. Essential for long expeditions where resupply is not an option." },
+		{ "id": "manage_inventory",    "name": "Manage Inventory",     "category": "logistics",   "description": "Sort, stack, and restock ship storage with gathered resources and equipment." },
+		{ "id": "rest",                "name": "Rest",                 "category": "logistics",   "description": "Stand down and recover stamina. Used between intensive surface operations." },
+		{ "id": "deploy_equipment",    "name": "Deploy Equipment",     "category": "engineering", "description": "Transport and mount field equipment at the designated surface location." },
+		{ "id": "atmospheric_scan",    "name": "Atmospheric Scan",    "category": "science",     "description": "Run a full atmospheric composition analysis and flag any toxins or anomalies." },
+		{ "id": "signal_watch",        "name": "Signal Watch",         "category": "security",    "description": "Monitor communication frequencies for any unusual transmissions or signals." }
+	]
+}

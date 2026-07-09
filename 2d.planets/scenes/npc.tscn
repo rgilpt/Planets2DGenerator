@@ -1,0 +1,141 @@
+[gd_scene format=3 uid="uid://bp7j4c2mxqn5"]
+
+[ext_resource type="Script" uid="uid://0o0q2s0ga173" path="res://scripts/npc.gd" id="1_npc"]
+[ext_resource type="Texture2D" uid="uid://chufhotksn1lr" path="res://assets/astronaut.png" id="2_ast"]
+[ext_resource type="PackedScene" uid="uid://b8t6rw24bi4vm" path="res://scenes/player_composition.tscn" id="3_comp"]
+[ext_resource type="Script" uid="uid://crju8pj2qhbi6" path="res://scenes/ai.gd" id="4_0tygy"]
+[ext_resource type="Script" uid="uid://bd3xw53ts53ly" path="res://Componenets/AI/Primary/action_selection2.gd" id="4_tl2vt"]
+[ext_resource type="Script" uid="uid://cug3m5liifw78" path="res://Componenets/AI/Secondary/finite_state_machine.gd" id="5_hwkja"]
+[ext_resource type="Script" uid="uid://dck4u3f1ocgog" path="res://Componenets/AI/Primary/primary.gd" id="5_nyaq3"]
+[ext_resource type="Script" uid="uid://x4707fakv1o6" path="res://Componenets/AI/Secondary/fsm_eat.gd" id="7_0tygy"]
+[ext_resource type="Script" uid="uid://3tqxw33s0ijc" path="res://Componenets/AI/Primary/generic_nn.gd" id="7_8gbmn"]
+[ext_resource type="Script" uid="uid://dm8w7fepa5fwc" path="res://Componenets/AI/memory_locations.gd" id="7_hwkja"]
+[ext_resource type="Script" uid="uid://c1e07n5bmx4o0" path="res://Componenets/AI/Secondary/fsm_pathfinding.gd" id="7_v4e37"]
+[ext_resource type="Script" uid="uid://d2tnxa25a044v" path="res://Componenets/AI/Secondary/fsm_work.gd" id="9_v4e37"]
+[ext_resource type="Script" path="res://Componenets/AI/Secondary/fsm_socialize.gd" id="12_soci"]
+[ext_resource type="Script" uid="uid://cmaqii3xesov4" path="res://Componenets/AI/Secondary/fsm_explore.gd" id="13_expl"]
+[ext_resource type="Script" uid="uid://cd7l4urivhvtp" path="res://Componenets/AI/Secondary/fsm_sleep_in_bed.gd" id="14_sleep"]
+[ext_resource type="Script" uid="uid://dq4lpnea5shtt" path="res://Componenets/AI/Secondary/fsm_idle.gd" id="14_yf2ql"]
+[ext_resource type="Script" uid="uid://yuagft4cb8b8" path="res://Componenets/AI/Secondary/fsm_sleep_in_medical_bed.gd" id="15_pvipr"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_npc1"]
+size = Vector2(3, 1)
+
+[node name="NPC" type="CharacterBody2D" unique_id=1521143680]
+collision_layer = 4
+script = ExtResource("1_npc")
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=374253417]
+visible = false
+texture_filter = 1
+texture = ExtResource("2_ast")
+
+[node name="PlayerComposition" parent="." unique_id=847362910 instance=ExtResource("3_comp")]
+position = Vector2(0, -4)
+
+[node name="NavigationAgent2D" type="NavigationAgent2D" parent="." unique_id=1718115648]
+path_desired_distance = 2.0
+target_desired_distance = 2.0
+radius = 25.0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=959070780]
+position = Vector2(0.5, 0.5)
+shape = SubResource("RectangleShape2D_npc1")
+
+[node name="AI" type="Node2D" parent="." unique_id=923654709 node_paths=PackedStringArray("navigation_agent", "memory")]
+script = ExtResource("4_0tygy")
+navigation_agent = NodePath("../NavigationAgent2D")
+memory = NodePath("MemoryLocations")
+
+[node name="Primary" type="Node2D" parent="AI" unique_id=1819603870]
+script = ExtResource("5_nyaq3")
+
+[node name="ActionSelection2" type="Node" parent="AI/Primary" unique_id=358701704 node_paths=PackedStringArray("actor", "finite_state_machine", "memory_locations", "ai")]
+script = ExtResource("4_tl2vt")
+actor = NodePath("../../..")
+finite_state_machine = NodePath("../../Secondary/FiniteStateMachine")
+memory_locations = NodePath("../../MemoryLocations")
+is_on = true
+input_neurons = 5
+output_neurons = 9
+hidden_layers_neurons = [6, 10]
+ai = NodePath("../..")
+metadata/_custom_type_script = "uid://bd3xw53ts53ly"
+
+[node name="ActionWorkSelection" type="Node" parent="AI/Primary" unique_id=1524259495 node_paths=PackedStringArray("actor", "finite_state_machine", "memory_locations", "ai")]
+script = ExtResource("7_8gbmn")
+actor = NodePath("../../..")
+finite_state_machine = NodePath("../../Secondary/FiniteStateMachine")
+memory_locations = NodePath("../../MemoryLocations")
+input_neurons = 8
+output_neurons = 7
+hidden_layers_neurons = [10, 8]
+ai = NodePath("../..")
+metadata/_custom_type_script = "uid://bd3xw53ts53ly"
+
+[node name="Secondary" type="Node2D" parent="AI" unique_id=234354066]
+
+[node name="FiniteStateMachine" type="Node" parent="AI/Secondary" unique_id=1868544264 node_paths=PackedStringArray("actor", "primary")]
+script = ExtResource("5_hwkja")
+actor = NodePath("../../..")
+primary = NodePath("../../Primary")
+metadata/_custom_type_script = "uid://cug3m5liifw78"
+
+[node name="FSMPathFinding" type="Node" parent="AI/Secondary/FiniteStateMachine" unique_id=823447689 node_paths=PackedStringArray("actor", "navigation_agent")]
+script = ExtResource("7_v4e37")
+actor = NodePath("../../../..")
+navigation_agent = NodePath("../../../../NavigationAgent2D")
+metadata/_custom_type_script = "uid://c1e07n5bmx4o0"
+
+[node name="FSMEat" type="Node" parent="AI/Secondary/FiniteStateMachine" unique_id=866866415 node_paths=PackedStringArray("actor", "navigation_agent", "memory_locations")]
+script = ExtResource("7_0tygy")
+actor = NodePath("../../../..")
+navigation_agent = NodePath("../../../../NavigationAgent2D")
+memory_locations = NodePath("../../../MemoryLocations")
+metadata/_custom_type_script = "uid://x4707fakv1o6"
+
+[node name="FSMWork" type="Node" parent="AI/Secondary/FiniteStateMachine" unique_id=384841280 node_paths=PackedStringArray("actor", "navigation_agent", "memory_locations")]
+script = ExtResource("9_v4e37")
+actor = NodePath("../../../..")
+navigation_agent = NodePath("../../../../NavigationAgent2D")
+memory_locations = NodePath("../../../MemoryLocations")
+metadata/_custom_type_script = "uid://d2tnxa25a044v"
+
+[node name="FSMSocialize" type="Node" parent="AI/Secondary/FiniteStateMachine" unique_id=612483592 node_paths=PackedStringArray("actor", "navigation_agent", "memory_locations")]
+script = ExtResource("12_soci")
+actor = NodePath("../../../..")
+navigation_agent = NodePath("../../../../NavigationAgent2D")
+memory_locations = NodePath("../../../MemoryLocations")
+
+[node name="FSMExplore" type="Node" parent="AI/Secondary/FiniteStateMachine" unique_id=481926753 node_paths=PackedStringArray("actor", "memory_locations")]
+script = ExtResource("13_expl")
+actor = NodePath("../../../..")
+memory_locations = NodePath("../../../MemoryLocations")
+metadata/_custom_type_script = "uid://cmaqii3xesov4"
+
+[node name="FSMSleepInBed" type="Node" parent="AI/Secondary/FiniteStateMachine" unique_id=293847562 node_paths=PackedStringArray("actor", "navigation_agent", "memory_locations")]
+script = ExtResource("14_sleep")
+actor = NodePath("../../../..")
+navigation_agent = NodePath("../../../../NavigationAgent2D")
+memory_locations = NodePath("../../../MemoryLocations")
+
+[node name="FSMSleepInMedicalBed" type="Node" parent="AI/Secondary/FiniteStateMachine" unique_id=1288879115 node_paths=PackedStringArray("actor", "navigation_agent", "memory_locations")]
+script = ExtResource("15_pvipr")
+actor = NodePath("../../../..")
+navigation_agent = NodePath("../../../../NavigationAgent2D")
+memory_locations = NodePath("../../../MemoryLocations")
+
+[node name="FSMIdle" type="Node" parent="AI/Secondary/FiniteStateMachine" unique_id=1521597670 node_paths=PackedStringArray("actor")]
+script = ExtResource("14_yf2ql")
+actor = NodePath("../../../..")
+metadata/_custom_type_script = "uid://dq4lpnea5shtt"
+
+[node name="MemoryLocations" type="Node" parent="AI" unique_id=245449689]
+script = ExtResource("7_hwkja")
+metadata/_custom_type_script = "uid://dm8w7fepa5fwc"
+
+[node name="LongAIAction" type="Timer" parent="AI" unique_id=729431211]
+wait_time = 20.0
+autostart = true
+
+[connection signal="timeout" from="AI/LongAIAction" to="AI" method="_on_long_ai_action_timeout"]

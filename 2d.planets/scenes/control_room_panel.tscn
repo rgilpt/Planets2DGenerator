@@ -1,0 +1,162 @@
+[gd_scene format=3 uid="uid://obifd1fo6syj"]
+
+[ext_resource type="Script" uid="uid://crscript7y5p3q" path="res://scripts/control_room_panel.gd" id="1_crpnl"]
+
+[node name="ControlRoomPanel" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_crpnl")
+
+[node name="PanelContainer" type="PanelContainer" parent="."]
+custom_minimum_size = Vector2(560, 440)
+layout_mode = 0
+offset_left = 220.0
+offset_top = 110.0
+offset_right = 780.0
+offset_bottom = 550.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="MarginContainer" type="MarginContainer" parent="PanelContainer"]
+layout_mode = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 18
+
+[node name="VBoxContainer" type="VBoxContainer" parent="PanelContainer/MarginContainer"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="TitleLabel" type="Label" parent="PanelContainer/MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.0, 0.9, 0.5, 1.0)
+text = "[ PLANETARY ANALYSIS SYSTEM ]"
+horizontal_alignment = 1
+
+[node name="HSeparator" type="HSeparator" parent="PanelContainer/MarginContainer/VBoxContainer"]
+layout_mode = 2
+
+[node name="StatsGrid" type="GridContainer" parent="PanelContainer/MarginContainer/VBoxContainer"]
+layout_mode = 2
+columns = 2
+theme_override_constants/h_separation = 20
+theme_override_constants/v_separation = 8
+
+[node name="PlanetTypeKey" type="Label" parent="PanelContainer/MarginContainer/VBoxContainer/StatsGrid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.65, 0.6, 1.0)
+text = "PLANET CLASS"
+
+[node name="PlanetTypeValue" type="Label" parent="PanelContainer/MarginContainer/VBoxContainer/StatsGrid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.2, 1.0, 0.4, 1.0)
+text = "---"
+
+[node name="TemperatureKey" type="Label" parent="PanelContainer/MarginContainer/VBoxContainer/StatsGrid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.65, 0.6, 1.0)
+text = "SURFACE TEMPERATURE"
+
+[node name="TemperatureValue" type="Label" parent="PanelContainer/MarginContainer/VBoxContainer/StatsGrid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9, 0.85, 0.85, 1.0)
+text = "---"
+
+[node name="AtmosphereKey" type="Label" parent="PanelContainer/MarginContainer/VBoxContainer/StatsGrid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.65, 0.6, 1.0)
+text = "ATMOSPHERE"
+
+[node name="AtmosphereValue" type="Label" parent="PanelContainer/MarginContainer/VBoxContainer/StatsGrid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9, 0.85, 0.85, 1.0)
+text = "---"
+
+[node name="WaterKey" type="Label" parent="PanelContainer/MarginContainer/VBoxContainer/StatsGrid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.65, 0.6, 1.0)
+text = "WATER COVERAGE"
+
+[node name="WaterValue" type="Label" parent="PanelContainer/MarginContainer/VBoxContainer/StatsGrid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.4, 0.8, 1.0, 1.0)
+text = "---"
+
+[node name="FertilityKey" type="Label" parent="PanelContainer/MarginContainer/VBoxContainer/StatsGrid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.65, 0.6, 1.0)
+text = "FERTILITY INDEX"
+
+[node name="FertilityValue" type="Label" parent="PanelContainer/MarginContainer/VBoxContainer/StatsGrid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.5, 0.95, 0.3, 1.0)
+text = "---"
+
+[node name="LifeKey" type="Label" parent="PanelContainer/MarginContainer/VBoxContainer/StatsGrid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.65, 0.6, 1.0)
+text = "LIFE DETECTED"
+
+[node name="LifeValue" type="Label" parent="PanelContainer/MarginContainer/VBoxContainer/StatsGrid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.6, 0.7, 0.65, 1.0)
+text = "---"
+
+[node name="VolcanicKey" type="Label" parent="PanelContainer/MarginContainer/VBoxContainer/StatsGrid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.65, 0.6, 1.0)
+text = "VOLCANIC ACTIVITY"
+
+[node name="VolcanicValue" type="Label" parent="PanelContainer/MarginContainer/VBoxContainer/StatsGrid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9, 0.85, 0.85, 1.0)
+text = "---"
+
+[node name="GravityKey" type="Label" parent="PanelContainer/MarginContainer/VBoxContainer/StatsGrid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.65, 0.6, 1.0)
+text = "GRAVITY"
+
+[node name="GravityValue" type="Label" parent="PanelContainer/MarginContainer/VBoxContainer/StatsGrid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9, 0.85, 0.85, 1.0)
+text = "---"
+
+[node name="HazardKey" type="Label" parent="PanelContainer/MarginContainer/VBoxContainer/StatsGrid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.65, 0.6, 1.0)
+text = "HAZARD LEVEL"
+
+[node name="HazardValue" type="Label" parent="PanelContainer/MarginContainer/VBoxContainer/StatsGrid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9, 0.85, 0.85, 1.0)
+text = "---"
+
+[node name="HSeparator2" type="HSeparator" parent="PanelContainer/MarginContainer/VBoxContainer"]
+layout_mode = 2
+
+[node name="ProfileLabel" type="Label" parent="PanelContainer/MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1.0, 0.85, 0.1, 1.0)
+text = "PROFILE SIGNATURE: 0%"
+
+[node name="ProfileBar" type="ProgressBar" parent="PanelContainer/MarginContainer/VBoxContainer"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 14)
+max_value = 100.0
+value = 0.0
+show_percentage = false
+
+[node name="HSeparator3" type="HSeparator" parent="PanelContainer/MarginContainer/VBoxContainer"]
+layout_mode = 2
+
+[node name="CloseButton" type="Button" parent="PanelContainer/MarginContainer/VBoxContainer"]
+layout_mode = 2
+text = "CLOSE TERMINAL"
+
+[connection signal="pressed" from="PanelContainer/MarginContainer/VBoxContainer/CloseButton" to="." method="_on_close_button_pressed"]

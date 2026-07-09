@@ -1,0 +1,25 @@
+[gd_scene format=3 uid="uid://djlvq3p6buut8"]
+
+[ext_resource type="Script" uid="uid://dgw6x1cp2wja0" path="res://scripts/solar_system_generator.gd" id="1_elsc8"]
+[ext_resource type="Texture2D" uid="uid://gawh6t1yst1i" path="res://assets/mw2.png" id="2_xbn5h"]
+
+[node name="SolarSystemGenerator" type="Node2D" unique_id=1664767510]
+script = ExtResource("1_elsc8")
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=293087205]
+scale = Vector2(5, 5)
+texture = ExtResource("2_xbn5h")
+
+[node name="StarContainer" type="Node2D" parent="." unique_id=1757793536]
+
+[node name="OrbitContainer" type="Node2D" parent="." unique_id=361547339]
+
+[node name="PlanetContainer" type="Node2D" parent="." unique_id=1744495759]
+
+[node name="InfoLabel" type="Label" parent="." unique_id=1088526917]
+offset_left = -50.0
+offset_top = -120.0
+offset_right = -10.0
+offset_bottom = -97.0
+
+[node name="Camera2D" type="Camera2D" parent="." unique_id=1041049966]

@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/interstellar_generator.gd" id="1_intgen"]
+
+[node name="InterstellarGenerator" type="Node2D"]
+script = ExtResource("1_intgen")
+
+[node name="Camera2D" type="Camera2D" parent="."]

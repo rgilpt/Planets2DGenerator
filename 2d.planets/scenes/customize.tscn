@@ -1,0 +1,99 @@
+[gd_scene format=3 uid="uid://dqhewfvc4t6u8"]
+
+[ext_resource type="Script" uid="uid://cdeafpn81ye72" path="res://scenes/customize.gd" id="1_w3fc2"]
+[ext_resource type="PackedScene" uid="uid://b8t6rw24bi4vm" path="res://scenes/player_composition.tscn" id="2_vwjsg"]
+
+[node name="Customize" type="Node2D" unique_id=827056519]
+script = ExtResource("1_w3fc2")
+
+[node name="PlayerComposition" parent="." unique_id=624686187 instance=ExtResource("2_vwjsg")]
+position = Vector2(377, 188)
+scale = Vector2(18, 18)
+
+[node name="HBoxContainer" type="HBoxContainer" parent="." unique_id=1059310584]
+offset_left = 204.0
+offset_top = 51.0
+offset_right = 540.0
+offset_bottom = 257.0
+
+[node name="GridContainer" type="GridContainer" parent="HBoxContainer" unique_id=1406517198]
+layout_mode = 2
+theme_override_constants/h_separation = 200
+columns = 2
+
+[node name="Male" type="Button" parent="HBoxContainer/GridContainer" unique_id=1332663009]
+layout_mode = 2
+text = "Male"
+
+[node name="Female" type="Button" parent="HBoxContainer/GridContainer" unique_id=1363475694]
+layout_mode = 2
+text = "Female
+"
+
+[node name="HairPrevious" type="Button" parent="HBoxContainer/GridContainer" unique_id=1358851527]
+layout_mode = 2
+text = "< Hair"
+
+[node name="HairNext" type="Button" parent="HBoxContainer/GridContainer" unique_id=1906668274]
+layout_mode = 2
+text = "Hair >"
+
+[node name="BearPrevious" type="Button" parent="HBoxContainer/GridContainer" unique_id=1696399510]
+layout_mode = 2
+text = "< Beard"
+
+[node name="BearNext" type="Button" parent="HBoxContainer/GridContainer" unique_id=468297180]
+layout_mode = 2
+text = "Beard >"
+
+[node name="SkinPrevious" type="Button" parent="HBoxContainer/GridContainer" unique_id=27514230]
+layout_mode = 2
+text = "< Skin"
+
+[node name="SkinNext" type="Button" parent="HBoxContainer/GridContainer" unique_id=1824608720]
+layout_mode = 2
+text = "Skin >"
+
+[node name="TopPrevious" type="Button" parent="HBoxContainer/GridContainer" unique_id=354646307]
+layout_mode = 2
+text = "< Top"
+
+[node name="TopNext" type="Button" parent="HBoxContainer/GridContainer" unique_id=45349643]
+layout_mode = 2
+text = "Top >"
+
+[node name="BottomPrevious" type="Button" parent="HBoxContainer/GridContainer" unique_id=248037927]
+layout_mode = 2
+text = "< Bottom"
+
+[node name="BottomNext" type="Button" parent="HBoxContainer/GridContainer" unique_id=1135583320]
+layout_mode = 2
+text = "Bottom >"
+
+[node name="ColorPickerButton" type="ColorPickerButton" parent="HBoxContainer" unique_id=353586551]
+visible = false
+custom_minimum_size = Vector2(150, 0)
+layout_mode = 2
+
+[node name="Button" type="Button" parent="." unique_id=1869489923]
+offset_left = 334.0
+offset_top = 431.0
+offset_right = 441.0
+offset_bottom = 497.0
+theme_override_font_sizes/font_size = 42
+text = "Start"
+
+[connection signal="pressed" from="HBoxContainer/GridContainer/Male" to="." method="_on_male_pressed"]
+[connection signal="pressed" from="HBoxContainer/GridContainer/Female" to="." method="_on_female_pressed"]
+[connection signal="pressed" from="HBoxContainer/GridContainer/HairPrevious" to="." method="_on_hair_previous_pressed"]
+[connection signal="pressed" from="HBoxContainer/GridContainer/HairNext" to="." method="_on_hair_next_pressed"]
+[connection signal="pressed" from="HBoxContainer/GridContainer/BearPrevious" to="." method="_on_bear_previous_pressed"]
+[connection signal="pressed" from="HBoxContainer/GridContainer/BearNext" to="." method="_on_bear_next_pressed"]
+[connection signal="pressed" from="HBoxContainer/GridContainer/SkinPrevious" to="." method="_on_skin_previous_pressed"]
+[connection signal="pressed" from="HBoxContainer/GridContainer/SkinNext" to="." method="_on_skin_next_pressed"]
+[connection signal="pressed" from="HBoxContainer/GridContainer/TopPrevious" to="." method="_on_top_previous_pressed"]
+[connection signal="pressed" from="HBoxContainer/GridContainer/TopNext" to="." method="_on_top_next_pressed"]
+[connection signal="pressed" from="HBoxContainer/GridContainer/BottomPrevious" to="." method="_on_bottom_previous_pressed"]
+[connection signal="pressed" from="HBoxContainer/GridContainer/BottomNext" to="." method="_on_bottom_next_pressed"]
+[connection signal="color_changed" from="HBoxContainer/ColorPickerButton" to="." method="_on_color_picker_button_color_changed"]
+[connection signal="pressed" from="Button" to="." method="_on_button_pressed"]

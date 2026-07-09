@@ -1,0 +1,98 @@
+{
+  "ARID": {
+	"layer1": [
+	  {"name":"gravel",         "count_min": 60, "count_max":110, "source_id":1, "coords":[[0,0],[1,0],[0,1],[1,1]], "veg":0.02,"min":0.88,"wat":0.00,"r":0.68,"g":0.52,"b":0.28,"energy":14, "move_modifier":0.80},
+	  {"name":"rock_slabs",     "count_min": 45, "count_max": 80, "source_id":1, "coords":[[1,0],[2,0],[1,1]],        "veg":0.00,"min":0.92,"wat":0.00,"r":0.62,"g":0.40,"b":0.18,"energy":12, "move_modifier":0.70},
+	  {"name":"cracked_stone",  "count_min": 35, "count_max": 65, "source_id":1, "coords":[[2,1],[3,1],[2,0]],        "veg":0.00,"min":0.85,"wat":0.00,"r":0.72,"g":0.58,"b":0.32,"energy":11, "move_modifier":0.75},
+	  {"name":"sharp_rocks",    "count_min": 22, "count_max": 45, "source_id":1, "coords":[[2,0],[3,0],[2,1]],        "veg":0.00,"min":0.90,"wat":0.00,"r":0.65,"g":0.45,"b":0.22,"energy":10, "move_modifier":0.50},
+	  {"name":"mineral_crust",  "count_min": 18, "count_max": 36, "source_id":1, "coords":[[0,2],[1,2]],              "veg":0.00,"min":0.82,"wat":0.00,"r":0.70,"g":0.55,"b":0.30,"energy":9,  "move_modifier":0.80},
+	  {"name":"salt_flats",     "count_min": 12, "count_max": 28, "source_id":1, "coords":[[1,2],[0,2]],              "veg":0.00,"min":0.50,"wat":0.10,"r":0.88,"g":0.88,"b":0.85,"energy":8,  "move_modifier":0.95},
+	  {"name":"dense_stone",    "count_min": 10, "count_max": 22, "source_id":1, "coords":[[3,1],[3,0],[2,1]],        "veg":0.00,"min":1.00,"wat":0.00,"r":0.50,"g":0.48,"b":0.45,"energy":8,  "move_modifier":0.65}
+	],
+	"layer2": [
+	  {"name":"mineral_veins",  "count_min": 38, "count_max": 72, "source_id":1, "coords":[[2,0],[3,0],[2,1]],        "veg":0.00,"min":0.90,"wat":0.00,"r":0.60,"g":0.45,"b":0.25,"energy":10, "move_modifier":0.80},
+	  {"name":"dense_mineral",  "count_min": 28, "count_max": 52, "source_id":1, "coords":[[3,0],[2,0]],              "veg":0.00,"min":0.95,"wat":0.00,"r":0.52,"g":0.40,"b":0.22,"energy":9,  "move_modifier":0.75},
+	  {"name":"stone_dust",     "count_min": 20, "count_max": 40, "source_id":1, "coords":[[1,1],[0,1],[1,0]],        "veg":0.00,"min":0.85,"wat":0.00,"r":0.66,"g":0.50,"b":0.26,"energy":9,  "move_modifier":0.85},
+	  {"name":"eroded_pebbles", "count_min": 15, "count_max": 30, "source_id":1, "coords":[[0,2],[1,2],[0,1]],        "veg":0.00,"min":0.80,"wat":0.00,"r":0.75,"g":0.60,"b":0.35,"energy":8,  "move_modifier":0.80},
+	  {"name":"rock_fragments", "count_min": 10, "count_max": 20, "source_id":1, "coords":[[3,2],[2,2],[3,1]],        "veg":0.00,"min":0.88,"wat":0.00,"r":0.58,"g":0.44,"b":0.20,"energy":8,  "move_modifier":0.70}
+	]
+  },
+  "DESERT": {
+	"layer1": [
+	  {"name":"fine_sand",      "count_min": 58, "count_max":110, "source_id":1, "coords":[[0,0],[1,0],[0,1],[1,1]], "veg":0.05,"min":0.72,"wat":0.02,"r":0.86,"g":0.66,"b":0.30,"energy":14, "move_modifier":0.80},
+	  {"name":"rocky_outcrops", "count_min": 40, "count_max": 78, "source_id":1, "coords":[[1,0],[2,0],[1,1]],       "veg":0.02,"min":0.82,"wat":0.00,"r":0.78,"g":0.50,"b":0.20,"energy":11, "move_modifier":0.70},
+	  {"name":"sandstone",      "count_min": 28, "count_max": 55, "source_id":1, "coords":[[0,1],[1,1],[0,0]],       "veg":0.00,"min":0.75,"wat":0.00,"r":0.82,"g":0.62,"b":0.28,"energy":10, "move_modifier":0.85},
+	  {"name":"salt_deposits",  "count_min": 15, "count_max": 32, "source_id":1, "coords":[[1,2],[0,2]],             "veg":0.00,"min":0.50,"wat":0.10,"r":0.88,"g":0.88,"b":0.85,"energy":8,  "move_modifier":0.90},
+	  {"name":"oasis_veg",      "count_min":  8, "count_max": 16, "source_id":2, "coords":[[0,1],[1,1]],             "veg":0.40,"min":0.20,"wat":0.30,"r":0.55,"g":0.72,"b":0.30,"energy":8,  "move_modifier":0.80}
+	],
+	"layer2": [
+	  {"name":"sand_ripple",    "count_min": 38, "count_max": 72, "source_id":1, "coords":[[0,0],[1,0],[0,1]],       "veg":0.04,"min":0.74,"wat":0.02,"r":0.88,"g":0.68,"b":0.32,"energy":12, "move_modifier":0.75},
+	  {"name":"small_stones",   "count_min": 22, "count_max": 48, "source_id":1, "coords":[[2,0],[3,0],[2,1]],       "veg":0.02,"min":0.82,"wat":0.00,"r":0.76,"g":0.52,"b":0.22,"energy":9,  "move_modifier":0.80},
+	  {"name":"sparse_shrubs",  "count_min": 10, "count_max": 26, "source_id":2, "coords":[[0,1],[1,1],[2,1],[3,1]], "veg":0.50,"min":0.15,"wat":0.35,"r":0.50,"g":0.70,"b":0.25,"energy":8,  "move_modifier":0.85}
+	]
+  },
+  "OCEANIC": {
+	"layer1": [
+	  {"name":"algae_kelp",     "count_min": 55, "count_max":105, "source_id":0, "coords":[[0,0],[1,0],[2,0],[3,0]], "veg":0.80,"min":0.05,"wat":0.90,"r":0.10,"g":0.60,"b":0.80,"energy":15, "move_modifier":0.55},
+	  {"name":"sea_grass",      "count_min": 40, "count_max": 80, "source_id":0, "coords":[[2,0],[3,0],[1,0]],       "veg":0.70,"min":0.10,"wat":0.80,"r":0.20,"g":0.70,"b":0.60,"energy":13, "move_modifier":0.65},
+	  {"name":"dense_flora",    "count_min": 30, "count_max": 60, "source_id":0, "coords":[[3,0],[2,0],[0,0]],       "veg":0.60,"min":0.15,"wat":0.85,"r":0.15,"g":0.65,"b":0.75,"energy":12, "move_modifier":0.50},
+	  {"name":"coral_rock",     "count_min": 16, "count_max": 34, "source_id":1, "coords":[[0,1],[1,1],[0,2]],       "veg":0.05,"min":0.30,"wat":0.85,"r":0.20,"g":0.45,"b":0.80,"energy":9,  "move_modifier":0.60},
+	  {"name":"polar_ice",      "count_min":  8, "count_max": 20, "source_id":1, "coords":[[2,3],[3,3],[1,3]],       "veg":0.02,"min":0.15,"wat":0.75,"r":0.90,"g":0.95,"b":1.00,"energy":8,  "move_modifier":0.70}
+	],
+	"layer2": [
+	  {"name":"micro_algae",    "count_min": 38, "count_max": 72, "source_id":0, "coords":[[0,0],[1,0],[2,0]],       "veg":0.85,"min":0.05,"wat":0.92,"r":0.08,"g":0.65,"b":0.78,"energy":12, "move_modifier":0.60},
+	  {"name":"sea_flora",      "count_min": 25, "count_max": 50, "source_id":0, "coords":[[1,0],[2,0],[3,0]],       "veg":0.75,"min":0.08,"wat":0.88,"r":0.12,"g":0.60,"b":0.70,"energy":10, "move_modifier":0.65},
+	  {"name":"sea_pebbles",    "count_min": 14, "count_max": 30, "source_id":1, "coords":[[0,1],[1,1],[2,1]],       "veg":0.05,"min":0.25,"wat":0.88,"r":0.18,"g":0.42,"b":0.82,"energy":8,  "move_modifier":0.75}
+	]
+  },
+  "VOLCANIC": {
+	"layer1": [
+	  {"name":"ash_fields",     "count_min": 70, "count_max":130, "source_id":1, "coords":[[0,3],[1,3],[0,2],[1,2]], "veg":0.00,"min":0.88,"wat":0.00,"r":0.22,"g":0.18,"b":0.18,"energy":14, "move_modifier":0.75},
+	  {"name":"lava_rock",      "count_min": 50, "count_max": 95, "source_id":1, "coords":[[1,3],[2,3],[0,3]],       "veg":0.00,"min":0.96,"wat":0.00,"r":0.28,"g":0.12,"b":0.10,"energy":12, "move_modifier":0.60},
+	  {"name":"dark_basalt",    "count_min": 38, "count_max": 72, "source_id":1, "coords":[[2,3],[3,3],[1,3]],       "veg":0.00,"min":0.98,"wat":0.00,"r":0.18,"g":0.10,"b":0.08,"energy":11, "move_modifier":0.65},
+	  {"name":"cooled_lava",    "count_min": 25, "count_max": 50, "source_id":1, "coords":[[0,2],[1,2],[2,2]],       "veg":0.00,"min":0.92,"wat":0.00,"r":0.25,"g":0.14,"b":0.10,"energy":9,  "move_modifier":0.55},
+	  {"name":"magma_crust",    "count_min": 15, "count_max": 32, "source_id":1, "coords":[[2,2],[3,2],[1,2]],       "veg":0.00,"min":0.95,"wat":0.00,"r":0.32,"g":0.16,"b":0.08,"energy":8,  "move_modifier":0.50},
+	  {"name":"obsidian",       "count_min": 10, "count_max": 26, "source_id":1, "coords":[[3,3],[2,3],[3,2]],       "veg":0.00,"min":1.00,"wat":0.00,"r":0.12,"g":0.08,"b":0.08,"energy":8,  "move_modifier":0.65},
+	  {"name":"volcanic_vents", "count_min":  6, "count_max": 18, "source_id":1, "coords":[[3,2],[2,2],[3,3]],       "veg":0.00,"min":0.90,"wat":0.00,"r":0.35,"g":0.15,"b":0.10,"energy":8,  "move_modifier":0.30}
+	],
+	"layer2": [
+	  {"name":"fine_ash",       "count_min": 45, "count_max": 85, "source_id":1, "coords":[[0,2],[1,2],[0,3]],       "veg":0.00,"min":0.86,"wat":0.00,"r":0.25,"g":0.20,"b":0.20,"energy":12, "move_modifier":0.75},
+	  {"name":"char",           "count_min": 30, "count_max": 60, "source_id":1, "coords":[[1,2],[2,2],[0,2]],       "veg":0.00,"min":0.92,"wat":0.00,"r":0.20,"g":0.14,"b":0.12,"energy":9,  "move_modifier":0.70},
+	  {"name":"obsidian_dust",  "count_min": 20, "count_max": 40, "source_id":1, "coords":[[2,2],[3,2],[1,2]],       "veg":0.00,"min":0.98,"wat":0.00,"r":0.15,"g":0.10,"b":0.10,"energy":8,  "move_modifier":0.65},
+	  {"name":"micro_cracks",   "count_min": 12, "count_max": 28, "source_id":1, "coords":[[3,0],[2,0],[3,1]],       "veg":0.00,"min":0.94,"wat":0.00,"r":0.22,"g":0.16,"b":0.14,"energy":8,  "move_modifier":0.60},
+	  {"name":"sulfur_deposit", "count_min":  6, "count_max": 18, "source_id":1, "coords":[[1,1],[0,1],[2,1]],       "veg":0.00,"min":0.85,"wat":0.00,"r":0.70,"g":0.65,"b":0.10,"energy":8,  "move_modifier":0.70}
+	]
+  },
+  "FROZEN": {
+	"layer1": [
+	  {"name":"ice_sheets",     "count_min": 65, "count_max":120, "source_id":1, "coords":[[2,3],[3,3],[1,3],[0,3]], "veg":0.00,"min":0.20,"wat":0.78,"r":0.82,"g":0.90,"b":0.98,"energy":14, "move_modifier":0.65},
+	  {"name":"frozen_rock",    "count_min": 45, "count_max": 85, "source_id":1, "coords":[[1,0],[2,0],[1,1]],       "veg":0.00,"min":0.72,"wat":0.18,"r":0.55,"g":0.62,"b":0.72,"energy":12, "move_modifier":0.70},
+	  {"name":"snowdrifts",     "count_min": 35, "count_max": 68, "source_id":1, "coords":[[0,2],[1,2],[0,3]],       "veg":0.00,"min":0.15,"wat":0.65,"r":0.88,"g":0.92,"b":0.96,"energy":11, "move_modifier":0.55},
+	  {"name":"frost_crystals", "count_min": 20, "count_max": 42, "source_id":1, "coords":[[2,3],[3,3],[1,3]],       "veg":0.00,"min":0.10,"wat":0.85,"r":0.92,"g":0.96,"b":1.00,"energy":9,  "move_modifier":0.75},
+	  {"name":"ice_cracks",     "count_min": 12, "count_max": 28, "source_id":1, "coords":[[3,1],[2,1],[3,0]],       "veg":0.00,"min":0.35,"wat":0.60,"r":0.35,"g":0.48,"b":0.65,"energy":8,  "move_modifier":0.60},
+	  {"name":"icy_boulders",   "count_min":  8, "count_max": 20, "source_id":1, "coords":[[3,0],[2,0],[3,1]],       "veg":0.00,"min":0.80,"wat":0.25,"r":0.62,"g":0.68,"b":0.78,"energy":8,  "move_modifier":0.50}
+	],
+	"layer2": [
+	  {"name":"ice_granules",   "count_min": 42, "count_max": 80, "source_id":1, "coords":[[2,3],[3,3],[0,3]],       "veg":0.00,"min":0.18,"wat":0.80,"r":0.85,"g":0.92,"b":0.98,"energy":12, "move_modifier":0.68},
+	  {"name":"frost_dust",     "count_min": 28, "count_max": 55, "source_id":1, "coords":[[1,2],[0,2],[1,3]],       "veg":0.00,"min":0.12,"wat":0.72,"r":0.90,"g":0.94,"b":0.99,"energy":10, "move_modifier":0.72},
+	  {"name":"pebble_ice",     "count_min": 15, "count_max": 32, "source_id":1, "coords":[[0,1],[1,1],[2,1]],       "veg":0.00,"min":0.55,"wat":0.40,"r":0.60,"g":0.66,"b":0.76,"energy":8,  "move_modifier":0.65}
+	]
+  },
+  "TERRESTRIAL": {
+	"layer1": [
+	  {"name":"wildflowers_1",   "count_min": 50, "count_max": 200, "source_id":2, "coords":[[0,3],[1,3],[2,3],[3,3]], "veg":1.00,"min":0.10,"wat":0.00,"r":0.60,"g":0.80,"b":0.20,"energy":12, "move_modifier":1.00},
+	  {"name":"forest_wild_pine","count_min": 58, "count_max":112,  "source_id":2, "coords":[[0,0],[1,0],[2,0],[3,0]], "veg":1.00,"min":0.10,"wat":0.00,"r":0.60,"g":0.80,"b":0.20,"energy":14, "move_modifier":0.65},
+	  {"name":"forest_round_pine","count_min":45, "count_max": 85,  "source_id":2, "coords":[[0,1],[1,1],[2,1],[3,1]], "veg":1.00,"min":0.10,"wat":0.40,"r":0.30,"g":0.80,"b":0.10,"energy":12, "move_modifier":0.65},
+	  {"name":"forest_floor",    "count_min": 45, "count_max": 85,  "source_id":2, "coords":[[0,0],[1,0],[2,0],[3,0]], "veg":1.00,"min":0.10,"wat":0.40,"r":0.30,"g":0.80,"b":0.10,"energy":12, "move_modifier":0.80},
+	  {"name":"dense_canopy",    "count_min": 32, "count_max": 62,  "source_id":2, "coords":[[0,0],[1,0],[2,0],[3,0]], "veg":1.00,"min":0.20,"wat":0.60,"r":0.40,"g":0.80,"b":0.20,"energy":11, "move_modifier":0.55},
+	  {"name":"tall_grass",      "count_min": 26, "count_max": 52,  "source_id":2, "coords":[[2,1],[3,1]],             "veg":0.90,"min":0.05,"wat":0.40,"r":0.40,"g":0.85,"b":0.25,"energy":10, "move_modifier":0.85},
+	  {"name":"mountain_peaks",  "count_min": 12, "count_max": 28,  "source_id":1, "coords":[[1,0],[2,0],[1,1]],       "veg":0.00,"min":1.00,"wat":0.30,"r":0.40,"g":0.40,"b":0.40,"energy":10, "move_modifier":0.40},
+	  {"name":"rocky_hills",     "count_min":  8, "count_max": 22,  "source_id":1, "coords":[[1,1],[0,1],[2,1]],       "veg":0.20,"min":0.70,"wat":0.15,"r":0.45,"g":0.45,"b":0.40,"energy":9,  "move_modifier":0.65}
+	],
+	"layer2": [
+	  {"name":"wildflowers_2",   "count_min": 38, "count_max": 72,  "source_id":2, "coords":[[0,3],[1,3],[2,3],[3,3]], "veg":1.00,"min":0.10,"wat":0.00,"r":0.60,"g":0.80,"b":0.20,"energy":12, "move_modifier":1.00},
+	  {"name":"forest_floor_2",  "count_min": 28, "count_max": 55,  "source_id":2, "coords":[[0,0],[1,0],[2,0],[3,0]], "veg":1.00,"min":0.10,"wat":0.40,"r":0.30,"g":0.80,"b":0.10,"energy":11, "move_modifier":0.80},
+	  {"name":"mossy_stones",    "count_min": 14, "count_max": 30,  "source_id":1, "coords":[[0,0],[1,0],[0,1],[1,1]], "veg":0.30,"min":0.55,"wat":0.20,"r":0.42,"g":0.42,"b":0.38,"energy":8,  "move_modifier":0.75}
+	]
+  }
+}

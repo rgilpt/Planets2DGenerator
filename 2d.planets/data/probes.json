@@ -1,0 +1,885 @@
+{
+  "_readme": "Probe component library and preset configurations for Echoes of Silence. A probe is assembled in the Probe Designer by filling component slots. Constraints: total_mass must be within the engine's delta_v budget for the chosen mission profile; power_balance (generation minus draw) must be >= 0 at all mission phases. Fields per component: id, name, slot (which slot it occupies), mass_kg, power_draw_w (negative = consumer) or power_gen_w (positive = producer), cost_credits, tech_required (tech_tree.json id — omit if available from start), description, stats (slot-specific parameters), profile_signature_emission (0.0–1.0 added to ship profile while this component is active and transmitting).",
+
+  "slots": {
+    "engine":       "Propulsion. Every probe needs at least one. Determines delta-v and mission range.",
+    "sensor":       "What the probe measures. Up to 3 sensor slots. Determines science data type.",
+    "antenna":      "Communication. Determines data rate, range, and profile signature from transmissions.",
+    "controller":   "Onboard intelligence. One slot. Determines autonomy and reaction capability.",
+    "heat_shield":  "Entry protection. Optional for space-only probes; mandatory for atmospheric entry.",
+    "protection":   "Structural casing. Determines g-tolerance, pressure limit, and radiation hardening.",
+    "power":        "Energy source. At least one required. Multiple allowed for redundancy or capacity.",
+    "payload":      "Science instruments or deployables left behind. Up to 2 payload slots."
+  },
+
+  "components": {
+
+    "engines": [
+      {
+        "id": "cold_gas_thruster",
+        "name": "Cold Gas Thruster",
+        "slot": "engine",
+        "mass_kg": 2.5,
+        "power_draw_w": 5,
+        "cost_credits": 180,
+        "tech_required": "probe_design_fundamentals",
+        "description": "Compressed nitrogen expulsion. Minimal delta-v, sufficient for attitude control and gentle orbital adjustments. Silent — generates no heat signature. The probe that uses only cold gas is the probe that is hardest to see.",
+        "stats": {
+          "delta_v_ms": 120,
+          "thrust_n": 0.5,
+          "fuel_item": "nitrogen_canister",
+          "fuel_per_burn": 1,
+          "reusable": true,
+          "mission_types": ["orbital_survey", "relay_deployment"]
+        }
+      },
+      {
+        "id": "monopropellant_engine",
+        "name": "Monopropellant Engine",
+        "slot": "engine",
+        "mass_kg": 8.0,
+        "power_draw_w": 15,
+        "cost_credits": 620,
+        "tech_required": "probe_propulsion_i",
+        "description": "Hydrazine decomposition thruster. Adequate delta-v for planetary orbit insertion and small inclination changes. Simple, reliable, no oxidiser complexity. One tank. One failure mode.",
+        "stats": {
+          "delta_v_ms": 800,
+          "thrust_n": 22,
+          "fuel_item": "xenon_propellant",
+          "fuel_per_burn": 3,
+          "reusable": true,
+          "mission_types": ["orbital_survey", "atmospheric_entry", "asteroid_survey", "relay_deployment"]
+        }
+      },
+      {
+        "id": "bipropellant_engine",
+        "name": "Bipropellant Engine",
+        "slot": "engine",
+        "mass_kg": 18.0,
+        "power_draw_w": 30,
+        "cost_credits": 2400,
+        "tech_required": "probe_reusability",
+        "description": "High-performance fuel/oxidiser combination. Sufficient delta-v for orbital insertion and return burns. Required for any mission profile that includes recovery. Heavier and more complex — but it comes back.",
+        "stats": {
+          "delta_v_ms": 2200,
+          "thrust_n": 180,
+          "fuel_item": "fuel_catalyst",
+          "fuel_per_burn": 5,
+          "reusable": true,
+          "mission_types": ["orbital_survey", "atmospheric_entry", "gas_giant_entry", "asteroid_survey", "return_mission"]
+        }
+      },
+      {
+        "id": "ion_drive",
+        "name": "Ion Drive",
+        "slot": "engine",
+        "mass_kg": 6.0,
+        "power_draw_w": 800,
+        "cost_credits": 3800,
+        "tech_required": "probe_propulsion_i",
+        "description": "Xenon ion acceleration. Extraordinarily high specific impulse at very low thrust. A mission planned in weeks of burn time. Ideal for deep-space transit where arrival time is measured in months, not hours. Produces no heat plume. Difficult to detect.",
+        "stats": {
+          "delta_v_ms": 12000,
+          "thrust_n": 0.09,
+          "fuel_item": "xenon_propellant",
+          "fuel_per_burn": 1,
+          "power_required_w": 800,
+          "reusable": true,
+          "mission_types": ["deep_space_transit", "relay_deployment", "asteroid_survey", "return_mission"]
+        }
+      },
+      {
+        "id": "solid_booster",
+        "name": "Solid Rocket Booster",
+        "slot": "engine",
+        "mass_kg": 12.0,
+        "power_draw_w": 0,
+        "cost_credits": 420,
+        "tech_required": "probe_propulsion_i",
+        "description": "Single-use solid propellant stage. Full thrust on ignition; cannot be throttled or stopped. Used for deceleration burns during atmospheric entry or rapid orbital insertion. Disposable. It does its job once and falls away.",
+        "stats": {
+          "delta_v_ms": 1400,
+          "thrust_n": 2800,
+          "fuel_item": null,
+          "reusable": false,
+          "single_use": true,
+          "mission_types": ["atmospheric_entry", "gas_giant_entry"]
+        }
+      }
+    ],
+
+    "sensors": [
+      {
+        "id": "basic_camera",
+        "name": "Basic Camera",
+        "slot": "sensor",
+        "mass_kg": 0.8,
+        "power_draw_w": 12,
+        "cost_credits": 140,
+        "tech_required": "probe_design_fundamentals",
+        "description": "Visible-light imager with 8 MP resolution. Sufficient for terrain mapping, cloud structure imaging, and visual anomaly flagging. What it photographs is sometimes more interesting than what it was sent to photograph.",
+        "stats": {
+          "data_type": ["visual_imagery", "terrain_map"],
+          "resolution_m_per_pixel": 5.0,
+          "range_km": 200
+        }
+      },
+      {
+        "id": "spectrometer_sensor",
+        "name": "Spectrometer",
+        "slot": "sensor",
+        "mass_kg": 2.1,
+        "power_draw_w": 35,
+        "cost_credits": 890,
+        "tech_required": "advanced_mineralogy",
+        "description": "Infrared and UV spectral analysis of surface and atmospheric composition. Identifies mineral classes from orbit. Can distinguish between natural and processed material signatures. The latter category has produced unexpected results on two occasions.",
+        "stats": {
+          "data_type": ["mineral_composition", "atmospheric_composition", "anomalous_signature"],
+          "range_km": 150
+        }
+      },
+      {
+        "id": "pressure_sensor",
+        "name": "Pressure and Temperature Probe",
+        "slot": "sensor",
+        "mass_kg": 0.6,
+        "power_draw_w": 8,
+        "cost_credits": 220,
+        "tech_required": "atmospheric_chemistry",
+        "description": "Calibrated pressure transducer and thermocouple array. Logs atmospheric column data during descent. The readings are continuous until they stop — either because the probe reached the surface or because it did not.",
+        "stats": {
+          "data_type": ["pressure_profile", "temperature_profile"],
+          "max_pressure_bar": 100,
+          "usable_in": ["atmospheric_entry", "gas_giant_entry"]
+        }
+      },
+      {
+        "id": "bio_detector_sensor",
+        "name": "Bio-Detector",
+        "slot": "sensor",
+        "mass_kg": 1.4,
+        "power_draw_w": 28,
+        "cost_credits": 1100,
+        "tech_required": "xenobiology_i",
+        "description": "Amino-acid chirality detector and metabolic heat array. Designed to flag life signatures from low orbit. Has never returned a false positive. The mission team has mixed feelings about this.",
+        "stats": {
+          "data_type": ["life_signature", "metabolic_heat", "organic_chemistry"],
+          "detection_range_km": 80,
+          "min_orbit_altitude_km": 10
+        }
+      },
+      {
+        "id": "magnetometer",
+        "name": "Magnetometer",
+        "slot": "sensor",
+        "mass_kg": 0.9,
+        "power_draw_w": 10,
+        "cost_credits": 380,
+        "tech_required": "probe_design_fundamentals",
+        "description": "Three-axis fluxgate magnetometer on a deployable boom. Maps magnetic field strength and anomalies. Magnetite deposits and active dynamo cores are the expected sources. Some readings suggest a third source type that the instrument was not designed to detect.",
+        "stats": {
+          "data_type": ["magnetic_field_map", "anomalous_field_source"],
+          "range_km": 500
+        }
+      },
+      {
+        "id": "radiation_sensor",
+        "name": "Radiation Sensor Array",
+        "slot": "sensor",
+        "mass_kg": 1.0,
+        "power_draw_w": 14,
+        "cost_credits": 460,
+        "tech_required": "probe_design_fundamentals",
+        "description": "Geiger-Müller array with gamma and neutron burst logging. Maps radiation belts and surface hotspots. Useful for safe-landing zone identification. Also useful for identifying deposits that should not be there.",
+        "stats": {
+          "data_type": ["radiation_map", "isotope_classification", "belt_mapping"],
+          "range_km": 300
+        }
+      },
+      {
+        "id": "deep_radar",
+        "name": "Subsurface Radar",
+        "slot": "sensor",
+        "mass_kg": 3.2,
+        "power_draw_w": 95,
+        "cost_credits": 2200,
+        "tech_required": "advanced_mineralogy",
+        "description": "Synthetic aperture radar that penetrates up to 50 m of regolith. Maps subsurface density anomalies, void spaces, and buried ore concentrations. Some returns show structures with right-angle geometry.",
+        "stats": {
+          "data_type": ["subsurface_density_map", "void_detection", "buried_ore_map"],
+          "penetration_depth_m": 50,
+          "profile_signature_emission": 0.03
+        }
+      },
+      {
+        "id": "quantum_sensor",
+        "name": "Quantum Coherence Sensor",
+        "slot": "sensor",
+        "mass_kg": 1.8,
+        "power_draw_w": 60,
+        "cost_credits": 5500,
+        "tech_required": "quantum_detection",
+        "description": "Detects quantum-coherent structures and entanglement signatures at range. Developed to identify evidence of directed technological activity. It identifies things. We are still deciding what to do about some of them.",
+        "stats": {
+          "data_type": ["quantum_signature", "entanglement_source", "coherent_structure"],
+          "range_km": 1500,
+          "profile_signature_emission": 0.0
+        }
+      }
+    ],
+
+    "antennas": [
+      {
+        "id": "short_range_antenna",
+        "name": "Short-Range Antenna",
+        "slot": "antenna",
+        "mass_kg": 0.4,
+        "power_draw_w": 5,
+        "cost_credits": 90,
+        "tech_required": "probe_design_fundamentals",
+        "description": "Omnidirectional low-gain antenna. Reliable within the inner solar system. Signal degrades beyond 2 AU. Cannot punch through dense atmosphere. Good for missions that stay close and quiet.",
+        "stats": {
+          "range_au": 2.0,
+          "data_rate_kbps": 8,
+          "works_through_atmosphere": false,
+          "profile_signature_emission": 0.01
+        }
+      },
+      {
+        "id": "medium_gain_antenna",
+        "name": "Medium-Gain Antenna",
+        "slot": "antenna",
+        "mass_kg": 1.2,
+        "power_draw_w": 20,
+        "cost_credits": 480,
+        "tech_required": "probe_design_fundamentals",
+        "description": "Directional patch antenna. Covers the entire solar system at reduced data rate. Must be pointed at the ship, which the controller handles automatically. A compromise between reach and discretion.",
+        "stats": {
+          "range_au": 30.0,
+          "data_rate_kbps": 32,
+          "works_through_atmosphere": false,
+          "profile_signature_emission": 0.04
+        }
+      },
+      {
+        "id": "high_gain_dish",
+        "name": "High-Gain Dish",
+        "slot": "antenna",
+        "mass_kg": 4.5,
+        "power_draw_w": 80,
+        "cost_credits": 1800,
+        "tech_required": "probe_propulsion_i",
+        "description": "Large parabolic reflector. Capable of interstellar relay when paired with a relay node. High data rate. High power. High signal strength. Easily detectable from a distance. Use it when you need the data more than you need the silence.",
+        "stats": {
+          "range_au": 999,
+          "data_rate_kbps": 256,
+          "works_through_atmosphere": false,
+          "interstellar_capable": true,
+          "profile_signature_emission": 0.15
+        }
+      },
+      {
+        "id": "atmospheric_relay_antenna",
+        "name": "Atmospheric Relay Antenna",
+        "slot": "antenna",
+        "mass_kg": 0.8,
+        "power_draw_w": 30,
+        "cost_credits": 650,
+        "tech_required": "atmospheric_chemistry",
+        "description": "Low-frequency antenna designed to punch through dense atmospheric layers. Lower data rate by design — the priority is reaching the ship at all, not how fast. What the deep atmosphere sends back tends to be worth the wait.",
+        "stats": {
+          "range_au": 0.1,
+          "data_rate_kbps": 4,
+          "works_through_atmosphere": true,
+          "max_atmosphere_pressure_bar": 80,
+          "profile_signature_emission": 0.02
+        }
+      },
+      {
+        "id": "relay_antenna",
+        "name": "Relay Node Antenna",
+        "slot": "antenna",
+        "mass_kg": 2.0,
+        "power_draw_w": 45,
+        "cost_credits": 2400,
+        "tech_required": "deep_space_relay_network",
+        "description": "Passes a signal through without originating it. The source of the transmission is the relay node, not the ship. Anyone listening hears the relay. Nobody hears you. Effective until they start looking for the relays.",
+        "stats": {
+          "range_au": 999,
+          "data_rate_kbps": 64,
+          "works_through_atmosphere": false,
+          "relay_capable": true,
+          "hides_ship_origin": true,
+          "profile_signature_emission": 0.01
+        }
+      },
+      {
+        "id": "quantum_entanglement_relay",
+        "name": "Quantum Entanglement Relay",
+        "slot": "antenna",
+        "mass_kg": 1.5,
+        "power_draw_w": 120,
+        "cost_credits": 14000,
+        "tech_required": "quantum_detection",
+        "description": "Instantaneous data transfer via entangled quantum state pairs. No propagation delay. No signal in the conventional electromagnetic sense. Nothing to detect. The probe could be ten light-years away and the data arrives the moment it is recorded. We have tested this. It works. We are not sure how.",
+        "stats": {
+          "range_au": 999999,
+          "data_rate_kbps": 128,
+          "works_through_atmosphere": true,
+          "instantaneous": true,
+          "undetectable": true,
+          "profile_signature_emission": 0.0
+        }
+      }
+    ],
+
+    "controllers": [
+      {
+        "id": "basic_autopilot",
+        "name": "Basic Autopilot",
+        "slot": "controller",
+        "mass_kg": 0.5,
+        "power_draw_w": 8,
+        "cost_credits": 200,
+        "tech_required": "probe_design_fundamentals",
+        "description": "Pre-programmed flight path execution. Follows a fixed sequence of manoeuvres with no environmental response capability. If something unexpected happens, it continues executing the programme. This has produced both useful results and very quiet debriefs.",
+        "stats": {
+          "autonomy": "none",
+          "can_react_to_environment": false,
+          "requires_signal_for_manoeuvre": true,
+          "max_signal_delay_s": 30
+        }
+      },
+      {
+        "id": "remote_only_controller",
+        "name": "Direct Remote Control Unit",
+        "slot": "controller",
+        "mass_kg": 0.3,
+        "power_draw_w": 4,
+        "cost_credits": 120,
+        "tech_required": "probe_design_fundamentals",
+        "description": "No onboard decision-making. Every manoeuvre command must originate from the ship. Minimal mass. Works well within signal latency limits. Beyond those limits, the probe simply waits. Or drifts. Depending on the orbit.",
+        "stats": {
+          "autonomy": "none",
+          "can_react_to_environment": false,
+          "requires_signal_for_manoeuvre": true,
+          "max_signal_delay_s": 5,
+          "fails_if_signal_lost": true
+        }
+      },
+      {
+        "id": "adaptive_ai_controller",
+        "name": "Adaptive AI Controller",
+        "slot": "controller",
+        "mass_kg": 1.2,
+        "power_draw_w": 22,
+        "cost_credits": 3200,
+        "tech_required": "autonomous_probe_systems",
+        "description": "Evaluates sensor input and adjusts the flight profile within pre-approved parameters. Will extend a survey orbit if science return warrants it. Will abort an entry if thermal limits are exceeded. Does not deviate from the mission type — only optimises within it.",
+        "stats": {
+          "autonomy": "adaptive",
+          "can_react_to_environment": true,
+          "requires_signal_for_manoeuvre": false,
+          "max_signal_delay_s": 99999,
+          "can_abort_mission": true,
+          "can_extend_mission": true
+        }
+      },
+      {
+        "id": "autonomous_ai_controller",
+        "name": "Autonomous AI Controller",
+        "slot": "controller",
+        "mass_kg": 1.8,
+        "power_draw_w": 40,
+        "cost_credits": 8500,
+        "tech_required": "autonomous_probe_systems",
+        "description": "Full onboard mission planning. Selects targets, prioritises science objectives, manages power and fuel reserves, and transmits findings on its own schedule. Can operate indefinitely without ship contact. The probe decides what to do. We review the results. We have not disagreed with it yet.",
+        "stats": {
+          "autonomy": "full",
+          "can_react_to_environment": true,
+          "requires_signal_for_manoeuvre": false,
+          "max_signal_delay_s": 99999,
+          "can_abort_mission": true,
+          "can_extend_mission": true,
+          "can_replan_mission": true,
+          "can_select_new_targets": true
+        }
+      },
+      {
+        "id": "radiation_hardened_controller",
+        "name": "Radiation-Hardened Controller",
+        "slot": "controller",
+        "mass_kg": 2.0,
+        "power_draw_w": 18,
+        "cost_credits": 4800,
+        "tech_required": "gas_giant_science",
+        "description": "Shielded processor cores designed to function inside intense magnetic field environments. Reduced capability compared to standard adaptive controllers, but it continues to function in conditions that destroy conventional electronics. Some environments were not designed to be observed.",
+        "stats": {
+          "autonomy": "adaptive",
+          "can_react_to_environment": true,
+          "requires_signal_for_manoeuvre": false,
+          "max_signal_delay_s": 99999,
+          "radiation_tolerance_grays": 500,
+          "max_magnetic_field_tesla": 50
+        }
+      }
+    ],
+
+    "heat_shields": [
+      {
+        "id": "atmospheric_entry_shield_mk1",
+        "name": "Ablative Heat Shield Mk1",
+        "slot": "heat_shield",
+        "mass_kg": 5.0,
+        "power_draw_w": 0,
+        "cost_credits": 580,
+        "tech_required": "atmospheric_chemistry",
+        "description": "Carbon phenolic ablative material. Burns away during entry, carrying heat with it. Single use. Rated for moderate planetary atmospheres. The char pattern on recovery can be read like a log of the entry. It has occasionally logged things that were not atmospheric.",
+        "stats": {
+          "max_entry_velocity_ms": 8000,
+          "max_atmosphere_pressure_bar": 5,
+          "reusable": false,
+          "mass_reduction_pct_after_use": 40
+        }
+      },
+      {
+        "id": "ablative_shield_mk2",
+        "name": "Ablative Heat Shield Mk2",
+        "slot": "heat_shield",
+        "mass_kg": 9.0,
+        "power_draw_w": 0,
+        "cost_credits": 1400,
+        "tech_required": "deep_atmosphere_probing",
+        "description": "Reinforced carbon-carbon composite over phenolic ablator. Rated for thick atmosphere entry and sustained heating profiles. Survives entry into atmospheres up to 50 bar at the surface. The probe continues transmitting until the pressure hull limit is reached.",
+        "stats": {
+          "max_entry_velocity_ms": 14000,
+          "max_atmosphere_pressure_bar": 50,
+          "reusable": false,
+          "mass_reduction_pct_after_use": 55
+        }
+      },
+      {
+        "id": "plasma_shield",
+        "name": "Plasma-Resistant Thermal Shield",
+        "slot": "heat_shield",
+        "mass_kg": 16.0,
+        "power_draw_w": 0,
+        "cost_credits": 4200,
+        "tech_required": "gas_giant_science",
+        "description": "Tungsten-ceramic composite with active cooling channels. Rated for entry into gas giant upper atmospheres. The temperatures involved make the ablative approach impractical — this is managed, not absorbed. Works until the cooling fluid runs out.",
+        "stats": {
+          "max_entry_velocity_ms": 35000,
+          "max_atmosphere_pressure_bar": 200,
+          "reusable": false,
+          "cooling_fluid_item": "chemical_coolant",
+          "cooling_fluid_units": 8
+        }
+      },
+      {
+        "id": "aerobrake_skirt",
+        "name": "Aerocapture Skirt",
+        "slot": "heat_shield",
+        "mass_kg": 7.0,
+        "power_draw_w": 0,
+        "cost_credits": 950,
+        "tech_required": "probe_reusability",
+        "description": "Lightweight deployable decelerator for orbital insertion without a retro-burn. Dips the probe into the upper atmosphere, bleeds velocity through drag, and raises the periapsis on the following orbit. Does not survive full atmospheric entry — it was not designed to.",
+        "stats": {
+          "max_entry_velocity_ms": 6000,
+          "max_atmosphere_pressure_bar": 0.1,
+          "reusable": true,
+          "purpose": "orbital_insertion_only"
+        }
+      }
+    ],
+
+    "protection": [
+      {
+        "id": "basic_frame",
+        "name": "Basic Structural Frame",
+        "slot": "protection",
+        "mass_kg": 3.0,
+        "power_draw_w": 0,
+        "cost_credits": 150,
+        "tech_required": "probe_design_fundamentals",
+        "description": "Aluminium alloy space frame. Adequate for orbital and transit missions in benign environments. Not rated for surface landing. Not rated for high radiation. Rated for exactly what the name implies.",
+        "stats": {
+          "max_gravity_g": 0.0,
+          "max_pressure_bar": 0.0,
+          "radiation_tolerance_grays": 10,
+          "suitable_for": ["orbital_survey", "relay_deployment", "deep_space_transit"]
+        }
+      },
+      {
+        "id": "reinforced_hull",
+        "name": "Reinforced Hull",
+        "slot": "protection",
+        "mass_kg": 9.0,
+        "power_draw_w": 0,
+        "cost_credits": 1100,
+        "tech_required": "extreme_gravity_engineering",
+        "description": "Titanium-composite monocoque with radiation-hardened electronics bay. Tolerates landing loads on worlds up to 3 g. Protects instruments from moderate radiation belts. Heavier than the basic frame. Heavier is sometimes the point.",
+        "stats": {
+          "max_gravity_g": 3.0,
+          "max_pressure_bar": 0.5,
+          "radiation_tolerance_grays": 100,
+          "suitable_for": ["surface_landing", "orbital_survey", "atmospheric_entry"]
+        }
+      },
+      {
+        "id": "impact_chassis",
+        "name": "Impact-Resistant Chassis",
+        "slot": "protection",
+        "mass_kg": 14.0,
+        "power_draw_w": 0,
+        "cost_credits": 2200,
+        "tech_required": "extreme_gravity_engineering",
+        "description": "Crumple-zone outer shell with cushioned instrument core. Designed to absorb hard landing loads on high-gravity worlds where a controlled descent is not possible. The outer structure is sacrificed. The core survives. Usually.",
+        "stats": {
+          "max_gravity_g": 5.0,
+          "max_pressure_bar": 1.0,
+          "radiation_tolerance_grays": 80,
+          "max_impact_velocity_ms": 25,
+          "suitable_for": ["surface_landing", "one_way_lander"]
+        }
+      },
+      {
+        "id": "pressure_hull_casing",
+        "name": "Pressure Hull Casing",
+        "slot": "protection",
+        "mass_kg": 18.0,
+        "power_draw_w": 0,
+        "cost_credits": 3500,
+        "tech_required": "deep_atmosphere_probing",
+        "description": "Spherical titanium pressure vessel with ceramic seals. Rated to 100 bar external pressure. Keeps the instruments alive as the atmosphere tries to compress them into something smaller. Transmissions continue until the hull yields. The hull does not typically yield gracefully.",
+        "stats": {
+          "max_gravity_g": 2.0,
+          "max_pressure_bar": 100,
+          "radiation_tolerance_grays": 60,
+          "suitable_for": ["atmospheric_entry", "gas_giant_entry", "deep_atmosphere_probing"]
+        }
+      },
+      {
+        "id": "exotic_matter_casing",
+        "name": "Exotic Matter Casing",
+        "slot": "protection",
+        "mass_kg": 8.0,
+        "power_draw_w": 10,
+        "cost_credits": 22000,
+        "tech_required": "exotic_materials_study",
+        "description": "Structural casing incorporating exotic matter with anomalous density and resistance properties. Tolerates conditions that should destroy it by any known material model. The tolerance is not infinite — it simply has not been found yet. The probe returns from places it should not return from.",
+        "stats": {
+          "max_gravity_g": 10.0,
+          "max_pressure_bar": 500,
+          "radiation_tolerance_grays": 2000,
+          "suitable_for": ["surface_landing", "atmospheric_entry", "gas_giant_entry", "extreme_environment"]
+        }
+      }
+    ],
+
+    "power": [
+      {
+        "id": "primary_battery",
+        "name": "Primary Battery Pack",
+        "slot": "power",
+        "mass_kg": 2.0,
+        "power_gen_w": 0,
+        "energy_capacity_wh": 800,
+        "cost_credits": 120,
+        "tech_required": "probe_design_fundamentals",
+        "description": "Lithium cell bank. Fixed energy budget. No recharge capability. Duration depends entirely on the probe's power draw. When it runs out, the probe goes dark. Everything the probe has seen up to that point has been transmitted or it has not.",
+        "stats": {
+          "energy_capacity_wh": 800,
+          "rechargeable": false,
+          "mission_duration_h_at_100w": 8
+        }
+      },
+      {
+        "id": "solar_panel_power",
+        "name": "Deployable Solar Panels",
+        "slot": "power",
+        "mass_kg": 3.5,
+        "power_gen_w": 60,
+        "cost_credits": 480,
+        "tech_required": "probe_design_fundamentals",
+        "description": "Fold-out photovoltaic array. Output varies with distance from the star and atmosphere density. Produces nothing inside a gas giant or on the night side without battery backup. Indefinite mission duration in sunlight. Designed for planets with stars.",
+        "stats": {
+          "power_gen_w_at_1au": 60,
+          "power_gen_w_at_5au": 2.4,
+          "works_inside_atmosphere": false,
+          "indefinite_in_sunlight": true
+        }
+      },
+      {
+        "id": "rtg_power",
+        "name": "Radioisotope Thermoelectric Generator",
+        "slot": "power",
+        "mass_kg": 5.5,
+        "power_gen_w": 45,
+        "cost_credits": 8800,
+        "tech_required": "nuclear_power_engineering",
+        "description": "Decaying plutonium-238 drives a thermoelectric converter. Output declines by 0.8% per year as the fuel decays. Operates in darkness, inside atmospheres, under oceans, inside magnetic storms. Does not stop. If you leave it somewhere, it keeps transmitting. For decades.",
+        "stats": {
+          "power_gen_w": 45,
+          "fuel_item": "plutonium_ore",
+          "fuel_units": 1,
+          "decay_rate_pct_per_year": 0.8,
+          "indefinite_operation": true,
+          "works_anywhere": true,
+          "profile_signature_emission": 0.01
+        }
+      },
+      {
+        "id": "fuel_cell_power",
+        "name": "Hydrogen Fuel Cell",
+        "slot": "power",
+        "mass_kg": 4.0,
+        "power_gen_w": 90,
+        "cost_credits": 1400,
+        "tech_required": "nuclear_power_engineering",
+        "description": "Hydrogen-oxygen electrochemical cell. Higher output than solar, rechargeable when docked, cleaner than an RTG. Duration limited by hydrogen supply. Can be refuelled by a recovery mission if the probe returns. Some probes return.",
+        "stats": {
+          "power_gen_w": 90,
+          "fuel_item": "hydrogen_canister",
+          "fuel_units_per_day": 2,
+          "rechargeable_when_docked": true,
+          "mission_duration_days_per_canister": 0.5
+        }
+      }
+    ],
+
+    "payloads": [
+      {
+        "id": "sample_collection_arm",
+        "name": "Sample Collection Arm",
+        "slot": "payload",
+        "mass_kg": 4.5,
+        "power_draw_w": 35,
+        "cost_credits": 2800,
+        "tech_required": "asteroid_geochemistry",
+        "description": "Articulated manipulator with interchangeable drill and scoop heads. Collects surface material into a sealed return capsule. If the probe returns, the capsule comes with it. First physical sample from another body that was not manually collected. The third sample collected contained something the spectrometer flagged as processed.",
+        "stats": {
+          "collects_item": ["mineral_sample", "sediment_core", "biological_specimen"],
+          "sample_slots": 3,
+          "requires_surface_landing": true,
+          "returns_samples_if_probe_returns": true
+        }
+      },
+      {
+        "id": "deployable_seismometer",
+        "name": "Deployable Seismometer",
+        "slot": "payload",
+        "mass_kg": 2.0,
+        "power_draw_w": 12,
+        "cost_credits": 960,
+        "tech_required": "extreme_gravity_engineering",
+        "description": "Left-behind instrument package. Hammers itself into the surface on landing. Transmits seismic data continuously until power runs out or something stops it. Long-term surface monitoring without a crew present. Reads earthquakes, volcanic tremors, and impacts. Some readings are none of those.",
+        "stats": {
+          "data_type": ["seismic_activity", "impact_detection", "subsurface_density"],
+          "deployment_type": "leave_behind",
+          "power_source": "primary_battery",
+          "operational_duration_days": 120
+        }
+      },
+      {
+        "id": "atmospheric_balloon_payload",
+        "name": "Atmospheric Balloon",
+        "slot": "payload",
+        "mass_kg": 6.0,
+        "power_draw_w": 20,
+        "cost_credits": 1600,
+        "tech_required": "deep_atmosphere_probing",
+        "description": "Inflatable gas envelope deployed after atmospheric deceleration. Floats at a target pressure altitude, transmitting continuously. Drifts with atmospheric circulation, covering a wide area over its operational life. Altitude is maintained by adjusting buoyancy. When the balloon fails, transmission ends.",
+        "stats": {
+          "data_type": ["atmospheric_chemistry", "wind_speed", "pressure_profile", "visual_imagery"],
+          "deployment_type": "float_in_atmosphere",
+          "target_altitude_bar": 1.0,
+          "operational_duration_days": 30,
+          "covers_area_km2_per_day": 800
+        }
+      },
+      {
+        "id": "mini_rover_payload",
+        "name": "Mini Rover",
+        "slot": "payload",
+        "mass_kg": 8.0,
+        "power_draw_w": 0,
+        "cost_credits": 4500,
+        "tech_required": "probe_reusability",
+        "description": "Solar-powered surface vehicle deployed from a lander. Drives at up to 0.1 m/s. Carries a camera, a spectrometer, and a small manipulator. Can cover several kilometres over its operational life. Goes where the probe cannot. Finds things the probe was not looking for.",
+        "stats": {
+          "data_type": ["terrain_map", "mineral_composition", "visual_imagery"],
+          "deployment_type": "surface_rover",
+          "max_speed_ms": 0.1,
+          "operational_range_km": 5,
+          "power_source": "solar",
+          "requires_surface_landing": true
+        }
+      }
+    ]
+  },
+
+  "mission_types": {
+    "orbital_survey":      "Probe placed in stable orbit; passively scans surface and records data. Low risk, no entry required.",
+    "atmospheric_entry":   "Probe enters planetary atmosphere and descends. One-way unless return vehicle included.",
+    "gas_giant_entry":     "Probe enters a gas giant atmosphere. Extreme pressure and temperature. No return possible below upper cloud layers.",
+    "asteroid_survey":     "Probe intercepts and surveys a small body. May include sample collection if arm equipped.",
+    "deep_space_transit":  "Probe travels to a distant body over weeks or months. Ion drive preferred for efficiency.",
+    "relay_deployment":    "Probe placed as a communication relay node in a specific orbital position.",
+    "bio_survey":          "Probe performs life-signature scan of a target body. Bio-detector required.",
+    "return_mission":      "Probe is designed to return to the ship after mission completion. Docking collar required.",
+    "one_way_lander":      "Probe lands on a surface and transmits in place. No return planned or possible.",
+    "extreme_environment": "Probe deployed into conditions beyond standard mission envelopes. Exotic matter casing recommended."
+  },
+
+  "probe_presets": [
+    {
+      "id": "scout_probe",
+      "name": "Scout Probe",
+      "description": "Lightweight orbital survey platform. Fast to build, expendable, covers basic visual and spectral mapping. The workhorse of the early mission phase.",
+      "mission_type": "orbital_survey",
+      "reusable": false,
+      "tech_required": "probe_design_fundamentals",
+      "components": {
+        "engine":      "cold_gas_thruster",
+        "sensors":     ["basic_camera", "magnetometer"],
+        "antenna":     "short_range_antenna",
+        "controller":  "basic_autopilot",
+        "heat_shield": null,
+        "protection":  "basic_frame",
+        "power":       ["primary_battery"],
+        "payload":     []
+      },
+      "estimated_mass_kg": 8.7,
+      "estimated_cost_credits": 1030,
+      "mission_duration_h": 48
+    },
+    {
+      "id": "atmosphere_diver",
+      "name": "Atmosphere Diver",
+      "description": "Disposable descent probe for moderate planetary atmospheres. Transmits pressure and chemistry data during descent. Does not return. What it records on the way down is the mission.",
+      "mission_type": "atmospheric_entry",
+      "reusable": false,
+      "tech_required": "atmospheric_chemistry",
+      "components": {
+        "engine":      "solid_booster",
+        "sensors":     ["pressure_sensor", "spectrometer_sensor"],
+        "antenna":     "atmospheric_relay_antenna",
+        "controller":  "basic_autopilot",
+        "heat_shield": "atmospheric_entry_shield_mk1",
+        "protection":  "basic_frame",
+        "power":       ["primary_battery"],
+        "payload":     []
+      },
+      "estimated_mass_kg": 22.3,
+      "estimated_cost_credits": 2330,
+      "mission_duration_h": 3
+    },
+    {
+      "id": "long_survey_satellite",
+      "name": "Long-Survey Satellite",
+      "description": "Solar-powered orbital platform with ion drive for station-keeping. Extended mission life. Returns to ship when ordered. Science accumulates over weeks.",
+      "mission_type": "orbital_survey",
+      "reusable": true,
+      "tech_required": "probe_propulsion_i",
+      "components": {
+        "engine":      "ion_drive",
+        "sensors":     ["basic_camera", "spectrometer_sensor", "bio_detector_sensor"],
+        "antenna":     "medium_gain_antenna",
+        "controller":  "adaptive_ai_controller",
+        "heat_shield": "aerobrake_skirt",
+        "protection":  "basic_frame",
+        "power":       ["solar_panel_power", "primary_battery"],
+        "payload":     []
+      },
+      "estimated_mass_kg": 21.9,
+      "estimated_cost_credits": 10480,
+      "mission_duration_h": 720
+    },
+    {
+      "id": "asteroid_miner_probe",
+      "name": "Asteroid Survey and Sample Return",
+      "description": "Rendezvous with a small body, collect physical samples, and return them to the ship. First direct material from a non-planetary body. The docking collar ensures retrieval.",
+      "mission_type": "return_mission",
+      "reusable": true,
+      "tech_required": "asteroid_geochemistry",
+      "components": {
+        "engine":      "bipropellant_engine",
+        "sensors":     ["spectrometer_sensor", "radiation_sensor"],
+        "antenna":     "medium_gain_antenna",
+        "controller":  "adaptive_ai_controller",
+        "heat_shield": null,
+        "protection":  "reinforced_hull",
+        "power":       ["solar_panel_power"],
+        "payload":     ["sample_collection_arm"]
+      },
+      "estimated_mass_kg": 34.3,
+      "estimated_cost_credits": 13530,
+      "mission_duration_h": 336
+    },
+    {
+      "id": "deep_atmosphere_balloon",
+      "name": "Gas Giant Balloon Station",
+      "description": "Survives entry into a gas giant atmosphere and deploys a long-duration balloon at target altitude. Transmits atmospheric and chemical data for up to 30 days. Does not return. Nothing that enters a gas giant returns.",
+      "mission_type": "gas_giant_entry",
+      "reusable": false,
+      "tech_required": "gas_giant_science",
+      "components": {
+        "engine":      "solid_booster",
+        "sensors":     ["pressure_sensor", "spectrometer_sensor"],
+        "antenna":     "atmospheric_relay_antenna",
+        "controller":  "radiation_hardened_controller",
+        "heat_shield": "plasma_shield",
+        "protection":  "pressure_hull_casing",
+        "power":       ["primary_battery", "primary_battery"],
+        "payload":     ["atmospheric_balloon_payload"]
+      },
+      "estimated_mass_kg": 57.6,
+      "estimated_cost_credits": 15980,
+      "mission_duration_h": 720
+    },
+    {
+      "id": "one_way_lander_heavy",
+      "name": "Heavy Gravity Lander",
+      "description": "One-way surface station for worlds where the gravity prevents return. Lands hard, survives, transmits. Seismometer deploys immediately on landing. Everything after that is data.",
+      "mission_type": "one_way_lander",
+      "reusable": false,
+      "tech_required": "extreme_gravity_engineering",
+      "components": {
+        "engine":      "bipropellant_engine",
+        "sensors":     ["basic_camera", "radiation_sensor"],
+        "antenna":     "medium_gain_antenna",
+        "controller":  "adaptive_ai_controller",
+        "heat_shield": "ablative_shield_mk2",
+        "protection":  "impact_chassis",
+        "power":       ["rtg_power"],
+        "payload":     ["deployable_seismometer"]
+      },
+      "estimated_mass_kg": 64.3,
+      "estimated_cost_credits": 22960,
+      "mission_duration_h": 2880
+    },
+    {
+      "id": "silent_observer",
+      "name": "Silent Observer",
+      "description": "Long-duration autonomous orbital probe with quantum entanglement relay. No electromagnetic emissions. No detectable signal. Collects data indefinitely and transmits it instantaneously to the ship without broadcasting anything into space. The safest science we know how to do.",
+      "mission_type": "orbital_survey",
+      "reusable": true,
+      "tech_required": "quantum_detection",
+      "components": {
+        "engine":      "ion_drive",
+        "sensors":     ["quantum_sensor", "bio_detector_sensor", "spectrometer_sensor"],
+        "antenna":     "quantum_entanglement_relay",
+        "controller":  "autonomous_ai_controller",
+        "heat_shield": null,
+        "protection":  "basic_frame",
+        "power":       ["rtg_power"],
+        "payload":     []
+      },
+      "estimated_mass_kg": 24.8,
+      "estimated_cost_credits": 38100,
+      "mission_duration_h": 99999,
+      "profile_signature_total": 0.0
+    }
+  ]
+}

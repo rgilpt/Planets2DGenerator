@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://csbtyn2xg14fs"]
+
+[ext_resource type="Script" uid="uid://bofybgguh0ron" path="res://scripts/deployed_equipment.gd" id="1_de"]
+
+[node name="DeployedEquipment" type="Node2D" unique_id=1945869799]
+script = ExtResource("1_de")

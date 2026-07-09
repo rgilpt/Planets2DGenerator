@@ -1,6 +1,6 @@
 extends Node2D
 
-enum PlanetType { ARID, DESERT, OCEANIC, VOLCANIC, TERRESTRIAL }
+
 
 @onready var planet: Sprite2D = $Planet
 @onready var label: Label = $Label
@@ -15,7 +15,7 @@ const LIMB_STR        := 0.55                        # How dark the edge falloff
 const ATMO_STR        := 0.30                        # Atmosphere rim glow intensity
 
 var planet_colors := {
-	PlanetType.ARID: {
+	Global.PlanetType.ARID: {
 		"land_colors": [
 			Color(0.30, 0.28, 0.25),
 			Color(0.40, 0.38, 0.35),
@@ -31,7 +31,7 @@ var planet_colors := {
 		"pole_end":   0.95,
 		"atmo_color": Color(0.80, 0.70, 0.50),
 	},
-	PlanetType.DESERT: {
+	Global.PlanetType.DESERT: {
 		"land_colors": [
 			Color(0.60, 0.50, 0.30),
 			Color(0.75, 0.62, 0.38),
@@ -48,7 +48,7 @@ var planet_colors := {
 		"pole_end":   0.92,
 		"atmo_color": Color(0.90, 0.75, 0.40),
 	},
-	PlanetType.OCEANIC: {
+	Global.PlanetType.OCEANIC: {
 		"land_colors": [
 			Color(0.25, 0.42, 0.18),
 			Color(0.30, 0.48, 0.22),
@@ -65,7 +65,7 @@ var planet_colors := {
 		"pole_end":   0.88,
 		"atmo_color": Color(0.40, 0.65, 1.00),
 	},
-	PlanetType.VOLCANIC: {
+	Global.PlanetType.VOLCANIC: {
 		"land_colors": [
 			Color(0.12, 0.05, 0.05),
 			Color(0.25, 0.10, 0.08),
@@ -82,7 +82,7 @@ var planet_colors := {
 		"pole_end":   0.95,
 		"atmo_color": Color(1.00, 0.45, 0.10),
 	},
-	PlanetType.TERRESTRIAL: {
+	Global.PlanetType.TERRESTRIAL: {
 		"land_colors": [
 			Color(0.15, 0.45, 0.15),
 			Color(0.22, 0.55, 0.18),
@@ -102,10 +102,67 @@ var planet_colors := {
 		"pole_end":   0.82,
 		"atmo_color": Color(0.45, 0.70, 1.00),
 	},
+	Global.PlanetType.FROZEN: {
+		"land_colors": [
+			Color(0.72, 0.80, 0.90),  # grey-blue ice
+			Color(0.84, 0.91, 0.97),  # pale ice
+			Color(0.95, 0.97, 1.00),  # bright white
+		],
+		"water_colors": [
+			Color(0.28, 0.42, 0.62),  # deep frozen ocean
+			Color(0.42, 0.58, 0.78),  # lighter frozen blue
+		],
+		"noise_threshold": 0.30,  # 70 % ice surface, 30 % frozen ocean
+		"has_poles": true,
+		"pole_start": 0.38,        # poles begin early
+		"pole_end":   0.54,        # aggressive ice cap coverage
+		"atmo_color": Color(0.68, 0.88, 1.00),
+	},
 }
 
+# ── Gas giant band palettes ───────────────────────────────────────────────────
+# Palette selected by seed: index = int(seed * 999) % 3
+const _GAS_GIANT_PALETTES := [
+	# 0 — Jovian (Jupiter-like): browns, oranges, creams
+	{
+		"band_colors": [
+			Color(0.55, 0.35, 0.20),  # dark brown
+			Color(0.78, 0.60, 0.40),  # tan
+			Color(0.92, 0.85, 0.72),  # cream
+			Color(0.70, 0.45, 0.28),  # rust
+			Color(0.88, 0.75, 0.55),  # pale orange
+		],
+		"storm_color": Color(0.72, 0.18, 0.08),   # red-brown storm
+		"atmo_color":  Color(0.85, 0.65, 0.45),
+	},
+	# 1 — Cerulean (Neptune-like): deep blues, cyan
+	{
+		"band_colors": [
+			Color(0.04, 0.14, 0.58),  # deep blue
+			Color(0.10, 0.35, 0.75),  # medium blue
+			Color(0.20, 0.55, 0.88),  # cornflower
+			Color(0.45, 0.78, 0.95),  # pale cyan
+			Color(0.12, 0.42, 0.80),  # cerulean
+		],
+		"storm_color": Color(0.80, 0.90, 1.00),   # white storm
+		"atmo_color":  Color(0.40, 0.70, 1.00),
+	},
+	# 2 — Saturnine (Saturn-like): gold, cream, warm beige
+	{
+		"band_colors": [
+			Color(0.72, 0.60, 0.38),  # golden tan
+			Color(0.88, 0.80, 0.62),  # pale gold
+			Color(0.94, 0.90, 0.76),  # cream
+			Color(0.65, 0.52, 0.30),  # amber
+			Color(0.80, 0.70, 0.50),  # warm beige
+		],
+		"storm_color": Color(0.95, 0.82, 0.50),   # golden storm
+		"atmo_color":  Color(0.90, 0.82, 0.62),
+	},
+]
+
 @export var texture_size: int = 128
-@export var planet_type_enum: PlanetType = PlanetType.TERRESTRIAL
+@export var planet_type_enum: Global.PlanetType = Global.PlanetType.TERRESTRIAL
 @export var seed_value: float = randf()
 
 var final_texture: Texture2D = null
@@ -114,9 +171,18 @@ var base_freq := 6.0
 var mid_freq  := 12.0
 var fine_freq := 40.0
 
+var planet_width := 12.742
+const MAX_WIDTH = 10
+const MIN_WIDTH = 0.5
 func _ready():
+	base_freq        = randf_range(2.0, 6.0)
+	mid_freq         = randf_range(6.0, 12.0)
+	fine_freq        = randf_range(10.0, 40.0)
+	planet_type_enum = randi() % Global.PlanetType.size()
+	#seed_value       = randf()
 	_generate_procedural_planet()
 	_apply_texture_to_planet()
+	_generate_planet_width()
 
 func _physics_process(_delta: float) -> void:
 	if Input.is_action_just_released("ui_accept"):
@@ -126,17 +192,26 @@ func recreate_planet():
 	base_freq        = randf_range(2.0, 6.0)
 	mid_freq         = randf_range(6.0, 12.0)
 	fine_freq        = randf_range(10.0, 40.0)
-	planet_type_enum = randi() % PlanetType.size()
+	planet_type_enum = randi() % Global.PlanetType.size()
 	seed_value       = randf()
-	label.set_text(str(PlanetType.keys()[planet_type_enum]))
+	label.set_text(str(Global.PlanetType.keys()[planet_type_enum]))
 	_generate_procedural_planet()
 	_apply_texture_to_planet()
+	_generate_planet_width()
 
 func _generate_procedural_planet():
 	var image = generate_planet_image(planet_type_enum, seed_value)
 	final_texture = ImageTexture.create_from_image(image)
 
-func generate_planet_image(_type: PlanetType, _seed: float) -> Image:
+func _generate_planet_width():
+	if planet_type_enum == Global.PlanetType.GAS_GIANT:
+		planet_width = randf_range(18.0, 35.0)
+	else:
+		planet_width = randf_range(MIN_WIDTH, MAX_WIDTH)
+
+func generate_planet_image(_type: Global.PlanetType, _seed: float) -> Image:
+	if _type == Global.PlanetType.GAS_GIANT:
+		return _generate_gas_giant_image(_seed)
 	var img    := Image.create_empty(texture_size, texture_size, false, Image.FORMAT_RGBA8)
 	var config  = planet_colors[_type]
 	var center  = texture_size / 2.0
@@ -228,6 +303,87 @@ func generate_planet_image(_type: PlanetType, _seed: float) -> Image:
 
 	return img
 
+# ── Gas giant renderer ───────────────────────────────────────────────────────
+
+func _generate_gas_giant_image(_seed: float) -> Image:
+	var img     := Image.create_empty(texture_size, texture_size, false, Image.FORMAT_RGBA8)
+	var palette  = _GAS_GIANT_PALETTES[int(_seed * 999.0) % _GAS_GIANT_PALETTES.size()]
+	var center   = texture_size / 2.0
+	var radius   = (texture_size - 2) / 2.0
+	var light   := LIGHT_DIR.normalized()
+
+	# Storm position and size (seeded, in sphere UV space)
+	var storm_snx := sin(_seed * 7.31) * 0.30
+	var storm_sny := sin(_seed * 3.73) * 0.45
+	var storm_rad := 0.10 + fmod(_seed * 0.37, 0.10)
+
+	# Band frequency — 2.5 to 5 complete sine periods across the sphere height
+	var band_freq := 2.5 + fmod(_seed * 6.17, 2.5)
+
+	for y in range(texture_size):
+		for x in range(texture_size):
+			var cx    := float(x - center)
+			var cy    := float(y - center)
+			var dist  := sqrt(cx * cx + cy * cy)
+
+			if dist > radius:
+				img.set_pixel(x, y, Color(0, 0, 0, 0))
+				continue
+
+			var edge_smooth := 8.0
+			var alpha := 1.0
+			if dist > radius - edge_smooth:
+				alpha = 1.0 - smoothstep(0.0, edge_smooth, dist - (radius - edge_smooth))
+
+			var snx = cx / radius
+			var sny = cy / radius
+			var snz := sqrt(max(1.0 - snx * snx - sny * sny, 0.0))
+			var normal := Vector3(snx, sny, snz).normalized()
+
+			# Warp the Y coordinate with low-frequency turbulence for wavy bands
+			var turb := generate_continents_noise(snx, sny, 2.0, _seed) * 0.10
+			var band_y = sny + turb
+
+			# Band value [0..1] from sine wave along Y
+			var band_v := (sin(band_y * PI * band_freq) + 1.0) * 0.5
+
+			# Sample colour from palette gradient
+			var colors : Array = palette["band_colors"]
+			var t      := band_v * (colors.size() - 1)
+			var ci     = min(int(t), colors.size() - 2)
+			var surface_color: Color = (colors[ci] as Color).lerp(colors[ci + 1] as Color, t - float(ci))
+
+			# Storm spot — smooth oval blend
+			var sdx = snx - storm_snx
+			var sdy = sny - storm_sny
+			var storm_dist := sqrt(sdx * sdx + sdy * sdy)
+			var storm_blend := 1.0 - smoothstep(storm_rad * 0.5, storm_rad, storm_dist)
+			if storm_blend > 0.0:
+				surface_color = surface_color.lerp(palette["storm_color"] as Color, storm_blend * 0.85)
+
+			# Lighting (same pipeline as rocky planets)
+			var diffuse     = max(normal.dot(light), 0.0)
+			var lighting    = AMBIENT + diffuse * DIFFUSE_STR
+			var reflect     := (2.0 * normal.dot(light) * normal - light).normalized()
+			var specular    := pow(max(reflect.dot(Vector3(0, 0, 1)), 0.0), SPECULAR_POW) * SPECULAR_STR * 0.25
+			var limb_factor = lerp(1.0 - LIMB_STR, 1.0, smoothstep(0.0, 0.5, snz))
+
+			var r = surface_color.r * lighting * limb_factor + specular
+			var g = surface_color.g * lighting * limb_factor + specular
+			var b = surface_color.b * lighting * limb_factor + specular
+
+			# Atmosphere rim (gas giants have a pronounced glow)
+			var rim = (1.0 - snz) * max(normal.dot(light) + 0.5, 0.0)
+			var ac  := palette["atmo_color"] as Color
+			r += ac.r * rim * ATMO_STR * 1.6
+			g += ac.g * rim * ATMO_STR * 1.6
+			b += ac.b * rim * ATMO_STR * 1.6
+
+			img.set_pixel(x, y, Color(clamp(r, 0, 1), clamp(g, 0, 1), clamp(b, 0, 1), alpha))
+
+	return img
+
+
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
 func sample_gradient(colors: Array, value: float, range_min: float, range_max: float) -> Color:
@@ -256,7 +412,8 @@ func _apply_texture_to_planet():
 	else:
 		print("Sprite2D node or final_texture not found")
 
-func set_planet_type(new_type_enum: PlanetType):
+func set_planet_type(new_type_enum: Global.PlanetType):
 	planet_type_enum = new_type_enum
+	_generate_planet_width()
 	_generate_procedural_planet()
 	_apply_texture_to_planet()

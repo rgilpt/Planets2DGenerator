@@ -1,0 +1,102 @@
+[
+	{"name":"Solar Navigation Computer", "action": "show_solar_navigation", "type": "work", "subtype": "science","actor_limit": 1,
+	"file":"interactables.png", "x_pos": 64, "y_pos": 0, "width": 32, "height": 32,
+	"area_x": 0, "area_y": 0, "area_width": 10, "area_height": 9,
+	"spacecraft_x_pos":100, "spacecraft_y_pos":-12
+	},
+	{"name":"Interstellar Navigation Computer", "action": "open_interstellar_nav", "actor_limit": 1,
+	"file":"interactables.png", "x_pos": 64, "y_pos": 0, "width": 32, "height": 32,
+	"area_x": 0, "area_y": 0, "area_width": 10, "area_height": 9,
+	"spacecraft_x_pos":115, "spacecraft_y_pos":0
+	},
+	{"name":"Planet Information Computer", "action": "show_planet_information", "type": "work", "subtype": "biology","actor_limit": 1,
+	"file":"interactables.png", "x_pos": 64, "y_pos": 0, "width": 32, "height": 32,
+	"area_x": 0, "area_y": 0, "area_width": 10, "area_height": 9,
+	"spacecraft_x_pos":100, "spacecraft_y_pos":12
+	},
+	{"name":"Shuttle", "action": "enter_shuttle", "type": "work", "subtype": "strength", "actor_limit": 8,
+	"file":"interactables.png", "x_pos": 0, "y_pos": 0, "width": 64, "height": 32,
+	"area_x": 5, "area_y": 0, "area_width": 30, "area_height": 20,
+	"spacecraft_x_pos":-75, "spacecraft_y_pos":0
+	},
+	{"name":"Science Analyser", "action": "open_science_analyser", "type": "work", "subtype": "science", "actor_limit": 1,
+	"file":"interactables.png", "x_pos": 64, "y_pos": 0, "width": 32, "height": 32,
+	"area_x": 0, "area_y": 0, "area_width": 12, "area_height": 10,
+	"spacecraft_x_pos":30, "spacecraft_y_pos":-22
+	},
+	{"name":"Electronics", "action": "open_electronics", "type": "work", "subtype": "engineering", "actor_limit": 1,
+	"file":"interactables.png", "x_pos": 64, "y_pos": 0, "width": 32, "height": 32,
+	"area_x": 0, "area_y": 0, "area_width": 12, "area_height": 10,
+	"spacecraft_x_pos":24, "spacecraft_y_pos":22
+	},
+	{"name":"Biotech", "action": "open_biotech", "type": "work", "subtype": "biology", "actor_limit": 1,
+	"file":"interactables.png", "x_pos": 64, "y_pos": 0, "width": 32, "height": 32,
+	"area_x": 0, "area_y": 0, "area_width": 12, "area_height": 10,
+	"spacecraft_x_pos":0, "spacecraft_y_pos":-22
+	},
+	{"name":"Quantum Lab", "action": "open_quantum_lab", "type": "work", "subtype": "science", "actor_limit": 2,
+	"file":"interactables.png", "x_pos": 64, "y_pos": 0, "width": 32, "height": 32,
+	"area_x": 0, "area_y": 0, "area_width": 12, "area_height": 10,
+	"spacecraft_x_pos":0, "spacecraft_y_pos":22
+	},
+	{"name":"3D Printer", "action": "open_3d_printer", "type": "work", "subtype": "engineering", "actor_limit": 1,
+	"file":"interactables.png", "x_pos": 64, "y_pos": 0, "width": 32, "height": 32,
+	"area_x": 0, "area_y": 0, "area_width": 14, "area_height": 12,
+	"spacecraft_x_pos":-30, "spacecraft_y_pos":-22
+	},
+	{"name":"Smelter", "action": "open_smelter", "type": "work", "subtype": "engineering", "actor_limit": 1,
+	"file":"interactables.png", "x_pos": 64, "y_pos": 0, "width": 32, "height": 32,
+	"area_x": 0, "area_y": 0, "area_width": 14, "area_height": 12,
+	"spacecraft_x_pos":-30, "spacecraft_y_pos":22
+	},
+	{"name":"Ship Storage", "action": "open_ship_storage", "type": "work", "subtype": "strength", "actor_limit": 3,
+	"file":"interactables.png", "x_pos": 48, "y_pos": 32, "width": 16, "height": 16,
+	"area_x": 0, "area_y": 0, "area_width": 14, "area_height": 12,
+	"spacecraft_x_pos":-60, "spacecraft_y_pos":-40
+	},
+	{"name":"O2 Refill Station", "action": "refill_eva_oxygen", "actor_limit": 1,
+	"file":"interactables.png", "x_pos": 64, "y_pos": 0, "width": 32, "height": 32,
+	"area_x": 0, "area_y": 0, "area_width": 12, "area_height": 10,
+	"spacecraft_x_pos":-45, "spacecraft_y_pos":-18
+	},
+	{"name":"Briefing Table", "action": "open_mission_briefing", "actor_limit": 10,
+	"file":"interactables.png", "x_pos": 96, "y_pos": 0, "width": 32, "height": 32,
+	"area_x": 0, "area_y": 0, "area_width": 18, "area_height": 14,
+	"spacecraft_x_pos":75, "spacecraft_y_pos":-3
+	},
+	{"name":"Bed", "action": "sleep_in_bed", "actor_limit": 1,
+	"file":"interactables.png", "x_pos": 32, "y_pos": 32, "width": 16, "height": 16,
+	"area_x": 0, "area_y": 0, "area_width": 16, "area_height": 10,
+	"spacecraft_x_pos":78, "spacecraft_y_pos":-35
+	},
+	{"name":"Bed", "action": "sleep_in_bed", "actor_limit": 1,
+	"file":"interactables.png", "x_pos": 32, "y_pos": 32, "width": 16, "height": 16,
+	"area_x": 0, "area_y": 0, "area_width": 16, "area_height": 10,
+	"spacecraft_x_pos":78, "spacecraft_y_pos":35
+	},
+	{"name":"EatingChair", "action": "eat_food", "actor_limit": 2,
+	"file":"interactables.png", "x_pos": 64, "y_pos": 32, "width": 16, "height": 16,
+	"area_x": 0, "area_y": 0, "area_width": 16, "area_height": 10,
+	"spacecraft_x_pos":40, "spacecraft_y_pos":35
+	},
+	{"name":"EatingChair", "action": "eat_food", "actor_limit": 2,
+	"file":"interactables.png", "x_pos": 64, "y_pos": 32, "width": 16, "height": 16,
+	"area_x": 0, "area_y": 0, "area_width": 16, "area_height": 10,
+	"spacecraft_x_pos":40, "spacecraft_y_pos":18
+	},
+	{"name":"Medical Bed", "action": "sleep_in_medical_bed", "type": "work", "subtype": "medicine", "actor_limit": 1,
+	"file":"interactables.png", "x_pos": 32, "y_pos": 48, "width": 16, "height": 16,
+	"area_x": 0, "area_y": 0, "area_width": 16, "area_height": 10,
+	"spacecraft_x_pos":42, "spacecraft_y_pos":-20
+	},
+	{"name":"Medical Bed", "action": "sleep_in_medical_bed", "type": "work", "subtype": "medicine", "actor_limit": 1,
+	"file":"interactables.png", "x_pos": 32, "y_pos": 48, "width": 16, "height": 16,
+	"area_x": 0, "area_y": 0, "area_width": 16, "area_height": 10,
+	"spacecraft_x_pos":42, "spacecraft_y_pos":-30
+	},
+	{"name":"Medical Bed", "action": "sleep_in_medical_bed", "type": "work", "subtype": "medicine", "actor_limit": 1,
+	"file":"interactables.png", "x_pos": 32, "y_pos": 48, "width": 16, "height": 16,
+	"area_x": 0, "area_y": 0, "area_width": 16, "area_height": 10,
+	"spacecraft_x_pos":42, "spacecraft_y_pos":-40
+	}
+]

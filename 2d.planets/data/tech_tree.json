@@ -1,0 +1,805 @@
+{
+  "_readme": "Research tech tree for Echoes of Silence. Scientists conduct research at ship stations using collected samples and probe data. Fields: id (snake_case), name, tier (1–5), category, description, prerequisites (tech ids that must be completed first), research_requirements (what must be gathered or done), research_points (base cost — divided by scientist's SCIENCE skill level), profile_signature_cost (0.0–1.0 added to ship profile when this tech is actively researched or its probes transmit; passive lab work is near zero), unlocks (items / actions / probe_components / facilities / story_flags), effects (mechanical bonuses in plain language).",
+
+  "categories": {
+	"planetary_science":  "Geology, mineralogy, and surface science from direct sampling.",
+	"atmospheric_science":"Planetary atmospheres, weather, and gas giant dynamics.",
+	"xenobiology":        "Non-terrestrial life — detection, analysis, and eventually communication.",
+	"astrophysics":       "Stellar phenomena, gravity, radiation, and deep-space objects.",
+	"probe_engineering":  "Probe design, deployment, data retrieval, and survivability.",
+	"materials_science":  "Advanced, rare, and exotic matter with anomalous properties.",
+	"xenoarchaeology":    "Evidence of prior intelligence — structures, tools, signals, absence."
+  },
+
+  "tech_tree": [
+
+	{
+	  "_tier": "── Tier 1 — Foundation ────────────────────────────────────────────────────────"
+	},
+	{
+	  "id": "basic_geology",
+	  "name": "Basic Geology",
+	  "tier": 1,
+	  "category": "planetary_science",
+	  "description": "Systematic analysis of collected rock and soil samples. The crust remembers everything — formation age, tectonic history, past oceans. What it sometimes remembers is that something has been here before.",
+	  "prerequisites": [],
+	  "research_requirements": [
+		{ "type": "item_in_storage", "item": "mineral_sample",  "count": 5 },
+		{ "type": "action_performed", "action": "scan_surface",  "count": 3 }
+	  ],
+	  "research_points": 80,
+	  "research_station": "open_science_analyser",
+	  "profile_signature_cost": 0.0,
+	  "unlocks": [
+		{ "type": "stat_bonus",        "id": "scan_range_bonus",        "value": 100 },
+		{ "type": "facility",          "id": "smelter_basic_recipes"                  },
+		{ "type": "tech",              "id": "advanced_mineralogy"                    },
+		{ "type": "tech",              "id": "asteroid_geochemistry"                  }
+	  ],
+	  "effects": [
+		"Geological scanner range +100 m.",
+		"Smelter unlocks: iron → steel plate, copper → wire, aluminium → structural bar.",
+        "Science Analyser now shows estimated ore grade when processing mineral_sample."
+	  ]
+	},
+	{
+	  "id": "atmospheric_basics",
+	  "name": "Atmospheric Analysis I",
+	  "tier": 1,
+	  "category": "atmospheric_science",
+	  "description": "First-pass interpretation of atmospheric grab-samples. Oxygen, nitrogen, carbon dioxide, trace organics. On most worlds it is unremarkable. On some worlds the ratios are wrong in a way that implies prior intervention.",
+	  "prerequisites": [],
+	  "research_requirements": [
+		{ "type": "item_in_storage", "item": "atmospheric_sample", "count": 3 },
+		{ "type": "action_performed", "action": "atmospheric_scan", "count": 2 }
+	  ],
+	  "research_points": 80,
+	  "research_station": "open_science_analyser",
+	  "profile_signature_cost": 0.0,
+	  "unlocks": [
+		{ "type": "stat_bonus", "id": "hazard_detection_range", "value": 50 },
+		{ "type": "tech",       "id": "atmospheric_chemistry"               },
+		{ "type": "tech",       "id": "orbital_spectroscopy"                }
+	  ],
+	  "effects": [
+		"Atmospheric sampler now flags toxin and organic anomaly markers in field.",
+		"Hazard detection radius +50 m.",
+        "Planet information computer shows atmosphere composition breakdown."
+	  ]
+	},
+	{
+	  "id": "biological_survey_basics",
+	  "name": "Biological Survey I",
+	  "tier": 1,
+	  "category": "xenobiology",
+	  "description": "Baseline taxonomy of collected specimens. Chirality, metabolism, cell structure where applicable. The database of Earth life fills the reference column. The column for unknown life is empty. For now.",
+	  "prerequisites": [],
+	  "research_requirements": [
+		{ "type": "item_in_storage", "item": "biological_specimen", "count": 3 },
+		{ "type": "action_performed", "action": "bio_scan",          "count": 5 }
+	  ],
+	  "research_points": 100,
+	  "research_station": "open_biotech",
+	  "profile_signature_cost": 0.0,
+	  "unlocks": [
+		{ "type": "stat_bonus", "id": "bio_scan_range_bonus", "value": 20    },
+		{ "type": "action",     "id": "analyze_specimen"                      },
+		{ "type": "tech",       "id": "xenobiology_i"                         }
+	  ],
+	  "effects": [
+		"Bio scanner detection radius +20 m.",
+		"Science Analyser can now run specimen taxonomy (new action: analyze_specimen).",
+        "life_detected flag on planet information now shows confidence percentage."
+	  ]
+	},
+	{
+	  "id": "probe_design_fundamentals",
+	  "name": "Probe Design Fundamentals",
+	  "tier": 1,
+	  "category": "probe_engineering",
+	  "description": "The baseline engineering framework for unmanned probe construction. Mass budgets, thermal limits, communication windows. A probe is a message sent into the unknown. Unlike a transmission, it does not announce you — unless you want it to.",
+	  "prerequisites": [],
+	  "research_requirements": [
+		{ "type": "item_in_storage",  "item": "electronic_components", "count": 3 },
+		{ "type": "item_in_storage",  "item": "repair_parts",           "count": 2 },
+		{ "type": "action_performed", "action": "open_electronics",     "count": 5 }
+	  ],
+	  "research_points": 120,
+	  "research_station": "open_electronics",
+	  "profile_signature_cost": 0.0,
+	  "unlocks": [
+		{ "type": "facility",        "id": "probe_designer"                            },
+		{ "type": "probe_component", "id": "cold_gas_thruster"                         },
+		{ "type": "probe_component", "id": "basic_camera"                              },
+		{ "type": "probe_component", "id": "short_range_antenna"                       },
+		{ "type": "probe_component", "id": "basic_autopilot"                           },
+		{ "type": "probe_component", "id": "primary_battery"                           },
+		{ "type": "probe_component", "id": "basic_frame"                               },
+		{ "type": "tech",            "id": "probe_propulsion_i"                        },
+		{ "type": "tech",            "id": "extreme_gravity_engineering"               }
+	  ],
+	  "effects": [
+		"Probe Designer facility unlocked aboard the spacecraft.",
+		"Can assemble and launch basic atmospheric and orbital probes.",
+        "First probe component set available: cold_gas_thruster, basic_camera, short_range_antenna, basic_autopilot, primary_battery, basic_frame."
+	  ]
+	},
+
+	{
+	  "_tier": "── Tier 2 — Applied Science ───────────────────────────────────────────────────"
+	},
+	{
+	  "id": "advanced_mineralogy",
+	  "name": "Advanced Mineralogy",
+	  "tier": 2,
+	  "category": "planetary_science",
+	  "description": "Isotope ratio analysis, crystal lattice defect mapping, trace impurity identification. The equipment was built for science. It keeps finding things that make the scientists quiet for a day.",
+	  "prerequisites": ["basic_geology"],
+	  "research_requirements": [
+		{ "type": "item_in_storage", "item": "mineral_sample",    "count": 10 },
+		{ "type": "item_in_storage", "item": "crystal_fragment",  "count": 3  },
+		{ "type": "item_in_storage", "item": "sediment_core",     "count": 2  }
+	  ],
+	  "research_points": 200,
+	  "research_station": "open_science_analyser",
+	  "profile_signature_cost": 0.0,
+	  "unlocks": [
+		{ "type": "stat_bonus",      "id": "scan_range_bonus",         "value": 150 },
+		{ "type": "item",            "id": "scanner_module"                          },
+		{ "type": "probe_component", "id": "spectrometer_sensor"                    },
+		{ "type": "tech",            "id": "rare_element_extraction"                },
+		{ "type": "tech",            "id": "quantum_detection"                      }
+	  ],
+	  "effects": [
+		"Geological scanner range +150 m (cumulative with Tier 1 bonus).",
+		"Scanner Module item now manufacturable via 3D printer.",
+		"Spectrometer probe sensor unlocked — probes can now map ore composition from orbit.",
+        "Smelter shows projected yield before processing."
+	  ]
+	},
+	{
+	  "id": "atmospheric_chemistry",
+	  "name": "Atmospheric Chemistry",
+	  "tier": 2,
+	  "category": "atmospheric_science",
+	  "description": "Compound identification, reaction modelling, pressure-temperature phase diagrams. The fluorine readings from the third sample should not be possible at surface temperature. The model says so. The sample disagrees.",
+	  "prerequisites": ["atmospheric_basics"],
+	  "research_requirements": [
+		{ "type": "item_in_storage", "item": "atmospheric_sample", "count": 8  },
+		{ "type": "item_in_storage", "item": "acid_sample",        "count": 2  },
+		{ "type": "item_in_storage", "item": "exotic_gas_sample",  "count": 1  }
+	  ],
+	  "research_points": 220,
+	  "research_station": "open_science_analyser",
+	  "profile_signature_cost": 0.0,
+	  "unlocks": [
+		{ "type": "probe_component", "id": "atmospheric_entry_shield_mk1" },
+		{ "type": "probe_component", "id": "pressure_sensor"               },
+		{ "type": "tech",            "id": "deep_atmosphere_probing"        },
+		{ "type": "tech",            "id": "gas_giant_science"              }
+	  ],
+	  "effects": [
+		"Ablative heat shield (Mk1) probe component unlocked — probes can now survive entry into moderate atmospheres.",
+		"Pressure sensor probe component unlocked.",
+        "Planet information computer shows atmospheric chemistry breakdown for visited worlds."
+	  ]
+	},
+	{
+	  "id": "xenobiology_i",
+	  "name": "Xenobiology I — Detection",
+	  "tier": 2,
+	  "category": "xenobiology",
+	  "description": "First framework for classifying non-terrestrial biology. The amino-acid chirality alone rules out convergent evolution with Earth life. Whatever this is, it did not come from the same origin. Or it came from a very different branch of the same one.",
+	  "prerequisites": ["biological_survey_basics"],
+	  "research_requirements": [
+		{ "type": "item_in_storage", "item": "biological_specimen", "count": 8  },
+		{ "type": "item_in_storage", "item": "biofluid_sample",     "count": 3  },
+		{ "type": "item_in_storage", "item": "amber",               "count": 1  }
+	  ],
+	  "research_points": 260,
+	  "research_station": "open_biotech",
+	  "profile_signature_cost": 0.0,
+	  "unlocks": [
+		{ "type": "probe_component", "id": "bio_detector_sensor" },
+		{ "type": "tech",            "id": "xenobiology_ii"       }
+	  ],
+	  "effects": [
+		"Bio-detector probe sensor unlocked — deployed probes can flag life signatures from orbit.",
+		"Biotech station can now run metabolic assays (new reaction chain).",
+        "Bio scanner on surface now distinguishes microbial, complex, and macro-organism signatures."
+	  ]
+	},
+	{
+	  "id": "orbital_spectroscopy",
+	  "name": "Orbital Spectroscopy",
+	  "tier": 2,
+	  "category": "astrophysics",
+	  "description": "Passive remote sensing of planetary and stellar bodies using reflected and emitted light. No signal transmitted. No announcement made. You can learn a great deal about a place without letting it know you are watching.",
+	  "prerequisites": ["atmospheric_basics"],
+	  "research_requirements": [
+		{ "type": "planet_type_orbited", "planet_type": "any", "count": 3 },
+		{ "type": "item_in_storage",     "item": "data_uplink_device",    "count": 1 }
+	  ],
+	  "research_points": 180,
+	  "research_station": "open_science_analyser",
+	  "profile_signature_cost": 0.0,
+	  "unlocks": [
+		{ "type": "probe_component", "id": "spectrometer_sensor" },
+		{ "type": "stat_bonus",      "id": "orbital_scan_detail", "value": 1 },
+		{ "type": "tech",            "id": "quantum_detection"    }
+	  ],
+	  "effects": [
+		"Planet information computer now shows spectroscopic mineral estimate before surface landing.",
+		"Passive orbital survey accumulates data while ship is in orbit (no action required).",
+        "Spectrometer probe sensor unlocked."
+	  ]
+	},
+	{
+	  "id": "probe_propulsion_i",
+	  "name": "Probe Propulsion I",
+	  "tier": 2,
+	  "category": "probe_engineering",
+	  "description": "Monopropellant and bipropellant engine design scaled for unmanned payloads. Delta-v budgets that make missions possible. The ion drive variant is slow — it has nowhere to be in a hurry, and it does not broadcast anything.",
+	  "prerequisites": ["probe_design_fundamentals"],
+	  "research_requirements": [
+		{ "type": "item_in_storage",  "item": "xenon_propellant",     "count": 10 },
+		{ "type": "item_in_storage",  "item": "fuel_catalyst",        "count": 3  },
+		{ "type": "action_performed", "action": "open_3d_printer",    "count": 3  }
+	  ],
+	  "research_points": 200,
+	  "research_station": "open_electronics",
+	  "profile_signature_cost": 0.0,
+	  "unlocks": [
+		{ "type": "probe_component", "id": "monopropellant_engine" },
+		{ "type": "probe_component", "id": "ion_drive"              },
+		{ "type": "probe_component", "id": "solid_booster"          },
+		{ "type": "tech",            "id": "probe_reusability"      }
+	  ],
+	  "effects": [
+		"Monopropellant engine unlocked — better delta-v for orbital/transit probes.",
+		"Ion drive unlocked — low thrust, very high efficiency, ideal for long-range silent missions.",
+        "Solid rocket booster unlocked — disposable deceleration stage for atmospheric entry."
+	  ]
+	},
+	{
+	  "id": "asteroid_geochemistry",
+	  "name": "Asteroid Geochemistry",
+	  "tier": 2,
+	  "category": "planetary_science",
+	  "description": "Chemical analysis of primitive solar system bodies. Chondritic composition. Isotope ratios consistent with early nebula condensation. Except for the one that isn't — the one whose isotopes imply a stellar source that should not exist in this system.",
+	  "prerequisites": ["basic_geology", "probe_design_fundamentals"],
+	  "research_requirements": [
+		{ "type": "probe_mission_completed", "mission_type": "asteroid_survey", "count": 1 },
+		{ "type": "item_in_storage",         "item": "xenolith",               "count": 1  },
+		{ "type": "item_in_storage",         "item": "tektite",                "count": 2  }
+	  ],
+	  "research_points": 240,
+	  "research_station": "open_science_analyser",
+	  "profile_signature_cost": 0.0,
+	  "unlocks": [
+		{ "type": "probe_component", "id": "sample_collection_arm" },
+		{ "type": "stat_bonus",      "id": "asteroid_ore_yield",   "value": 25 },
+		{ "type": "tech",            "id": "rare_element_extraction" }
+	  ],
+	  "effects": [
+		"Sample collection arm probe component unlocked — probes can physically grab asteroid material.",
+		"Asteroid ore deposits yield +25% when mined.",
+        "Science Analyser can now decode asteroid formation sequence from xenolith data."
+	  ]
+	},
+
+	{
+	  "_tier": "── Tier 3 — Advanced Science ──────────────────────────────────────────────────"
+	},
+	{
+	  "id": "rare_element_extraction",
+	  "name": "Rare Element Processing",
+	  "tier": 3,
+	  "category": "materials_science",
+	  "description": "Lanthanide separation, actinide handling, precision smelting of rare and very rare ore grades. The beryllium handling protocols exist because someone did not follow them once. The report is fourteen pages long and stops mid-sentence.",
+	  "prerequisites": ["advanced_mineralogy", "asteroid_geochemistry"],
+	  "research_requirements": [
+		{ "type": "item_in_storage", "item": "rare_metals_ore",  "count": 5 },
+		{ "type": "item_in_storage", "item": "beryllium_ore",    "count": 3 },
+		{ "type": "item_in_storage", "item": "platinum_ore",     "count": 2 }
+	  ],
+	  "research_points": 380,
+	  "research_station": "open_smelter",
+	  "profile_signature_cost": 0.0,
+	  "unlocks": [
+		{ "type": "facility", "id": "smelter_rare_recipes"                   },
+		{ "type": "tech",     "id": "exotic_materials_study"                  },
+		{ "type": "tech",     "id": "nuclear_power_engineering"               }
+	  ],
+	  "effects": [
+		"Smelter unlocks rare recipes: rare_metals → drive magnets, beryllium → reactor reflector, platinum → fuel cell catalyst.",
+		"3D Printer can now fabricate radiation-hardened probe components.",
+        "Radiation detector on surface now shows isotope source classification."
+	  ]
+	},
+	{
+	  "id": "deep_atmosphere_probing",
+	  "name": "Deep Atmosphere Probing",
+	  "tier": 3,
+	  "category": "atmospheric_science",
+	  "description": "Engineering survivable entry into high-pressure, high-temperature atmospheres. The probe at 200 bar is experiencing conditions that would crush a submarine. Ninety seconds of data transmission before we lost contact. Ninety seconds is enough.",
+	  "prerequisites": ["atmospheric_chemistry", "probe_propulsion_i"],
+	  "research_requirements": [
+		{ "type": "probe_mission_completed", "mission_type": "atmospheric_entry", "count": 2 },
+		{ "type": "item_in_storage",         "item": "chemical_coolant",          "count": 5 },
+		{ "type": "item_in_storage",         "item": "carbon_composite",          "count": 3 }
+	  ],
+	  "research_points": 420,
+	  "research_station": "open_electronics",
+	  "profile_signature_cost": 0.02,
+	  "unlocks": [
+		{ "type": "probe_component", "id": "ablative_shield_mk2"          },
+		{ "type": "probe_component", "id": "pressure_hull_casing"         },
+		{ "type": "probe_component", "id": "atmospheric_balloon_payload"  },
+		{ "type": "tech",            "id": "gas_giant_science"            }
+	  ],
+	  "effects": [
+		"Ablative heat shield Mk2 unlocked — survives entry into thick atmospheres (up to 50 bar).",
+		"Pressure hull casing unlocked — structural protection for deep atmosphere deployment.",
+		"Atmospheric balloon payload unlocked — probe floats at target altitude and transmits continuously.",
+        "Disposable deep-atmosphere probe preset available in Probe Designer."
+	  ]
+	},
+	{
+	  "id": "gas_giant_science",
+	  "name": "Gas Giant Science",
+	  "tier": 3,
+	  "category": "atmospheric_science",
+	  "description": "The cloud bands rotate at speeds that destroy conventional probes in minutes. Ammonia ice, metallic hydrogen at depth, radiation belts that erase electronics. We can build something that survives long enough to ask the right questions. Whether we should is a separate question.",
+	  "prerequisites": ["deep_atmosphere_probing", "atmospheric_chemistry"],
+	  "research_requirements": [
+		{ "type": "probe_mission_completed", "mission_type": "gas_giant_entry",   "count": 1 },
+		{ "type": "item_in_storage",         "item": "exotic_gas_sample",         "count": 3 },
+		{ "type": "item_in_storage",         "item": "helium3_canister",          "count": 2 }
+	  ],
+	  "research_points": 560,
+	  "research_station": "open_quantum_lab",
+	  "profile_signature_cost": 0.05,
+	  "unlocks": [
+		{ "type": "probe_component", "id": "plasma_shield"                  },
+		{ "type": "probe_component", "id": "radiation_hardened_controller"  },
+		{ "type": "item",            "id": "helium3_canister"               },
+		{ "type": "tech",            "id": "autonomous_probe_systems"       }
+	  ],
+	  "effects": [
+		"Plasma-resistant heat shield unlocked — probe can survive gas giant upper atmosphere.",
+		"Radiation-hardened controller unlocked — operates in intense magnetic field environments.",
+		"Helium-3 harvest probe mission type unlocked.",
+        "Gas giant science data adds unique entries to the stellar database."
+	  ]
+	},
+	{
+	  "id": "xenobiology_ii",
+	  "name": "Xenobiology II — Structure",
+	  "tier": 3,
+	  "category": "xenobiology",
+	  "description": "Structural biochemistry of alien life forms. The protein folding patterns are efficient in ways that evolution does not typically achieve quickly. There is nothing impossible about them. There is just nothing slow about them either.",
+	  "prerequisites": ["xenobiology_i"],
+	  "research_requirements": [
+		{ "type": "item_in_storage", "item": "biological_specimen", "count": 15 },
+		{ "type": "item_in_storage", "item": "biofluid_sample",     "count": 8  },
+		{ "type": "item_in_storage", "item": "alien_artifact",      "count": 1  }
+	  ],
+	  "research_points": 500,
+	  "research_station": "open_biotech",
+	  "profile_signature_cost": 0.0,
+	  "unlocks": [
+		{ "type": "facility", "id": "xenobiology_lab"              },
+		{ "type": "tech",     "id": "xenobiology_iii_communication" },
+		{ "type": "tech",     "id": "xenoarchaeology_i"            }
+	  ],
+	  "effects": [
+		"Xenobiology Lab facility unlocked aboard the spacecraft.",
+		"Biotech station can now synthesise alien protein analogues (new research items).",
+		"Medic gains passive bonus: alien contamination treatment available.",
+        "Bio scanner now detects dormant life signatures."
+	  ]
+	},
+	{
+	  "id": "probe_reusability",
+	  "name": "Probe Reusability Systems",
+	  "tier": 3,
+	  "category": "probe_engineering",
+	  "description": "Orbital insertion, aerobraking, docking collar design. A probe that comes back is worth ten that do not — unless what brought it back is not your command signal.",
+	  "prerequisites": ["probe_propulsion_i"],
+	  "research_requirements": [
+		{ "type": "probe_mission_completed", "mission_type": "orbital_survey",  "count": 3 },
+		{ "type": "item_in_storage",         "item": "carbon_composite",        "count": 5 },
+		{ "type": "item_in_storage",         "item": "electronic_components",   "count": 6 }
+	  ],
+	  "research_points": 340,
+	  "research_station": "open_electronics",
+	  "profile_signature_cost": 0.0,
+	  "unlocks": [
+		{ "type": "probe_component", "id": "bipropellant_engine"         },
+		{ "type": "probe_component", "id": "docking_collar"              },
+		{ "type": "probe_component", "id": "aerobrake_skirt"             },
+		{ "type": "tech",            "id": "autonomous_probe_systems"    },
+		{ "type": "tech",            "id": "deep_space_relay_network"    }
+	  ],
+	  "effects": [
+		"Bipropellant engine unlocked — higher thrust for orbital insertion and return burns.",
+		"Docking collar unlocked — reusable probes can dock with the spacecraft for sample retrieval.",
+		"Aerobrake skirt unlocked — low-fuel atmospheric deceleration for recovery missions.",
+        "Probe Designer now shows 'return mission' toggle in mission planner."
+	  ]
+	},
+	{
+	  "id": "extreme_gravity_engineering",
+	  "name": "Extreme Gravity Engineering",
+	  "tier": 3,
+	  "category": "probe_engineering",
+	  "description": "Structural design for worlds where the landing is survivable but the launch is not. We do not call them suicide probes. We call them one-way surface stations. The data they return is excellent. The silence after the last transmission is its own kind of data.",
+	  "prerequisites": ["probe_design_fundamentals"],
+	  "research_requirements": [
+		{ "type": "planet_type_orbited", "planet_type": "any", "gravity_min": 1.5, "count": 1 },
+		{ "type": "item_in_storage",     "item": "titanium_ore",                   "count": 8  },
+		{ "type": "item_in_storage",     "item": "tungsten_ore",                   "count": 5  }
+	  ],
+	  "research_points": 360,
+	  "research_station": "open_electronics",
+	  "profile_signature_cost": 0.0,
+	  "unlocks": [
+		{ "type": "probe_component", "id": "reinforced_hull"              },
+		{ "type": "probe_component", "id": "impact_chassis"               },
+		{ "type": "probe_component", "id": "seismometer_payload"          },
+		{ "type": "probe_component", "id": "bipropellant_engine"          }
+	  ],
+	  "effects": [
+		"Reinforced hull unlocked — structural tolerance up to 3 g surface gravity.",
+		"Impact chassis unlocked — probe survives hard landing on high-gravity worlds.",
+		"Seismometer payload unlocked — leave-behind instrument for long-term surface monitoring.",
+        "One-way lander probe preset available in Probe Designer."
+	  ]
+	},
+	{
+	  "id": "quantum_detection",
+	  "name": "Quantum Coherence Detection",
+	  "tier": 3,
+	  "category": "astrophysics",
+	  "description": "Detection of quantum-coherent structures and entanglement signatures. The instrument was designed to find evidence of technological activity. The calibration target was a known satellite. The scan of the third moon returned a stronger signal than the satellite. The third moon has no known satellites.",
+	  "prerequisites": ["advanced_mineralogy", "orbital_spectroscopy"],
+	  "research_requirements": [
+		{ "type": "item_in_storage",         "item": "crystal_fragment",  "count": 5  },
+		{ "type": "item_in_storage",         "item": "tourmaline",        "count": 3  },
+		{ "type": "probe_mission_completed", "mission_type": "orbital_survey", "count": 2 }
+	  ],
+	  "research_points": 480,
+	  "research_station": "open_quantum_lab",
+	  "profile_signature_cost": 0.0,
+	  "unlocks": [
+		{ "type": "item",            "id": "quantum_scanner"            },
+		{ "type": "probe_component", "id": "quantum_sensor"            },
+		{ "type": "tech",            "id": "exotic_materials_study"    }
+	  ],
+	  "effects": [
+		"Quantum Scanner item now available (scan range 1 500 m, detects coherent structures).",
+		"Quantum sensor probe component unlocked — probes detect entanglement signatures from orbit.",
+        "Anomalous readings on planet scans now flagged with quantum signature indicator."
+	  ]
+	},
+
+	{
+	  "_tier": "── Tier 4 — Deep Research ──────────────────────────────────────────────────────"
+	},
+	{
+	  "id": "exotic_materials_study",
+	  "name": "Exotic Materials Study",
+	  "tier": 4,
+	  "category": "materials_science",
+	  "description": "Matter with anomalous density, reflectance, conductivity, or quantum properties. The spectrometer produces results that the software rejects as sensor error. The sensor is functioning correctly. We have checked four times.",
+	  "prerequisites": ["rare_element_extraction", "quantum_detection"],
+	  "research_requirements": [
+		{ "type": "item_in_storage", "item": "exotic_material",       "count": 2 },
+		{ "type": "item_in_storage", "item": "alien_artifact",        "count": 1 },
+		{ "type": "item_in_storage", "item": "neural_interface_chip", "count": 1 }
+	  ],
+	  "research_points": 700,
+	  "research_station": "open_quantum_lab",
+	  "profile_signature_cost": 0.02,
+	  "unlocks": [
+		{ "type": "facility",        "id": "quantum_lab_full"               },
+		{ "type": "probe_component", "id": "exotic_matter_casing"           },
+		{ "type": "tech",            "id": "quantum_coherence_research"     },
+		{ "type": "tech",            "id": "profile_minimization"           }
+	  ],
+	  "effects": [
+		"Quantum Lab fully unlocked — all advanced research chains available.",
+		"Exotic matter casing probe component unlocked — extreme-condition survivability.",
+		"3D Printer gains exotic material fabrication recipes.",
+        "Ship passive scan quality significantly improved."
+	  ]
+	},
+	{
+	  "id": "autonomous_probe_systems",
+	  "name": "Autonomous Probe Systems",
+	  "tier": 4,
+	  "category": "probe_engineering",
+	  "description": "Onboard decision-making that does not require a command signal for every manoeuvre. The probe evaluates its environment and acts. This is useful when the signal delay is an hour each way. It is also useful when something is actively blocking your signal.",
+	  "prerequisites": ["probe_reusability", "gas_giant_science"],
+	  "research_requirements": [
+		{ "type": "probe_mission_completed", "mission_type": "any",              "count": 8 },
+		{ "type": "item_in_storage",         "item": "neural_interface_chip",   "count": 2 },
+		{ "type": "item_in_storage",         "item": "electronic_components",   "count": 10}
+	  ],
+	  "research_points": 650,
+	  "research_station": "open_quantum_lab",
+	  "profile_signature_cost": 0.0,
+	  "unlocks": [
+		{ "type": "probe_component", "id": "adaptive_ai_controller"       },
+		{ "type": "probe_component", "id": "autonomous_ai_controller"     },
+		{ "type": "tech",            "id": "deep_space_relay_network"     },
+		{ "type": "tech",            "id": "xenobiology_iii_communication" }
+	  ],
+	  "effects": [
+		"Adaptive AI controller unlocked — probe responds to in-flight sensor readings.",
+		"Autonomous AI controller unlocked — probe is fully self-directing, no signal needed.",
+		"Long-duration and signal-blocked mission types now available.",
+        "Probes can now execute multi-phase mission sequences without ground commands."
+	  ]
+	},
+	{
+	  "id": "nuclear_power_engineering",
+	  "name": "Nuclear Power Engineering",
+	  "tier": 4,
+	  "category": "probe_engineering",
+	  "description": "Radioisotope thermoelectric generators for long-duration power where solar is insufficient. RTGs do not need sunlight. They do not need maintenance. They keep transmitting for decades. It is worth considering what you want transmitting for decades.",
+	  "prerequisites": ["rare_element_extraction"],
+	  "research_requirements": [
+		{ "type": "item_in_storage", "item": "thorium_ore",   "count": 5 },
+		{ "type": "item_in_storage", "item": "plutonium_ore", "count": 2 }
+	  ],
+	  "research_points": 580,
+	  "research_station": "open_electronics",
+	  "profile_signature_cost": 0.01,
+	  "unlocks": [
+		{ "type": "probe_component", "id": "rtg_power"         },
+		{ "type": "probe_component", "id": "fuel_cell_power"   }
+	  ],
+	  "effects": [
+		"RTG power source unlocked — probe operates indefinitely in any environment.",
+		"Fuel cell power source unlocked — rechargeable, medium duration.",
+        "Probes with RTG can be deployed for permanent monitoring (no mission timer)."
+	  ]
+	},
+	{
+	  "id": "xenoarchaeology_i",
+	  "name": "Xenoarchaeology I — Evidence",
+	  "tier": 4,
+	  "category": "xenoarchaeology",
+	  "description": "Systematic cataloguing of structures, tools, and geological formations that cannot be explained by known natural processes. The absence of explanation is the first data point. The pattern of absences — the same absence, on multiple worlds — is the second.",
+	  "prerequisites": ["xenobiology_ii"],
+	  "research_requirements": [
+		{ "type": "item_in_storage",         "item": "alien_artifact",    "count": 3 },
+		{ "type": "item_in_storage",         "item": "sediment_core",     "count": 5 },
+		{ "type": "probe_mission_completed", "mission_type": "orbital_survey", "count": 5 }
+	  ],
+	  "research_points": 750,
+	  "research_station": "open_quantum_lab",
+	  "profile_signature_cost": 0.0,
+	  "unlocks": [
+		{ "type": "story_flag", "id": "xenoarch_evidence_found"          },
+		{ "type": "tech",       "id": "xenoarchaeology_ii_interpretation" },
+		{ "type": "tech",       "id": "fermi_pattern_analysis"           }
+	  ],
+	  "effects": [
+		"Xenoarchaeology research chain unlocked.",
+		"Planet information computer now flags sites of anomalous geological formation.",
+		"Alien artifacts can be partially decoded in Quantum Lab.",
+        "Story: crew begins to recognise the pattern."
+	  ]
+	},
+	{
+	  "id": "deep_space_relay_network",
+	  "name": "Deep Space Relay Network",
+	  "tier": 4,
+	  "category": "probe_engineering",
+	  "description": "Chained probe nodes that extend communication range beyond line-of-sight from the ship. A relay does not originate a signal — it passes one along. From the outside, it is very difficult to find the source. From the inside, it is very easy to go silent.",
+	  "prerequisites": ["probe_reusability", "autonomous_probe_systems"],
+	  "research_requirements": [
+		{ "type": "probe_mission_completed", "mission_type": "relay_deployment", "count": 2 },
+		{ "type": "item_in_storage",         "item": "electronic_components",   "count": 15 }
+	  ],
+	  "research_points": 600,
+	  "research_station": "open_electronics",
+	  "profile_signature_cost": 0.03,
+	  "unlocks": [
+		{ "type": "probe_component", "id": "relay_antenna"                 },
+		{ "type": "probe_component", "id": "quantum_entanglement_relay"    },
+		{ "type": "action",          "id": "deploy_relay_probe"            }
+	  ],
+	  "effects": [
+		"Relay antenna probe component unlocked — extends network across a solar system.",
+		"Quantum entanglement relay unlocked (requires quantum_detection) — instantaneous, undetectable.",
+		"Probes operating in other star systems can transmit data back without delay.",
+        "Profile signature of transmissions significantly reduced when relayed."
+	  ]
+	},
+
+	{
+	  "_tier": "── Tier 5 — Revelation ────────────────────────────────────────────────────────"
+	},
+	{
+	  "id": "xenobiology_iii_communication",
+	  "name": "Xenobiology III — Signal",
+	  "tier": 5,
+	  "category": "xenobiology",
+	  "description": "Pattern recognition in biological signal structures that appear to carry information. Not language. Not yet. A rhythm. A period. A thing that repeats in a way that randomness does not. You are not certain what you are reading. You are certain something wrote it.",
+	  "prerequisites": ["xenobiology_ii", "autonomous_probe_systems"],
+	  "research_requirements": [
+		{ "type": "item_in_storage",         "item": "biological_specimen", "count": 25 },
+		{ "type": "item_in_storage",         "item": "alien_artifact",      "count": 4  },
+		{ "type": "probe_mission_completed", "mission_type": "bio_survey",  "count": 5  }
+	  ],
+	  "research_points": 1200,
+	  "research_station": "open_quantum_lab",
+	  "profile_signature_cost": 0.0,
+	  "unlocks": [
+		{ "type": "story_flag", "id": "biological_signal_detected"  },
+		{ "type": "tech",       "id": "fermi_pattern_analysis"      }
+	  ],
+	  "effects": [
+		"Story: a repeating structure is identified in recovered biological data.",
+		"New research entries appear in the Quantum Lab database.",
+        "Profile signature from biological surveys now carefully monitored by crew."
+	  ]
+	},
+	{
+	  "id": "xenoarchaeology_ii_interpretation",
+	  "name": "Xenoarchaeology II — Interpretation",
+	  "tier": 5,
+	  "category": "xenoarchaeology",
+	  "description": "Cross-referencing of findings across systems. The structures are not identical. They share a design language. Not the same architect. The same client.",
+	  "prerequisites": ["xenoarchaeology_i", "exotic_materials_study"],
+	  "research_requirements": [
+		{ "type": "item_in_storage",         "item": "alien_artifact",    "count": 6  },
+		{ "type": "item_in_storage",         "item": "neural_interface_chip", "count": 3 },
+		{ "type": "probe_mission_completed", "mission_type": "any",       "count": 15 }
+	  ],
+	  "research_points": 1500,
+	  "research_station": "open_quantum_lab",
+	  "profile_signature_cost": 0.0,
+	  "unlocks": [
+		{ "type": "story_flag", "id": "xenoarch_pattern_decoded"     },
+		{ "type": "tech",       "id": "fermi_pattern_analysis"       },
+		{ "type": "tech",       "id": "profile_minimization"         }
+	  ],
+	  "effects": [
+		"Story: the design language of structures across systems is partially decoded.",
+		"Alien artifact analysis now yields partial function descriptions.",
+		"Profile minimization research chain unlocked.",
+        "Crew logs begin to include suppressed entries."
+	  ]
+	},
+	{
+	  "id": "quantum_coherence_research",
+	  "name": "Quantum Coherence Research",
+	  "tier": 5,
+	  "category": "materials_science",
+	  "description": "The material does not respond to known electromagnetic interaction models. It responds to observation. Not measurement — observation. The distinction matters. We do not fully understand why yet. The material may.",
+	  "prerequisites": ["exotic_materials_study"],
+	  "research_requirements": [
+		{ "type": "item_in_storage", "item": "exotic_material",       "count": 5 },
+		{ "type": "item_in_storage", "item": "alien_artifact",        "count": 3 },
+		{ "type": "item_in_storage", "item": "neural_interface_chip", "count": 4 }
+	  ],
+	  "research_points": 1400,
+	  "research_station": "open_quantum_lab",
+	  "profile_signature_cost": 0.08,
+	  "unlocks": [
+		{ "type": "story_flag",      "id": "quantum_anomaly_confirmed"        },
+		{ "type": "probe_component", "id": "quantum_entanglement_relay"       },
+		{ "type": "tech",            "id": "fermi_pattern_analysis"           }
+	  ],
+	  "effects": [
+		"Quantum entanglement relay probe component fully unlocked.",
+		"Exotic matter casing gains additional protection properties.",
+		"Story: the material's response to observation is logged as a confirmed anomaly.",
+        "Profile signature spikes briefly during experiments — cause unknown."
+	  ]
+	},
+	{
+	  "id": "profile_minimization",
+	  "name": "Signature Minimization",
+	  "tier": 5,
+	  "category": "xenoarchaeology",
+	  "description": "Understanding what they were looking for is the first step to not being found. Cross-referencing detected signatures with the design language of the structures suggests their sensors operate on specific frequencies. We can avoid those frequencies. We think.",
+	  "prerequisites": ["xenoarchaeology_ii_interpretation", "exotic_materials_study"],
+	  "research_requirements": [
+		{ "type": "item_in_storage", "item": "alien_artifact",        "count": 5  },
+		{ "type": "item_in_storage", "item": "neural_interface_chip", "count": 3  },
+		{ "type": "tech_completed",  "tech": "deep_space_relay_network"           }
+	  ],
+	  "research_points": 1800,
+	  "research_station": "open_quantum_lab",
+	  "profile_signature_cost": -0.3,
+	  "unlocks": [
+		{ "type": "stat_bonus",  "id": "profile_signature_multiplier", "value": -0.4 },
+		{ "type": "story_flag",  "id": "active_stealth_engaged"                       }
+	  ],
+	  "effects": [
+		"All actions that raise profile_signature now do so at 60% of their base rate.",
+		"Probe transmissions no longer raise profile_signature when using relay antenna.",
+        "Story: the crew understands why the galaxy is silent. And what to do about it."
+	  ]
+	},
+	{
+	  "id": "fermi_pattern_analysis",
+	  "name": "Fermi Pattern Analysis",
+	  "tier": 5,
+	  "category": "xenoarchaeology",
+	  "description": "The question was never 'where is everyone?' The question is 'where did they go?' The data now suggests a third question, one that nobody has written in the log yet: 'Do they know we are here?'",
+	  "prerequisites": ["xenoarchaeology_i", "quantum_coherence_research", "xenobiology_iii_communication"],
+	  "research_requirements": [
+		{ "type": "tech_completed", "tech": "xenoarchaeology_ii_interpretation"   },
+		{ "type": "tech_completed", "tech": "xenobiology_iii_communication"       },
+		{ "type": "tech_completed", "tech": "quantum_coherence_research"          }
+	  ],
+	  "research_points": 2000,
+	  "research_station": "open_quantum_lab",
+	  "profile_signature_cost": 0.0,
+	  "unlocks": [
+		{ "type": "story_flag", "id": "fermi_revelation"     },
+		{ "type": "tech",       "id": "profile_minimization" }
+	  ],
+	  "effects": [
+		"Story revelation: the reason for the Great Silence is now understood.",
+		"All prior anomalous observations are recontextualised in the mission log.",
+		"Profile minimization research chain unlocked if not already completed.",
+        "The crew votes on what to transmit next. Or whether to transmit at all."
+	  ]
+	}
+
+  ],
+
+  "category_affinities": {
+	"_readme": "Maps tech categories to the personality traits and role affinities that make a scientist gravitate toward them. Used by ai.gd: for each available tech, the scientist gains +affinity_bonus score per matching personality trait, and the category itself is checked against research_profile.affinities for a larger base bonus.",
+	"planetary_science": {
+	  "personality_matches": ["methodical", "observant", "analytical", "pragmatic"],
+	  "role_affinity_tags":  ["planetary_science"],
+	  "affinity_bonus":      15,
+	  "risk_weight":         0.3
+	},
+	"atmospheric_science": {
+	  "personality_matches": ["curious", "analytical", "inquisitive", "observant"],
+	  "role_affinity_tags":  ["atmospheric_science"],
+	  "affinity_bonus":      15,
+	  "risk_weight":         0.4
+	},
+	"xenobiology": {
+	  "personality_matches": ["curious", "observant", "cautious", "experienced"],
+	  "role_affinity_tags":  ["xenobiology"],
+	  "affinity_bonus":      15,
+	  "risk_weight":         0.6
+	},
+	"astrophysics": {
+	  "personality_matches": ["analytical", "methodical", "detail-oriented", "inquisitive"],
+	  "role_affinity_tags":  ["astrophysics"],
+	  "affinity_bonus":      15,
+	  "risk_weight":         0.2
+	},
+	"probe_engineering": {
+	  "personality_matches": ["practical", "inquisitive", "detail-oriented", "curious"],
+	  "role_affinity_tags":  ["probe_engineering"],
+	  "affinity_bonus":      15,
+	  "risk_weight":         0.5
+	},
+	"materials_science": {
+	  "personality_matches": ["methodical", "pragmatic", "analytical", "experienced"],
+	  "role_affinity_tags":  ["materials_science"],
+	  "affinity_bonus":      15,
+	  "risk_weight":         0.3
+	},
+	"xenoarchaeology": {
+	  "personality_matches": ["reserved", "experienced", "observant", "cautious"],
+	  "role_affinity_tags":  ["xenoarchaeology"],
+	  "affinity_bonus":      15,
+	  "risk_weight":         0.8
+	}
+  }
+}
