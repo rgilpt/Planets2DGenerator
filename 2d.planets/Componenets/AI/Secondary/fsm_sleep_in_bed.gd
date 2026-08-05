@@ -28,6 +28,9 @@ var _sleep_end_msec:  int     = 0
 var _last_moved_msec: int     = 0
 var _last_position:   Vector2 = Vector2.ZERO
 
+var _no_machine_until_msec: int = 0
+const NO_MACHINE_RETRY_MS := 20_000
+
 
 func action_state() -> void:
 	match _phase:
@@ -39,9 +42,16 @@ func action_state() -> void:
 # ── Phase: find and reserve a bed ─────────────────────────────────────────────
 
 func _begin() -> void:
+	if Time.get_ticks_msec() < _no_machine_until_msec:
+		if actor != null:
+			actor.velocity = Vector2.ZERO
+		return
+
 	var bed: Machine = _find_available_bed()
 	if bed == null:
-		get_parent().change_state()
+		_no_machine_until_msec = Time.get_ticks_msec() + NO_MACHINE_RETRY_MS
+		if actor != null:
+			actor.velocity = Vector2.ZERO
 		return
 	if not bed.register_actor(actor):
 		get_parent().change_state()
@@ -132,5 +142,11 @@ func _abort() -> void:
 func _find_available_bed() -> Machine:
 	if spacecraft_main == null or not spacecraft_main.has_method("get_nearest_machine"):
 		return null
+	# During transit prefer cryogenics pods; always fall back to standard beds.
+	if spacecraft_main.is_in_transit():
+		var cryo = spacecraft_main.get_nearest_machine(
+			"enter_cryogenics", actor.global_position, true)
+		if cryo != null:
+			return cryo
 	return spacecraft_main.get_nearest_machine(
 		"sleep_in_bed", actor.global_position, true)

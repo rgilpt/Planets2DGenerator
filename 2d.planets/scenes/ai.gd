@@ -78,6 +78,13 @@ var _pending_commander_bonus: Dictionary = {}
 ## tech_id the commander most recently suggested (stored for scoring only)
 var _commander_suggestion: String = ""
 
+## Mirrors Global.go_to_cryogenics; used to detect edge-triggered changes
+## so the FSM is switched exactly once when the order is issued or lifted.
+var cryogenics_order: bool = false
+
+## Mirrors Global.player_on_surface so FSM states and the NN can query it.
+var on_surface: bool = false
+
 @onready var long_ai_action: Timer = $LongAIAction
 
 # ── Lifecycle ─────────────────────────────────────────────────────────────────
@@ -104,6 +111,21 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	# ── Cryogenics global order (runs regardless of research state) ───────────
+	# Triggered by Global.go_to_cryogenics, which is set by:
+	#   • The CRYO ORDER toggle button on the spacecraft HUD
+	#   • (future) the player stepping into the meeting zone
+	on_surface = Global.player_on_surface
+
+	if is_in_spacecraft and Global.go_to_cryogenics != cryogenics_order:
+		cryogenics_order = Global.go_to_cryogenics
+		if cryogenics_order:
+			var cryo_state = finite_state_machine.get_state_name("cryogenics")
+			if cryo_state != null:
+				finite_state_machine.set_state(cryo_state)
+		# When order is lifted, FSMCryogenics._tick_pod() calls change_state()
+		# by itself, so no explicit action is needed here on false→true.
+
 	if not is_in_spacecraft or _npc_data.is_empty():
 		return
 

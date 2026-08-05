@@ -31,6 +31,9 @@ var height: float = 0.0
 var spacecraft_x_pos: float = 0.0
 var spacecraft_y_pos: float = 0.0
 
+var offset_x:float = 0.0
+var offset_y:float = 0.0
+
 ## Maximum number of actors (player + NPCs) that may use this machine simultaneously.
 var actor_limit: int = 1
 
@@ -65,7 +68,10 @@ func actor_count() -> int:
 ## The Area2D child for player proximity detection.
 @onready var area: Area2D = $Area2D
 
-var _label: Label = null
+var _label:        Label       = null
+var _label_canvas: CanvasLayer = null
+# World-space position to anchor the tooltip above (set in set_area).
+var _tooltip_world_anchor: Vector2 = Vector2.ZERO
 
 
 func _ready() -> void:
@@ -73,27 +79,49 @@ func _ready() -> void:
 	#_setup_area()
 	#_setup_sprite()
 
+
+func _process(_delta: float) -> void:
+	# Keep the screen-space CanvasLayer positioned over the machine every frame.
+	if _label_canvas == null or _label == null or not _label.visible:
+		return
+	var vp := get_viewport()
+	if vp == null:
+		return
+	var screen_pos: Vector2 = vp.get_canvas_transform() * to_global(_tooltip_world_anchor)
+	_label_canvas.offset = screen_pos
+
+
 func set_area(width, height, x_pos=0, y_pos=0) -> void:
 	var shape := CollisionShape2D.new()
 
 	var rect_shape = RectangleShape2D.new()
-	rect_shape.size = Vector2(float(width), float(height))   # Godot 4: size is full dimensions
+	rect_shape.size = Vector2(float(width), float(height))
 
 	shape.shape = rect_shape
 	area.add_child(shape)
 	area.position = Vector2(x_pos, y_pos)
 	area.add_to_group("Interactable")
 
+	# Anchor is the top edge of the area in local space, with a small gap.
+	_tooltip_world_anchor = Vector2(x_pos, y_pos - height / 2.0 - 6.0)
+
+	# CanvasLayer renders in screen space — unaffected by camera zoom/blur.
+	_label_canvas = CanvasLayer.new()
+	_label_canvas.layer                  = 10
+	_label_canvas.follow_viewport_enabled = false
+	add_child(_label_canvas)
+
 	_label = Label.new()
-	_label.text                = machine_name
-	_label.add_theme_font_size_override("font_size", 7)
+	_label.text                 = machine_name
+	_label.add_theme_font_size_override("font_size", Global.fs(12))
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_label.custom_minimum_size  = Vector2(80.0, 0.0)
-	_label.position             = Vector2(x_pos - 40.0, y_pos - height / 2.0 - 12.0)
+	_label.custom_minimum_size  = Vector2(120.0, 0.0)
+	# Centre the label horizontally on the anchor.
+	_label.position             = Vector2(-60.0, -_label.get_minimum_size().y - 2.0)
 	_label.mouse_filter         = Control.MOUSE_FILTER_IGNORE
-	_label.add_theme_color_override("font_color", Color(0.85, 0.95, 1.0, 0.9))
+	_label.add_theme_color_override("font_color", Color(0.85, 0.95, 1.0, 0.95))
 	_label.visible              = false
-	add_child(_label)
+	_label_canvas.add_child(_label)
 
 	area.mouse_entered.connect(func() -> void:
 		if _label != null:
@@ -131,3 +159,5 @@ func setup_area() -> void:
 func setup_sprite(texture) -> void:
 	if sprite:
 		sprite.texture = texture
+	
+	sprite.position = Vector2(offset_x, offset_y)

@@ -41,6 +41,10 @@ var _selecting_landing  := false
 var _selection_canvas: CanvasLayer = null
 var _shuttle_velocity   := Vector2.ZERO
 
+var _gen_canvas:     CanvasLayer = null
+var _gen_label:      Label       = null
+var _gen_zoom_tween: Tween       = null
+
 var _shuttle_layer: CanvasLayer = null
 var _shuttle_panel: ShuttlePanel = null
 
@@ -110,10 +114,22 @@ var offset     = -1
 var planet_type = Global.PlanetType.ARID
 
 # ── Tile movement modifiers ───────────────────────────────────────────────────
-# Populated in _build_tile_modifier_table() after biome_config and planet_type
-# are both known.  Key: "source_id:atlas_x:atlas_y" → float (0.0–1.0).
+# Overlay table (layer1/layer2): key "source_id:atlas_x:atlas_y" → float
+# Base table (tile_map):        key "source_id:atlas_x:atlas_y" → float
 # 1.0 = full speed;  lower = slower terrain.
 var _tile_modifier_table: Dictionary = {}
+var _base_tile_modifier_table: Dictionary = {}
+
+# Movement penalty for each planet's rocky base terrain tiles.
+# Source 2 = Hexa2.png within TileSet_71j4m; atlas = (tile_id%4, tile_id/4).
+const ROCK_BASE_MODIFIER := {
+	Global.PlanetType.ARID:        0.55,
+	Global.PlanetType.DESERT:      0.60,
+	Global.PlanetType.OCEANIC:     0.70,
+	Global.PlanetType.VOLCANIC:    0.45,
+	Global.PlanetType.TERRESTRIAL: 0.50,
+	Global.PlanetType.FROZEN:      0.55,
+}
 
 # ── Day / night cycle ────────────────────────────────────────────────────────
 var day_night: DayNightCycle = null
@@ -126,6 +142,10 @@ var _scan_ring_layer: CanvasLayer     = null
 # ── Sculpting panel ───────────────────────────────────────────────────────────
 var _sculpting_layer: CanvasLayer    = null
 var _sculpting_panel: SculptingPanel = null
+
+# ── Atmospheric sampler ───────────────────────────────────────────────────────
+var _atmo_balance: Dictionary = {}   # lazy-loaded from atmospheric_sample_balance.json
+var _notice_layer: CanvasLayer = null   # floating surface notices
 
 # ── Item use handlers ─────────────────────────────────────────────────────────
 
@@ -172,7 +192,7 @@ func _use_geological_scanner(item: Dictionary) -> void:
 	var in_range: Array = positioned.filter(
 		func(r: Dictionary) -> bool: return float(r.get("dist", 0.0)) <= effective_range)
 	_show_scan_ring()
-	_show_survey_panel(in_range, type_name, effective_range)
+	_show_survey_panel(in_range, type_name, effective_range, stats)
 	player_node.skills.add_xp(SkillComponent.SCIENCE, 5)
 
 
@@ -220,7 +240,7 @@ func _show_scan_ring() -> void:
 	_scan_ring_layer.add_child(_ScanRing.new())
 
 
-func _show_survey_panel(resources: Array, planet_type_name: String, scan_range: float = 0.0) -> void:
+func _show_survey_panel(resources: Array, planet_type_name: String, scan_range: float = 0.0, stats: Dictionary = {}) -> void:
 	if _survey_layer == null:
 		_survey_layer = CanvasLayer.new()
 		add_child(_survey_layer)
@@ -228,7 +248,7 @@ func _show_survey_panel(resources: Array, planet_type_name: String, scan_range: 
 		_survey_layer.add_child(_survey_panel)
 		_survey_panel.close_requested.connect(
 			func() -> void: _survey_layer.visible = false)
-	_survey_panel.populate(resources, planet_type_name, scan_range)
+	_survey_panel.populate(resources, planet_type_name, scan_range, stats)
 	_survey_layer.visible = true
 
 
@@ -237,12 +257,134 @@ func _use_portable_miner(_item: Dictionary) -> void:
 
 
 func _use_atmospheric_sampler(_item: Dictionary) -> void:
+	# Require a sample container in the player's carried inventory.
+	if not player_node.inventory.has_item("Sample Container"):
+		_show_surface_notice("No Sample Container in inventory.", Color(1.0, 0.5, 0.2))
+		return
+
+	var balance := _get_atmo_balance()
+	if balance.is_empty():
+		push_error("[AtmoSampler] Could not load atmospheric_sample_balance.json")
+		return
+
+	# ── Per-planet sample cap ─────────────────────────────────────────────────
+	var planet_idx: int = Global.current_planet_index
+	var collected: Array = Global.get_atmo_samples(planet_idx)
+	var max_samples: int = int(balance.get("max_samples_per_planet", 3))
+	if collected.size() >= max_samples:
+		_show_surface_notice("All samples already collected from this planet.", Color(1.0, 0.5, 0.2))
+		return
+
 	var stats := Global.current_planet_stats
-	print("[Atmo Sampler] %s — temperature: %s, hazard: %d" % [
-		stats.get("atmosphere", "None"),
-		stats.get("temperature", "?"),
-		stats.get("hazard_level", 0),
-	])
+
+	# ── Tier score ────────────────────────────────────────────────────────────
+	var tier_cfg: Dictionary = balance.get("tier_score", {})
+	var wt: Dictionary = tier_cfg.get("weights", {})
+	var skill_cap: int = int(tier_cfg.get("skill_cap", 10))
+
+	# Random component (0 – weight.random)
+	var rand_score: float = randf() * float(wt.get("random", 0.28))
+
+	# Skill component — average of biology, engineering, science normalised to cap
+	var bio_lv: int = player_node.skills.get_level(SkillComponent.BIOLOGY)
+	var eng_lv: int = player_node.skills.get_level(SkillComponent.ENGINEERING)
+	var sci_lv: int = player_node.skills.get_level(SkillComponent.SCIENCE)
+	var skill_norm: float = (bio_lv + eng_lv + sci_lv) / (3.0 * float(skill_cap))
+	var skill_score: float = clampf(skill_norm, 0.0, 1.0) * float(wt.get("skills", 0.34))
+
+	# Danger component
+	var danger_map: Dictionary = tier_cfg.get("planet_danger_values", {})
+	var hazard: String = str(stats.get("hazard_level", "LOW"))
+	var danger_score: float = float(danger_map.get(hazard, 0.0)) * float(wt.get("planet_danger", 0.22))
+
+	# Anomaly component
+	var anomaly_score: float = float(wt.get("anomaly", 0.16)) if stats.get("anomaly_detected", false) else 0.0
+
+	# Life bonus (flat)
+	var life_bonus: float = float(tier_cfg.get("life_detected_bonus", 0.05)) if stats.get("life_detected", false) else 0.0
+
+	var total_score: float = minf(rand_score + skill_score + danger_score + anomaly_score + life_bonus, 1.0)
+
+	# ── Pick tier ─────────────────────────────────────────────────────────────
+	var tiers: Array = balance.get("tiers", [])
+	var chosen: Dictionary = tiers[0] if not tiers.is_empty() else {}
+	for t: Dictionary in tiers:
+		if total_score >= float(t.get("score_min", 0.0)) and total_score < float(t.get("score_max", 1.01)):
+			chosen = t
+			break
+
+	if chosen.is_empty():
+		return
+
+	var tier_id: int = int(chosen.get("id", 1))
+
+	# ── Build sample item ─────────────────────────────────────────────────────
+	var sample: Dictionary = {
+		"id":             "atmospheric_sample",
+		"name":           chosen.get("item_name", "Atmo Sample [T1]"),
+		"category":       "RESOURCES",
+		"quantity":       1,
+		"unit":           "canisters",
+		"weight":         1,
+		"value":          int(chosen.get("value", 90)),
+		"container_type": "gas",
+		"stackable":      false,
+		"tier":           int(chosen.get("id", 1)),
+		"tier_name":      chosen.get("name", "Standard"),
+		"planet_type":    stats.get("planet_type_name", "UNKNOWN"),
+		"atmosphere":     stats.get("atmosphere", "Unknown"),
+		"anomaly":        stats.get("anomaly_detected", false),
+		"description":    chosen.get("description", ""),
+	}
+	Global.shuttle_inventory.append(sample)
+	Global.add_atmo_sample(planet_idx, tier_id)
+
+	# ── Award XP ──────────────────────────────────────────────────────────────
+	player_node.skills.add_xp(SkillComponent.BIOLOGY,    int(chosen.get("xp_biology", 5)))
+	player_node.skills.add_xp(SkillComponent.SCIENCE,    int(chosen.get("xp_science", 3)))
+	player_node.skills.add_xp(SkillComponent.ENGINEERING, int(chosen.get("xp_engineering", 2)))
+
+	# ── Feedback ──────────────────────────────────────────────────────────────
+	var color := Color(0.6, 0.9, 0.6) if tier_id == 1 \
+		else Color(0.3, 0.8, 1.0) if tier_id == 2 \
+		else Color(1.0, 0.75, 0.2)
+	var anomaly_tag: String = "  ⚠ ANOMALY" if stats.get("anomaly_detected", false) else ""
+	_show_surface_notice("Sample collected — %s (score %.2f)%s" % [
+		chosen.get("name", "T1"), total_score, anomaly_tag], color)
+
+
+func _get_atmo_balance() -> Dictionary:
+	if not _atmo_balance.is_empty():
+		return _atmo_balance
+	var text := FileAccess.get_file_as_string("res://data/atmospheric_sample_balance.json")
+	if text.is_empty():
+		return {}
+	_atmo_balance = JSON.parse_string(text) if text else {}
+	return _atmo_balance
+
+
+## Show a temporary text notice at the bottom of the viewport while on the surface.
+func _show_surface_notice(text: String, color: Color = Color.WHITE) -> void:
+	if _notice_layer == null:
+		_notice_layer = CanvasLayer.new()
+		_notice_layer.layer = 10
+		add_child(_notice_layer)
+
+	var lbl := Label.new()
+	lbl.text = text
+	lbl.add_theme_color_override("font_color", color)
+	lbl.add_theme_font_size_override("font_size", Global.fs(12))
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	lbl.offset_bottom = -40
+	lbl.offset_top    = -70
+	_notice_layer.add_child(lbl)
+
+	# Fade out and remove after 3 seconds.
+	var tween := create_tween()
+	tween.tween_interval(2.0)
+	tween.tween_property(lbl, "modulate:a", 0.0, 0.8)
+	tween.tween_callback(lbl.queue_free)
 
 
 func _use_bio_scanner(_item: Dictionary) -> void:
@@ -269,16 +411,95 @@ func _use_survival_pack(_item: Dictionary) -> void:
 
 
 func _use_sample_container(_item: Dictionary) -> void:
-	var pos := player_node.global_position
-	print("[Sample Container] Surface sample collected at (%.0f, %.0f)" % [pos.x, pos.y])
+	if not player_node.inventory.remove_item("Sample Container", 1):
+		_show_surface_notice("No Sample Container in inventory.", Color(1.0, 0.5, 0.2))
+		return
+	var stats := Global.current_planet_stats
+	var sample := {
+		"id":             "mineral_sample",
+		"name":           "Mineral Sample",
+		"category":       "RESOURCES",
+		"quantity":       1,
+		"unit":           "units",
+		"weight":         2,
+		"value":          80,
+		"container_type": "solid",
+		"stackable":      true,
+		"planet_type":    stats.get("planet_type_name", "UNKNOWN"),
+	}
+	Global.shuttle_inventory.append(sample)
+	player_node.skills.add_xp(SkillComponent.SCIENCE, 3)
+	_show_surface_notice("Surface sample collected.", Color(0.6, 0.9, 0.6))
 
+
+const _FLAB_BIO_TYPES := [1, 2, 4]   # FLORA, FAUNA, MICROBIOLOGY
+const _FLAB_SCI_TYPES := [0, 3]      # GEOLOGY, THERMODYNAMIC
+const _FLAB_TYPE_NAMES := ["Geology", "Flora", "Fauna", "Thermodynamic", "Microbiology", "General"]
+const _FLAB_GENERAL := 5
 
 func _use_field_lab_kit(_item: Dictionary) -> void:
-	var stats := Global.current_planet_stats
-	print("[Field Lab Kit] On-site analysis: fertility %d%%, water %d%%" % [
-		stats.get("fertility", 0),
-		stats.get("water_coverage", 0),
-	])
+	var sci_lvl = player_node.skills.get_level(SkillComponent.SCIENCE)
+	var bio_lvl = player_node.skills.get_level(SkillComponent.BIOLOGY)
+	var avg     = (sci_lvl + bio_lvl) / 2
+
+	var tier: int
+	if avg >= 67:
+		tier = 3
+	elif avg >= 34:
+		tier = 2
+	else:
+		tier = 1
+
+	var pool := _FLAB_BIO_TYPES if bio_lvl >= sci_lvl else _FLAB_SCI_TYPES
+	var stype: int = pool[randi() % pool.size()]
+
+	var paper := _flab_gen_paper(tier, stype)
+	Global.science_papers.append(paper)
+
+	player_node.skills.add_xp(SkillComponent.SCIENCE, 15.0 * tier)
+	player_node.skills.add_xp(SkillComponent.BIOLOGY,  15.0 * tier)
+
+	_show_surface_notice(
+		"T%d %s paper generated." % [tier, _FLAB_TYPE_NAMES[stype]],
+		Color(0.30, 0.85, 0.50))
+
+
+func _flab_gen_paper(tier: int, science_type: int) -> Dictionary:
+	var paper: Dictionary = {
+		"uid":          randi(),
+		"tier":         tier,
+		"science_type": science_type,
+		"links":        [],
+		"west_type":    _FLAB_GENERAL if randi() % 100 < 80 else science_type,
+		"west_out":     randi() % 100 < 40,
+	}
+	match tier:
+		1:
+			_flab_add_link(paper, randi() % 3, science_type)
+			paper["value"] = randi_range(1, 10)
+		2:
+			var d: int = randi() % 3
+			_flab_add_link(paper, d, science_type)
+			_flab_add_link(paper, (d + 1) % 3, science_type)
+			paper["value"] = randi_range(10, 50)
+		_:
+			for d in 3:
+				_flab_add_link(paper, d, science_type)
+			paper["value"] = randi_range(50, 500)
+	return paper
+
+
+func _flab_add_link(paper: Dictionary, direction: int, science_type: int) -> void:
+	var is_out: bool = randi() % 2 == 1
+	var dice: int    = randi() % 100
+	var ltype: int
+	if dice < 50:
+		ltype = science_type
+	elif dice < 70:
+		ltype = _FLAB_GENERAL
+	else:
+		ltype = randi() % 5
+	paper["links"].append({"direction": direction, "out": is_out, "type": ltype})
 
 
 func _on_item_placed_on_world(item: Dictionary, world_pos: Vector2) -> void:
@@ -335,27 +556,84 @@ const WIND_BASE := {
 	Global.PlanetType.FROZEN:      Vector2(26.0,  6.0),
 }
 
+# ── Multi-chunk planet map ────────────────────────────────────────────────────
+# Planets are divided into 256×256-tile chunks arranged on a grid.
+# The center chunk ("C") always occupies the standard offset range.
+# Extra chunks are generated one-per-frame in the background after landing.
+#
+# Size is derived from gravity (balance.json → planet_map section):
+#   ≤ small_gravity_max → SMALL  (1 chunk)
+#   ≤ large_gravity_min → MEDIUM (cross: C + N S E W)
+#   >  large_gravity_min → LARGE  (3×3 grid: C + N S E W + NW NE SE SW)
+
+enum PlanetSize { SMALL, MEDIUM, LARGE }
+
+# Grid position (in chunk units) relative to the center chunk
+const CHUNK_GRID: Dictionary = {
+	"C":  Vector2i( 0,  0),
+	"N":  Vector2i( 0, -1),
+	"S":  Vector2i( 0,  1),
+	"W":  Vector2i(-1,  0),
+	"E":  Vector2i( 1,  0),
+	"NW": Vector2i(-1, -1),
+	"NE": Vector2i( 1, -1),
+	"SW": Vector2i(-1,  1),
+	"SE": Vector2i( 1,  1),
+}
+
+const PLANET_CHUNKS: Dictionary = {
+	PlanetSize.SMALL:  ["C"],
+	PlanetSize.MEDIUM: ["C", "N", "S", "W", "E"],
+	PlanetSize.LARGE:  ["C", "N", "S", "W", "E", "NW", "NE", "SW", "SE"],
+}
+
+var _planet_size: PlanetSize = PlanetSize.SMALL
+# True once the center chunk is ready so the player can confirm their landing spot
+var _center_ready: bool = false
+# True while an extra chunk is being generated in the staging area.
+# Prevents _clear_outside_bounds from erasing already-placed adjacent chunk tiles.
+var _generating_extra_chunk: bool = false
+# Boundary DNA seeds injected into Pass 1 of world_generator() for biome continuity.
+# Populated by _generate_extra_chunk() before world_generator(), cleared after.
+var _boundary_seed_entries: Array = []
+
+
 func _ready():
-	Global.time_scale = 1.0   # no time warp on the surface
+	Global.player_on_surface = true
+	Global.time_scale = 1.0
 	_load_biome_config()
-	planet_type = Global.planet_type
+	planet_type     = Global.planet_type
+	_planet_size    = _get_planet_size()
+	_center_ready   = false
 	_build_tile_modifier_table()
-	print(planet_type)
+	print(planet_type, " size=", PlanetSize.keys()[_planet_size])
 
 	if Global.has_planet_map(Global.current_planet_index):
-		# Returning to a visited planet — restore map and drop player where they left
-		Global.restore_planet_map(Global.current_planet_index, [tile_map, tile_map_layer_1, tile_map_layer_2])
-
+		# Full map in cache (same session or save/load) — instant restore
+		Global.restore_planet_map(Global.current_planet_index,
+			[tile_map, tile_map_layer_1, tile_map_layer_2])
+		_center_ready = true
 		var saved := Global.get_landing_pos(Global.current_planet_index)
 		_place_at(saved)
 	else:
 		Global.planets_visited += 1
-		world_generator()
 		var saved := Global.get_landing_pos(Global.current_planet_index)
 		if saved != Vector2.ZERO:
+			# Known landing spot but no cached map — generate center now, extras deferred
+			_show_gen_message("Generating planet...")
+			seed(_chunk_rng_seed("C"))
+			world_generator()
+			_center_ready = true
+			Global.cache_planet_map(Global.current_planet_index,
+				[tile_map, tile_map_layer_1, tile_map_layer_2])
 			_place_at(saved)
+			_hide_gen_message()
+			if _planet_size != PlanetSize.SMALL:
+				call_deferred("_generate_extras_async")
 		else:
+			# Brand-new planet — show landing shuttle immediately; map builds in background
 			_enter_landing_selection()
+			call_deferred("_generate_planet_async")
 
 	_start_cloud_layer()
 	_start_day_night_cycle()
@@ -435,7 +713,7 @@ func _enter_landing_selection() -> void:
 	var label := Label.new()
 	label.text = "LANDING APPROACH  |  ← → Rotate   ↑ Thrust   ↓ Brake   ENTER Land"
 	label.add_theme_color_override("font_color", Color.WHITE)
-	label.add_theme_font_size_override("font_size", 14)
+	label.add_theme_font_size_override("font_size", Global.fs(14))
 	label.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.position = Vector2(0, 8)
@@ -471,27 +749,36 @@ func _process(delta: float) -> void:
 
 	# ── Move & clamp to map bounds ─────────────────────────────────────────────
 	shuttle.position += _shuttle_velocity * delta
-	var min_c = (offset + 1) * TILE_WORLD_SIZE
-	var max_c = (offset + map_width - 1) * TILE_WORLD_SIZE
-	shuttle.position.x = clamp(shuttle.position.x, min_c, max_c)
-	shuttle.position.y = clamp(shuttle.position.y, min_c, max_c)
+	var _bounds := _get_map_px_bounds()
+	var min_c   := _bounds.position.x
+	var max_c_x := _bounds.position.x + _bounds.size.x
+	var max_c_y := _bounds.position.y + _bounds.size.y
+	shuttle.position.x = clamp(shuttle.position.x, min_c, max_c_x)
+	shuttle.position.y = clamp(shuttle.position.y, min_c, max_c_y)
 
 	# ── Camera follows shuttle ─────────────────────────────────────────────────
 	player_node.position = shuttle.position
 
 func _confirm_landing() -> void:
+	if not _center_ready:
+		return   # Terrain still generating — ignore ENTER until the center chunk is done
 	_selecting_landing = false
 	# Clamp within map tile bounds
-	var min_c = (offset + 1) * TILE_WORLD_SIZE
-	var max_c = (offset + map_width - 1) * TILE_WORLD_SIZE
-	var pos   := shuttle.position
-	pos.x = clamp(pos.x, min_c, max_c)
-	pos.y = clamp(pos.y, min_c, max_c)
+	var _bounds := _get_map_px_bounds()
+	var min_c   := _bounds.position.x
+	var max_c_x := _bounds.position.x + _bounds.size.x
+	var max_c_y := _bounds.position.y + _bounds.size.y
+	var pos := shuttle.position
+	pos.x = clamp(pos.x, min_c, max_c_x)
+	pos.y = clamp(pos.y, min_c, max_c_y)
 	shuttle.position     = pos
 	player_node.position = pos
 	player_node.visible  = true
 	player_node.set_physics_process(true)
 	player_node.set_process_input(true)
+	if _gen_zoom_tween:
+		_gen_zoom_tween.kill()
+		_gen_zoom_tween = null
 	player_node.get_node("Camera2D").zoom = Vector2(5, 5)
 	if _selection_canvas:
 		_selection_canvas.queue_free()
@@ -526,6 +813,7 @@ func get_initial_tile_terrain_planet_type():
 ## (lowest) modifier wins.
 func _build_tile_modifier_table() -> void:
 	_tile_modifier_table.clear()
+	_base_tile_modifier_table.clear()
 	var planet_key: String = Global.PlanetType.keys()[planet_type]
 	var biome: Dictionary  = biome_config.get(planet_key, {})
 	for layer_key in ["layer1", "layer2"]:
@@ -536,10 +824,15 @@ func _build_tile_modifier_table() -> void:
 				var key := "%d:%d:%d" % [sid, int(coord[0]), int(coord[1])]
 				if not _tile_modifier_table.has(key) or mod < _tile_modifier_table[key]:
 					_tile_modifier_table[key] = mod
+	# Register the rocky base terrain tile so walking on raw rocks is slower.
+	var rock_tid: int   = PLANET_TERRAIN[planet_type]["rocks"]
+	var rock_mod: float = ROCK_BASE_MODIFIER.get(planet_type, 0.55)
+	var rock_key := "2:%d:%d" % [rock_tid % 4, rock_tid / 4]
+	_base_tile_modifier_table[rock_key] = rock_mod
 
 
 ## Return the movement speed modifier (0.0–1.0) for the tile at world_pos.
-## Checks layer 2 first, then layer 1; falls back to 1.0 (open ground).
+## Overlay layers (biome detail) take priority; falls through to base terrain.
 func get_tile_move_modifier(world_pos: Vector2) -> float:
 	for layer: TileMapLayer in [tile_map_layer_2, tile_map_layer_1]:
 		var cell := layer.local_to_map(layer.to_local(world_pos))
@@ -550,6 +843,14 @@ func get_tile_move_modifier(world_pos: Vector2) -> float:
 		var key := "%d:%d:%d" % [sid, ac.x, ac.y]
 		if _tile_modifier_table.has(key):
 			return _tile_modifier_table[key]
+	# Check base terrain (rocks, mountains placed by DNA world-gen)
+	var base_cell := tile_map.local_to_map(tile_map.to_local(world_pos))
+	var base_sid  := tile_map.get_cell_source_id(base_cell)
+	if base_sid != -1:
+		var base_ac  := tile_map.get_cell_atlas_coords(base_cell)
+		var base_key := "%d:%d:%d" % [base_sid, base_ac.x, base_ac.y]
+		if _base_tile_modifier_table.has(base_key):
+			return _base_tile_modifier_table[base_key]
 	return 1.0
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -650,13 +951,42 @@ func close_active_panel() -> bool:
 	return false
 
 
+## Snapshot the current tilemaps and surface equipment into Global caches so they
+## survive a scene transition or a save-while-on-surface.
+func cache_map_to_global() -> void:
+	Global.cache_planet_map(Global.current_planet_index,
+		[tile_map, tile_map_layer_1, tile_map_layer_2])
+	Global.cache_surface_equipment(Global.current_planet_index,
+		_collect_surface_equipment())
+
+
 func ascend_shuttle() -> void:
+	Global.player_on_surface = false
 	Global.player_vitals = player_node.vitals.serialize()
 	Global.eva_oxygen    = player_node.player_composition.eva_suit.oxygen
 	Global.save_landing_pos(Global.current_planet_index, player_node.position)
-	Global.cache_planet_map(Global.current_planet_index, [tile_map, tile_map_layer_1, tile_map_layer_2])
-	Global.cache_surface_equipment(Global.current_planet_index, _collect_surface_equipment())
+	_flush_player_inventory_to_shuttle()
+	cache_map_to_global()
 	get_tree().change_scene_to_file("res://scenes/spacecraft_base.tscn")
+
+
+func _flush_player_inventory_to_shuttle() -> void:
+	for item: Dictionary in player_node.inventory.get_items():
+		var iname: String = item.get("name", "")
+		var qty: int = int(item.get("quantity", 1))
+		if qty <= 0:
+			continue
+		var found := false
+		for sh: Dictionary in Global.shuttle_inventory:
+			if sh.get("name", "") == iname:
+				sh["quantity"] = int(sh.get("quantity", 0)) + qty
+				found = true
+				break
+		if not found:
+			var to_add := item.duplicate()
+			to_add["quantity"] = qty
+			Global.shuttle_inventory.append(to_add)
+	player_node.inventory.clear()
 
 
 func _collect_surface_equipment() -> Array:
@@ -686,7 +1016,10 @@ func create_map():
 	my_generator.offset         = offset
 
 	# ── Pass 1: base terrain patches + river ─────────────────────────────────
+	my_generator.reset_seeds()   # clear stale seeds before each full generation run
 	_create_terrain_seeds()
+	for entry in _boundary_seed_entries:   # biome continuity seeds from adjacent chunk
+		my_generator.my_seeds.append(entry)
 	my_generator.propagate()
 
 	# River — direction and variance vary by planet
@@ -711,7 +1044,19 @@ func create_map():
 	_clear_outside_bounds(tile_map_layer_2)
 
 func _clear_outside_bounds(layer: TileMapLayer) -> void:
+	# Skip when generating extra chunks: adjacent chunks are 0 tiles from the staging
+	# boundary, so any positive margin would erase their edge rows/columns.
+	# DNA propagation is already bounded; the staging move handles cleanup implicitly.
+	if _generating_extra_chunk:
+		return
+	# For the center chunk only: erase any tile that spilled just outside the
+	# generation area (set_cells_terrain_connect can touch immediate neighbours).
+	const MARGIN := 2
 	for cell in layer.get_used_cells():
+		var near := cell.x >= offset - MARGIN and cell.x < offset + map_width  + MARGIN and \
+					cell.y >= offset - MARGIN and cell.y < offset + map_height + MARGIN
+		if not near:
+			continue
 		if cell.x < offset or cell.x >= offset + map_width or \
 		   cell.y < offset or cell.y >= offset + map_height:
 			layer.erase_cell(cell)
@@ -744,8 +1089,9 @@ func _start_cloud_layer() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = Global.system_seed ^ (Global.current_planet_index * 1337)
 
-	var map_px: float = map_width  * TILE_WORLD_SIZE
-	var origin: float = offset     * TILE_WORLD_SIZE
+	var _cb := _get_cloud_bounds()
+	var map_px: float = _cb.x   # total width in pixels
+	var origin: float = _cb.y   # left/top pixel of the map
 
 	for i in count:
 		var base_r: float = rng.randf_range(100.0, 260.0)
@@ -766,8 +1112,9 @@ func _start_cloud_layer() -> void:
 func _process_clouds(delta: float) -> void:
 	if _cloud_layer == null:
 		return
-	var map_px: float = map_width * TILE_WORLD_SIZE
-	var origin: float = offset    * TILE_WORLD_SIZE
+	var _cb := _get_cloud_bounds()
+	var map_px: float = _cb.x
+	var origin: float = _cb.y
 	for cloud in _cloud_layer.get_children():
 		var factor: float = cloud.get_meta("speed_factor")
 		cloud.position += wind_velocity * factor * delta
@@ -1070,11 +1417,11 @@ func _create_flora2_dna() -> Object:
 ## obstacle data.  Refine by adding navigation polygons to the TileSet in the
 ## editor; Godot will merge them automatically with this base region.
 func _build_planet_nav_region() -> void:
-	# Avoid adding a second region if the crew was already placed (planet revisit)
 	if get_node_or_null("PlanetNavRegion"):
 		return
-	var min_w: float = (offset + 1)            * TILE_WORLD_SIZE
-	var max_w: float = (offset + map_width - 1) * TILE_WORLD_SIZE
+	var bounds := _get_map_px_bounds()
+	var min_w  := bounds.position.x
+	var max_w  := bounds.position.x + bounds.size.x
 	var region  := NavigationRegion2D.new()
 	region.name  = "PlanetNavRegion"
 	var polygon := NavigationPolygon.new()
@@ -1099,20 +1446,367 @@ func _equip_surface_gear() -> void:
 		npc.composition.set_suit_mode(true)
 
 
+# ── Multi-chunk planet map generation ────────────────────────────────────────
+
+func _get_planet_size() -> PlanetSize:
+	var gravity := float(Global.current_planet_stats.get("gravity", 0.5))
+	if gravity <= float(Global.bget("planet_map", "small_gravity_max", 0.35)):
+		return PlanetSize.SMALL
+	if gravity < float(Global.bget("planet_map", "large_gravity_min", 0.70)):
+		return PlanetSize.MEDIUM
+	return PlanetSize.LARGE
+
+
+## Deterministic per-chunk RNG seed derived from world seed + planet + chunk index.
+func _chunk_rng_seed(chunk_name: String) -> int:
+	const IDX := {"C": 0, "N": 1, "S": 2, "W": 3, "E": 4,
+				   "NW": 5, "NE": 6, "SW": 7, "SE": 8}
+	return Global.system_seed ^ (Global.current_planet_index * 1337) ^ \
+		   IDX.get(chunk_name, 0) * 999983
+
+
+## Pixel-space bounding rect of the full generated map (all active chunks).
+## Used for shuttle clamping, nav region, and cloud spread.
+func _get_map_px_bounds() -> Rect2:
+	if _planet_size == PlanetSize.SMALL:
+		var lo := float(offset + 1)             * TILE_WORLD_SIZE
+		var hi := float(offset + map_width - 1) * TILE_WORLD_SIZE
+		return Rect2(lo, lo, hi - lo, hi - lo)
+	# MEDIUM and LARGE both use a 3×3 chunk grid
+	var lo := float(offset - map_width + 1)         * TILE_WORLD_SIZE
+	var hi := float(offset + 2 * map_width - 1) * TILE_WORLD_SIZE
+	return Rect2(lo, lo, hi - lo, hi - lo)
+
+
+## Returns Vector2(total_width_px, origin_px) used by the cloud system.
+func _get_cloud_bounds() -> Vector2:
+	if _planet_size == PlanetSize.SMALL:
+		return Vector2(map_width * TILE_WORLD_SIZE, offset * TILE_WORLD_SIZE)
+	return Vector2(3 * map_width * TILE_WORLD_SIZE,
+				   (offset - map_width) * TILE_WORLD_SIZE)
+
+
+## Generate center chunk, then queue extras one-per-frame (call_deferred entry point).
+func _show_gen_message(text: String) -> void:
+	if _gen_canvas == null:
+		_gen_canvas = CanvasLayer.new()
+		_gen_canvas.layer = 20
+		add_child(_gen_canvas)
+
+		var bg := ColorRect.new()
+		bg.color = Color(0.0, 0.0, 0.0, 0.55)
+		bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_gen_canvas.add_child(bg)
+
+		_gen_label = Label.new()
+		_gen_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+		_gen_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_gen_label.add_theme_font_size_override("font_size", Global.fs(18))
+		_gen_label.add_theme_color_override("font_color", Color(0.75, 0.90, 1.0))
+		_gen_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_gen_canvas.add_child(_gen_label)
+
+	_gen_label.text = text
+	_gen_canvas.visible = true
+
+
+func _hide_gen_message() -> void:
+	if _gen_canvas != null:
+		_gen_canvas.visible = false
+
+
+## Zoom values used during generation.
+const ZOOM_GEN_OVERVIEW  := Vector2(0.25, 0.25)  # very wide view so the full map is visible
+const ZOOM_GEN_FINAL     := Vector2(2.0,  2.0)   # comfortable landing-selection zoom after generation
+
+func _gen_camera() -> Camera2D:
+	return player_node.get_node_or_null("Camera2D") as Camera2D
+
+
+func _generate_planet_async() -> void:
+	_show_gen_message("Generating planet...")
+
+	# Snap to very zoomed out so the whole map is visible, then start a smooth
+	# zoom-in that runs throughout (and a little after) generation.
+	var cam := _gen_camera()
+	if cam:
+		cam.zoom = ZOOM_GEN_OVERVIEW
+		if _gen_zoom_tween:
+			_gen_zoom_tween.kill()
+		_gen_zoom_tween = create_tween()
+		_gen_zoom_tween.tween_property(cam, "zoom", ZOOM_GEN_FINAL, 2.5)
+
+	await get_tree().process_frame   # let message render before blocking work
+
+	seed(_chunk_rng_seed("C"))
+	world_generator()
+	_center_ready = true
+	Global.cache_planet_map(Global.current_planet_index,
+		[tile_map, tile_map_layer_1, tile_map_layer_2])
+
+	if _planet_size != PlanetSize.SMALL:
+		await _generate_extras_async()
+
+	_hide_gen_message()
+
+
+## Generate each extra chunk (N/S/E/W/…) one per frame in the background.
+func _generate_extras_async() -> void:
+	var chunks: Array = PLANET_CHUNKS[_planet_size].filter(
+		func(c: String) -> bool: return c != "C")
+	var total: int = chunks.size()
+	var done:  int = 0
+
+	for chunk_name: String in chunks:
+		await get_tree().process_frame
+		_show_gen_message("Generating map... %d / %d" % [done, total])
+		_generate_extra_chunk(chunk_name)
+		done += 1
+
+	_show_gen_message("Generating map... %d / %d" % [done, total])
+
+
+## Generate one extra chunk and place its tiles at the correct world position.
+## Runs entirely within a single frame so the player never sees a visual glitch.
+func _generate_extra_chunk(chunk_name: String) -> void:
+	var grid: Vector2i = CHUNK_GRID[chunk_name]
+	var dx = grid.x * map_width
+	var dy = grid.y * map_height
+	var layers := [tile_map, tile_map_layer_1, tile_map_layer_2]
+
+	# Snapshot the current center tiles so we can restore them after staging
+	var center_snap := _snap_local_area(layers)
+
+	# Clear local area — it becomes the staging ground for generation
+	_erase_local_area(layers)
+
+	# Build boundary seeds so Pass 1 of world_generator() starts terrain from the seam inward,
+	# creating natural biome continuity with the adjacent existing chunk.
+	_boundary_seed_entries = _build_boundary_seed_entries(chunk_name, dx, dy, center_snap)
+
+	# Generate the chunk terrain with its own deterministic seed.
+	# Flag prevents _clear_outside_bounds from erasing the edges of already-placed chunks
+	# (adjacent chunks are literally 0 tiles away from the staging boundary).
+	seed(_chunk_rng_seed(chunk_name))
+	_reset_dna_field()
+	_generating_extra_chunk = true
+	world_generator()
+	_generating_extra_chunk = false
+	_boundary_seed_entries.clear()
+
+	# Translate every tile from the local area to the chunk's world position
+	_move_local_area(layers, Vector2i(dx, dy))
+
+	# Restore the center chunk tiles
+	_apply_tile_snap(layers, center_snap)
+
+	# Re-stitch the terrain bitmask at the seam between this chunk and its neighbors.
+	# During generation, edge tiles pick "no neighbor" bitmask variants; now that both
+	# sides of the seam exist, recompute with real neighbors to remove the visible seam line.
+	_restitch_seam_for_chunk(chunk_name, dx, dy)
+
+	# Update the map cache to include this newly placed chunk
+	Global.cache_planet_map(Global.current_planet_index, layers)
+
+
+# ── Chunk generation helpers ──────────────────────────────────────────────────
+
+func _in_local_area(cell: Vector2i) -> bool:
+	return cell.x >= offset and cell.x < offset + map_width and \
+		   cell.y >= offset and cell.y < offset + map_height
+
+
+func _snap_local_area(layers: Array) -> Array:
+	var result: Array = []
+	for layer: TileMapLayer in layers:
+		var d: Dictionary = {}
+		for cell: Vector2i in layer.get_used_cells():
+			if _in_local_area(cell):
+				var ac := layer.get_cell_atlas_coords(cell)
+				d[cell] = [layer.get_cell_source_id(cell), ac.x, ac.y,
+							layer.get_cell_alternative_tile(cell)]
+		result.append(d)
+	return result
+
+
+func _erase_local_area(layers: Array) -> void:
+	for layer: TileMapLayer in layers:
+		for cell: Vector2i in layer.get_used_cells():
+			if _in_local_area(cell):
+				layer.erase_cell(cell)
+
+
+## Move all tiles in the local generation area to (cell + delta), then erase the originals.
+func _move_local_area(layers: Array, delta: Vector2i) -> void:
+	for layer: TileMapLayer in layers:
+		var to_place: Dictionary = {}
+		for cell: Vector2i in layer.get_used_cells():
+			if not _in_local_area(cell):
+				continue
+			var ac := layer.get_cell_atlas_coords(cell)
+			to_place[cell + delta] = [layer.get_cell_source_id(cell),
+									  ac.x, ac.y,
+									  layer.get_cell_alternative_tile(cell)]
+			layer.erase_cell(cell)
+		for target: Vector2i in to_place:
+			var t: Array = to_place[target]
+			layer.set_cell(target, t[0], Vector2i(t[1], t[2]), t[3])
+
+
+func _apply_tile_snap(layers: Array, snap: Array) -> void:
+	for i: int in range(layers.size()):
+		var layer: TileMapLayer = layers[i]
+		for cell: Vector2i in snap[i]:
+			var t: Array = snap[i][cell]
+			layer.set_cell(cell, t[0], Vector2i(t[1], t[2]), t[3])
+
+
+## Free DNA objects from the previous generation pass and reset the field array.
+func _reset_dna_field() -> void:
+	for entry: Dictionary in dna_field:
+		if entry.has("DNA") and is_instance_valid(entry.DNA):
+			entry.DNA.free()
+	dna_field.clear()
+
+
+## After placing a chunk, re-stitch the 2-row/column seam between it and its neighbors.
+## Each chunk's edge tiles were generated with empty neighbors → they got "edge" bitmask
+## variants.  Now that both sides of the seam exist, recompute them so the seam disappears.
+##
+## Uses get_cell_tile_data() to read actual terrain IDs from TileSet metadata.
+## (Cannot reverse atlas coords→terrain: terrain-connect tiles use VARIANT atlas positions
+##  that differ from the simple tile_id row/col layout used during generation.)
+func _restitch_seam_for_chunk(chunk_name: String, dx: int, dy: int) -> void:
+	var grid = CHUNK_GRID[chunk_name]
+	var cx0  = offset + dx
+	var cy0  = offset + dy
+
+	# Group seam cells by terrain ID (from TileSet metadata, not atlas coords).
+	var by_terrain: Dictionary = {}   # terrain_id (int) -> Array[Vector2i]
+
+	var collect := func(cell: Vector2i) -> void:
+		if tile_map.get_cell_source_id(cell) == -1:
+			return
+		var td: TileData = tile_map.get_cell_tile_data(cell)
+		if td == null or td.terrain_set < 0:
+			return
+		var t: int = td.terrain
+		if t < 0:
+			return
+		if not by_terrain.has(t):
+			by_terrain[t] = [] as Array[Vector2i]
+		(by_terrain[t] as Array[Vector2i]).append(cell)
+
+	if grid.y != 0:
+		var y0 = cy0 + map_height - 1 if grid.y == -1 else cy0
+		var y1 = y0 - grid.y   # adjacent row in the neighbour chunk
+		for x in range(cx0, cx0 + map_width):
+			collect.call(Vector2i(x, y0))
+			collect.call(Vector2i(x, y1))
+
+	if grid.x != 0:
+		var x0 = cx0 + map_width - 1 if grid.x == -1 else cx0
+		var x1 = x0 - grid.x
+		for y in range(cy0, cy0 + map_height):
+			collect.call(Vector2i(x0, y))
+			collect.call(Vector2i(x1, y))
+
+	for t: int in by_terrain:
+		tile_map.set_cells_terrain_connect(by_terrain[t] as Array[Vector2i], 0, t)
+
+
+## Sample the adjacent existing chunk's boundary row/column and return seed entries
+## positioned at the staging area boundary, so Pass 1 terrain propagates from the seam
+## inward, producing biome continuity across chunk borders.
+##
+## For each direction (N/S/W/E edge of this chunk's grid position):
+##   - guide_staging_cell: the last row/col INSIDE the staging area (the seam row)
+##   - adj_staging_cell:   one step further (just outside staging in the direction of neighbor)
+##   - world_cell = adj_staging_cell + (dx,dy): the actual world tile we sample from
+##     This is the neighbor chunk's boundary tile at the world seam position.
+func _build_boundary_seed_entries(chunk_name: String, dx: int, dy: int,
+								   center_snap: Array) -> Array:
+	var grid    = CHUNK_GRID[chunk_name]
+	var terrain = PLANET_TERRAIN[planet_type]
+	var result: Array = []
+	const STEP   := 8    # sample every N tiles along the boundary
+	const ENERGY := 60   # enough to propagate ~15-30 tiles inward
+
+	# Each direction entry: is_y (bool), fixed_staging (the boundary row/col inside staging),
+	# grid_step (direction toward the adjacent chunk, +1 or -1).
+	var dirs: Array = []
+	if grid.y == -1: dirs.append({"is_y": true,  "fixed": offset + map_height - 1, "step":  1})
+	if grid.y ==  1: dirs.append({"is_y": true,  "fixed": offset,                  "step": -1})
+	if grid.x == -1: dirs.append({"is_y": false, "fixed": offset + map_width  - 1, "step":  1})
+	if grid.x ==  1: dirs.append({"is_y": false, "fixed": offset,                  "step": -1})
+
+	for d in dirs:
+		var is_y: bool  = d.is_y
+		var fixed: int  = d.fixed
+		var step: int   = d.step
+		var v_start = offset
+		var v_end   = offset + (map_width if is_y else map_height)
+
+		var v = v_start
+		while v < v_end:
+			var seed_cell   := Vector2i(v, fixed)          if is_y else Vector2i(fixed, v)
+			var adj_staging := Vector2i(v, fixed + step)   if is_y else Vector2i(fixed + step, v)
+			var world_cell  := adj_staging + Vector2i(dx, dy)
+
+			# Read the existing tile: center_snap if it was center, else live tilemap
+			var sid := -1
+			var ac  := Vector2i.ZERO
+			var t: Variant = center_snap[0].get(world_cell, null)
+			if t != null:
+				sid = t[0]; ac = Vector2i(t[1], t[2])
+			else:
+				sid = tile_map.get_cell_source_id(world_cell)
+				if sid != -1:
+					ac = tile_map.get_cell_atlas_coords(world_cell)
+
+			if sid == 2:  # base terrain tileset (Hexa2.png, source 2)
+				var tile_id := ac.y * 4 + ac.x
+				var dna: Object = null
+				if   tile_id == terrain["water"]: dna = _create_water_dna()
+				elif tile_id == terrain["dirt"]:  dna = _create_dirt_dna()
+				elif tile_id == terrain["rocks"]: dna = _create_rocks_dna()
+				if dna != null:
+					dna.initial_energy = ENERGY
+					result.append({"x": seed_cell.x, "y": seed_cell.y,
+								   "DNA": dna, "energy": ENERGY})
+			v += STEP
+
+	return result
+
+
 ## Spawn the 6 crew NPCs around the landing position.
 ## Skipped if crew has already been placed (planet revisit).
 func _spawn_crew(land_pos: Vector2) -> void:
 	if not crew_npcs.is_empty():
 		return
-	for i in range(Global.crew.size()):
-		var data: Dictionary = Global.crew[i]
-		var npc: NPC         = NPC_SCENE.instantiate()
+
+	# Build how many of each role the shuttle manifest says to land
+	var role_slots: Dictionary = {}
+	for item: Dictionary in Global.shuttle_inventory:
+		if item.get("category", "") == "PERSONNEL":
+			var role: String = item.get("name", "")
+			role_slots[role] = int(item.get("quantity", 0))
+
+	# Pick matching crew from Global.crew in order, up to the manifest quota
+	for data: Dictionary in Global.crew:
+		var role: String = data.get("role", "")
+		if role_slots.get(role, 0) <= 0:
+			continue
+		role_slots[role] -= 1
+		var npc: NPC = NPC_SCENE.instantiate()
 		npc.npc_id   = data.id
-		npc.npc_name = data.name
-		npc.role     = data.role
-		npc.position = land_pos + NPC_LAND_OFFSETS[i]
+		npc.npc_name = data.get("name", "")
+		npc.role     = role
+		npc.position = land_pos + NPC_LAND_OFFSETS[crew_npcs.size() % NPC_LAND_OFFSETS.size()]
 		add_child(npc)
 		crew_npcs.append(npc)
+
 	player_node.set_team_crew(crew_npcs)
 
 

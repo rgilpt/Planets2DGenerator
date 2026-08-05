@@ -110,7 +110,7 @@ func _build_labels() -> void:
 	for i in range(systems.size()):
 		var s    = systems[i]
 		var lbl  := Label.new()
-		lbl.add_theme_font_size_override("font_size", 9)
+		lbl.add_theme_font_size_override("font_size", Global.fs(9))
 		if i == 0:
 			lbl.text = s.name + "\n[CURRENT]"
 			lbl.add_theme_color_override("font_color", Color.CYAN)
@@ -219,7 +219,9 @@ func _set_target(index: int) -> void:
 		return
 	target_index = index
 	var s          = systems[index]
-	var affordable = Global.exotic_matter >= s.cost_em and Global.dark_energy >= s.cost_de
+	var affordable = Global.shuttle_on_board \
+		and Global.exotic_matter >= s.cost_em \
+		and Global.dark_energy   >= s.cost_de
 	target_selected.emit(index, s.cost_em, s.cost_de, affordable)
 	queue_redraw()
 
@@ -232,6 +234,9 @@ func _clear_target() -> void:
 
 func execute_jump() -> void:
 	if target_index == -1:
+		return
+	if not Global.shuttle_on_board:
+		navigation_blocked.emit()
 		return
 	var s = systems[target_index]
 	if Global.exotic_matter < s.cost_em or Global.dark_energy < s.cost_de:

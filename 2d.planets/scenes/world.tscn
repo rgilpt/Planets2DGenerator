@@ -13,6 +13,7 @@
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_k0juu"]
 texture = ExtResource("1_rwgxs")
 texture_region_size = Vector2i(32, 32)
+use_texture_padding = true
 0:0/0 = 0
 0:0/0/terrain_set = 0
 0:0/0/terrain = 0
@@ -295,6 +296,7 @@ sources/2 = SubResource("TileSetAtlasSource_k0juu")
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_71j4m"]
 texture = ExtResource("3_k0juu")
 texture_region_size = Vector2i(32, 32)
+use_texture_padding = true
 0:0/0 = 0
 1:0/0 = 0
 2:0/0 = 0
@@ -303,6 +305,7 @@ texture_region_size = Vector2i(32, 32)
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_4mrxx"]
 texture = ExtResource("4_i7141")
 texture_region_size = Vector2i(32, 32)
+use_texture_padding = true
 0:0/0 = 0
 1:0/0 = 0
 2:0/0 = 0
@@ -323,6 +326,7 @@ texture_region_size = Vector2i(32, 32)
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_7r4gi"]
 texture = ExtResource("5_4mrxx")
 texture_region_size = Vector2i(32, 32)
+use_texture_padding = true
 0:0/0 = 0
 1:0/0 = 0
 2:0/0 = 0
@@ -341,9 +345,11 @@ sources/1 = SubResource("TileSetAtlasSource_4mrxx")
 sources/2 = SubResource("TileSetAtlasSource_7r4gi")
 
 [node name="World" type="Node2D" unique_id=245380620]
+y_sort_enabled = true
 script = ExtResource("1_4wyf3")
 
 [node name="TileMap" type="Node2D" parent="." unique_id=433296378]
+z_index = -1
 
 [node name="TileMapLayer" type="TileMapLayer" parent="TileMap" unique_id=714428865]
 texture_filter = 1

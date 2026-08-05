@@ -80,15 +80,12 @@ func reset_seeds():
 	my_seeds = []
 
 func create_specific_seed(my_dna):
-	tilemap_rect = tilemap.get_used_rect()
-	
-	
-	
-	var seed_x = randi()%int(tilemap_rect.size.x) + int(tilemap_rect.position.x) 
-	var seed_y = randi()%int(tilemap_rect.size.y) + int(tilemap_rect.position.y)
-	print(str(seed_x) +", " + str(seed_y))
-	my_seeds.append({'x': seed_x,'y': seed_y,'DNA': my_dna, 'energy': 100})
-#	change_dna(seed_x, seed_y, my_dna) 
+	# Always seed within the current staging area [offset, offset+size).
+	# tilemap.get_used_rect() grows as chunks are placed across the whole map,
+	# causing later chunks to place most seeds outside the staging area (wasted).
+	var seed_x = randi() % map_width  + offset
+	var seed_y = randi() % map_height + offset
+	my_seeds.append({'x': seed_x, 'y': seed_y, 'DNA': my_dna, 'energy': 100})
 
 func create_random_seeds(number_of_seeds):
 	

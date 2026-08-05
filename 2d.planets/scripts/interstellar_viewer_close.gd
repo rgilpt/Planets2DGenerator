@@ -18,6 +18,7 @@ func _ready() -> void:
 	interstellar_generator.target_selected.connect(_on_target_selected)
 	interstellar_generator.target_cleared.connect(_on_target_cleared)
 	interstellar_generator.navigation_blocked.connect(_on_nav_blocked)
+	jump_btn.visible = false
 	_refresh_fuel_display()
 
 
@@ -43,9 +44,15 @@ func _update_bar(bar: ProgressBar, val: float, max_val: float) -> void:
 
 
 func _on_target_selected(index: int, cost_em: float, cost_de: float, affordable: bool) -> void:
+	if not Global.shuttle_on_board:
+		cost_label.text = "SHUTTLE NOT IN BAY"
+		cost_label.add_theme_color_override("font_color", Color(1.0, 0.25, 0.2))
+		jump_btn.visible = false
+		return
 	cost_label.text = "WARP  EM:%.0f  DE:%.0f" % [cost_em, cost_de]
 	cost_label.add_theme_color_override("font_color",
 		Color(0.2, 1.0, 0.4) if affordable else Color(1.0, 0.25, 0.2))
+	jump_btn.visible  = true
 	jump_btn.disabled = not affordable
 	jump_btn.add_theme_color_override("font_color",
 		Color(0.2, 1.0, 0.4) if affordable else Color(0.5, 0.5, 0.5))
@@ -53,7 +60,7 @@ func _on_target_selected(index: int, cost_em: float, cost_de: float, affordable:
 
 func _on_target_cleared() -> void:
 	cost_label.text  = ""
-	jump_btn.disabled = true
+	jump_btn.visible = false
 
 
 func _on_JumpButton_pressed() -> void:
@@ -61,7 +68,8 @@ func _on_JumpButton_pressed() -> void:
 
 
 func _on_nav_blocked() -> void:
-	warn_label.text    = "INSUFFICIENT EXOTIC MATTER / DARK ENERGY"
+	warn_label.text    = "SHUTTLE NOT IN BAY" if not Global.shuttle_on_board \
+		else "INSUFFICIENT EXOTIC MATTER / DARK ENERGY"
 	warn_label.visible = true
 	await get_tree().create_timer(1.8).timeout
 	warn_label.visible = false

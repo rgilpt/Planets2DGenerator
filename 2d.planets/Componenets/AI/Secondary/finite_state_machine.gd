@@ -9,9 +9,10 @@ var current_state = null:
 @export var actor: CharacterBody2D = null
 
 @export var primary: Node2D = null
-@onready var fsm_work: FSMWork = $FSMWork
-@onready var fsm_sleep_in_bed: FSMSleepInBed = $FSMSleepInBed
+@onready var fsm_work:                FSMWork               = $FSMWork
+@onready var fsm_sleep_in_bed:        FSMSleepInBed         = $FSMSleepInBed
 @onready var fsm_sleep_in_medical_bed: FSMSleepInMedicalBed = $FSMSleepInMedicalBed
+@onready var fsm_cryogenics:          FSMCryogenics         = $FSMCryogenics
 
 var is_on = false
 var has_prize = false
@@ -52,6 +53,8 @@ func change_state():
 		primary.set_get_next_action()
 		
 func set_spacecraft_base(spacecraft_base):
-	fsm_work.spacecraft_main = spacecraft_base
-	fsm_sleep_in_bed.spacecraft_main = spacecraft_base
+	fsm_work.spacecraft_main               = spacecraft_base
+	fsm_sleep_in_bed.spacecraft_main       = spacecraft_base
 	fsm_sleep_in_medical_bed.spacecraft_main = spacecraft_base
+	if fsm_cryogenics != null:
+		fsm_cryogenics.spacecraft_main     = spacecraft_base

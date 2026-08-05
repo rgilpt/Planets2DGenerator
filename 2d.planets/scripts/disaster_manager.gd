@@ -23,8 +23,25 @@ extends Node
 
 signal wind_changed(velocity: Vector2)
 signal camera_shake(strength: float, duration: float)
+## Emitted (on ship only) when a micro-meteorite damages a room.
+signal room_damaged(room_id: String, hp: float)
 
 enum Context { SURFACE, SHIP }
+
+## Rooms that can be hit by micro-meteorites and their display names.
+const DAMAGEABLE_ROOMS: Array[String] = [
+	"corridor_bay", "science_bay", "medical_bay",
+	"hydroponics_bay", "supply_bay", "shuttle_bay", "galley",
+]
+const ROOM_DISPLAY_NAMES: Dictionary = {
+	"corridor_bay":    "Corridor",
+	"science_bay":     "Science Bay",
+	"medical_bay":     "Medical Bay",
+	"hydroponics_bay": "Hydroponics Bay",
+	"supply_bay":      "Supply Bay",
+	"shuttle_bay":     "Shuttle Bay",
+	"galley":          "Galley",
+}
 
 # ── Configuration ─────────────────────────────────────────────────────────────
 # iv = interval range (game-seconds), cd = cooldown (game-seconds),
@@ -139,7 +156,7 @@ func _build_alert() -> void:
 
 	_alert_label = Label.new()
 	_alert_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_alert_label.add_theme_font_size_override("font_size", 12)
+	_alert_label.add_theme_font_size_override("font_size", Global.fs(12))
 	_alert_root.add_child(_alert_label)
 
 
@@ -277,17 +294,25 @@ func _on_tick(name: String, delta: float, state: Dictionary) -> void:
 
 		"solar_flare":
 			if _context == Context.SHIP:
-				for p in get_tree().get_nodes_in_group("Player"):
+				var actors: Array = get_tree().get_nodes_in_group("Player") \
+					+ get_tree().get_nodes_in_group("crew_npc")
+				for p in actors:
 					var v: VitalsComponent = p.get("vitals")
-					if v != null:
-						v.take_damage(0.4 * delta)   # background radiation
+					if v == null:
+						continue
+					var suit = _suit(p)
+					# EVA suit blocks 80 % of radiation; unprotected takes full dose.
+					var dmg := 0.4 * delta if (suit == null or not suit.active) \
+						else 0.08 * delta
+					v.take_damage(dmg)
 
 		"hull_stress":
 			# Micro-vibration: player mood drain
+			var _disaster_drain: float = Global.bget("mood", "disaster_drain_rate", 1.5)
 			for p in get_tree().get_nodes_in_group("Player"):
 				var v: VitalsComponent = p.get("vitals")
 				if v != null:
-					v.mood = maxf(0.0, v.mood - 1.5 * delta)
+					v.mood = maxf(0.0, v.mood - _disaster_drain * delta)
 					v.mood_changed.emit(v.mood)
 
 
@@ -410,11 +435,24 @@ func _do_power_surge() -> void:
 
 
 func _do_micro_meteorite() -> void:
-	_show_alert("MICRO-METEORITE IMPACT — Hull integrity warning", Color(1.00, 0.50, 0.20))
+	# Pick a random damageable room and apply structural damage.
+	var room_id: String = DAMAGEABLE_ROOMS[_rng.randi() % DAMAGEABLE_ROOMS.size()]
+	var amount:  float  = _rng.randf_range(0.15, 0.40)
+	Global.room_damage[room_id] = minf(
+		Global.room_damage.get(room_id, 0.0) + amount, 1.0)
+	room_damaged.emit(room_id, Global.room_damage[room_id])
+
+	var room_name: String = ROOM_DISPLAY_NAMES.get(room_id, room_id)
+	_show_alert(
+		"HULL BREACH — %s damaged (%.0f%%) — Send engineers!" % [
+			room_name, Global.room_damage[room_id] * 100.0],
+		Color(1.00, 0.50, 0.20))
+	camera_shake.emit(0.6, 1.5)
+
 	for p in get_tree().get_nodes_in_group("Player"):
 		var v: VitalsComponent = p.get("vitals")
 		if v != null:
-			v.take_damage(_rng.randf_range(5.0, 14.0))
+			v.take_damage(_rng.randf_range(3.0, 10.0))
 
 
 func _do_nav_interference(dur: float) -> void:
@@ -494,7 +532,9 @@ class _LavaPool extends Node2D:
 		if time_left <= 0.0:
 			queue_free()
 			return
-		for p in get_tree().get_nodes_in_group("Player"):
+		var actors: Array = get_tree().get_nodes_in_group("Player") \
+			+ get_tree().get_nodes_in_group("crew_npc")
+		for p in actors:
 			if (p as Node2D).global_position.distance_to(global_position) < radius:
 				var v: VitalsComponent = p.get("vitals")
 				if v != null:

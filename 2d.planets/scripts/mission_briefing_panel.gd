@@ -33,20 +33,18 @@ func _build_ui() -> void:
 	for entry: Variant in Global.tasks_db:
 		_task_names.append(entry.get("name", "") as String)
 
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
 	# Dim overlay
 	var bg := ColorRect.new()
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg.color        = Color(0.0, 0.0, 0.0, 0.65)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
 
-	# CenterContainer fills the screen and centers its child regardless of
-	# when the layout is computed — avoids the zero-size anchor trap.
 	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
 
 	var panel := PanelContainer.new()
@@ -61,14 +59,14 @@ func _build_ui() -> void:
 	var title := Label.new()
 	title.text                 = "MISSION BRIEFING"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 14)
+	title.add_theme_font_size_override("font_size", Global.fs(14))
 	title.add_theme_color_override("font_color", Color(0.85, 0.95, 1.0))
 	vbox.add_child(title)
 
 	var sub := Label.new()
 	sub.text                 = "Assign individual orders to each crew member"
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub.add_theme_font_size_override("font_size", 8)
+	sub.add_theme_font_size_override("font_size", Global.fs(8))
 	sub.add_theme_color_override("font_color", Color(0.50, 0.62, 0.72))
 	vbox.add_child(sub)
 
@@ -131,7 +129,7 @@ func _make_header_row() -> HBoxContainer:
 			lbl.custom_minimum_size = Vector2(min_w, 0)
 		else:
 			lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		lbl.add_theme_font_size_override("font_size", 8)
+		lbl.add_theme_font_size_override("font_size", Global.fs(8))
 		lbl.add_theme_color_override("font_color", colors[i])
 		row.add_child(lbl)
 
@@ -147,7 +145,7 @@ func _make_crew_row(npc_id: int, npc_name: String, npc_role: String) -> HBoxCont
 	name_lbl.text               = npc_name
 	name_lbl.custom_minimum_size = Vector2(120, 0)
 	name_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	name_lbl.add_theme_font_size_override("font_size", 9)
+	name_lbl.add_theme_font_size_override("font_size", Global.fs(9))
 	name_lbl.add_theme_color_override("font_color", Color(0.90, 0.94, 1.00))
 	row.add_child(name_lbl)
 
@@ -156,7 +154,7 @@ func _make_crew_row(npc_id: int, npc_name: String, npc_role: String) -> HBoxCont
 	role_lbl.text               = npc_role
 	role_lbl.custom_minimum_size = Vector2(90, 0)
 	role_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	role_lbl.add_theme_font_size_override("font_size", 8)
+	role_lbl.add_theme_font_size_override("font_size", Global.fs(8))
 	role_lbl.add_theme_color_override("font_color", Color(0.60, 0.75, 0.65))
 	row.add_child(role_lbl)
 

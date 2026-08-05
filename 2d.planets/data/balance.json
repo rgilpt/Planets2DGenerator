@@ -42,7 +42,7 @@
 	"de_per_ly":      3.0,
 	"min_em":         15.0,
 	"min_de":         15.0,
-	"seconds_per_au": 60.0
+	"seconds_per_au": 300.0
   },
 
   "equipment": {
@@ -50,5 +50,89 @@
 	"default_mtbf":        1200.0,
 	"default_repair_time": 6.0,
 	"mtbf_multiplier":     1.0
+  },
+
+  "planet_map": {
+	"small_gravity_max": 0.35,
+	"large_gravity_min": 0.70
+  },
+
+  "officer_computer": {
+	"mission_duration_min":  300.0,
+	"mission_duration_max":  900.0,
+	"health_issue_chance":   0.35,
+	"health_damage_min":     15.0,
+	"health_damage_max":     45.0,
+	"shuttle_damage_chance": 0.20,
+	"shuttle_damage_min":    0.10,
+	"shuttle_damage_max":    0.25,
+	"mineral_samples_per_crew": 1,
+	"atmo_sample_chance":    0.50
+  },
+
+  "mood": {
+	"equilibrium":               50.0,
+	"drift_rate":                0.01,
+
+	"sleep_restore_ratio":       15.0,
+
+	"eat_mood_restore":           5.0,
+	"chef_quality_bonus":         8.0,
+	"drink_mood_restore":        12.0,
+	"drink_specialist_bonus":     5.0,
+
+	"talk_work_positive_prob":    0.50,
+	"talk_social_positive_prob":  0.85,
+	"talk_work_pos_min":          2.0,
+	"talk_work_pos_max":          8.0,
+	"talk_work_neg_min":          2.0,
+	"talk_work_neg_max":          5.0,
+	"talk_social_pos_min":        5.0,
+	"talk_social_pos_max":        15.0,
+	"talk_social_neg_min":        1.0,
+	"talk_social_neg_max":        4.0,
+	"talk_interval_min":         30.0,
+	"talk_interval_max":         60.0,
+
+	"cryo_wake_player_min":      20.0,
+	"cryo_wake_player_max":      40.0,
+	"cryo_wake_npc_cost":        15.0,
+	"disaster_cryo_penalty_min": 20.0,
+	"disaster_cryo_penalty_max": 40.0,
+	"disaster_drain_rate":        1.5
+  },
+
+  "planet_information_computer": {
+	"generation_time": 600.0,
+	"skill_cap":       10,
+	"tier_weights": {
+		"random": 0.30,
+		"skills": 0.70
+	},
+	"tiers": [
+		{ "id": 1, "label": "T1", "score_min": 0.00, "score_max": 0.38 },
+		{ "id": 2, "label": "T2", "score_min": 0.38, "score_max": 0.72 },
+		{ "id": 3, "label": "T3", "score_min": 0.72, "score_max": 1.01 }
+	],
+	"reports": [
+		{
+			"id":   "thermodynamic_report",
+			"name": "Thermodynamic Report",
+			"values":  [ 250, 380, 580 ],
+			"xp": { "science": 4, "navigation": 3 }
+		},
+		{
+			"id":   "fauna_report",
+			"name": "Fauna Report",
+			"values":  [ 280, 430, 660 ],
+			"xp": { "biology": 5, "science": 2 }
+		},
+		{
+			"id":   "flora_report",
+			"name": "Flora Report",
+			"values":  [ 250, 380, 590 ],
+			"xp": { "biology": 4, "science": 2 }
+		}
+	]
   }
 }

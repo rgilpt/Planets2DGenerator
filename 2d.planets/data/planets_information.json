@@ -1,0 +1,147 @@
+{
+  "planet_types": {
+	"ARID": {
+	  "display_name": "Arid",
+	  "temperature": "SCORCHING",
+	  "hazard_level": "HIGH",
+	  "landable": true,
+	  "life_detected_chance": 0.0,
+	  "gravity_range": [0.25, 1.85],
+	  "water_range": [0, 8],
+	  "atmosphere_options": [
+		"Thin Carbon Dioxide",
+		"Trace Argon",
+        "Thin Nitrogen-Sulfur Mix"
+	  ],
+	  "atmospheric_pressure_range": [0.01, 0.20],
+	  "fertility_range": [5, 15],
+	  "volcanic_activity": "None",
+	  "anomaly_chance": 0.06,
+	  "description": "Scorched rocky worlds with minimal water and a near-absent atmosphere. Exposed silicate crust, extreme surface temperatures and UV bombardment. Rich in heavy metals and silicates."
+	},
+	"DESERT": {
+	  "display_name": "Desert",
+	  "temperature": "HOT",
+	  "hazard_level": "MODERATE",
+	  "landable": true,
+	  "life_detected_chance": 0.30,
+	  "gravity_range": [0.40, 2.10],
+	  "water_range": [8, 20],
+	  "atmosphere_options": [
+		"Thin Nitrogen Mix",
+		"Nitrogen-Carbon Dioxide Mix",
+        "Thin Argon-Nitrogen Mix"
+	  ],
+	  "atmospheric_pressure_range": [0.10, 0.50],
+	  "fertility_range": [15, 35],
+	  "volcanic_activity": "Minimal",
+	  "anomaly_chance": 0.08,
+	  "description": "Hot, arid rocky planets with sparse water ice at the poles and a thin but stable atmosphere. Primitive microbial life is possible. Dust storms are common."
+	},
+	"OCEANIC": {
+	  "display_name": "Oceanic",
+	  "temperature": "TEMPERATE",
+	  "hazard_level": "LOW",
+	  "landable": true,
+	  "life_detected_chance": 1.0,
+	  "gravity_range": [0.60, 2.30],
+	  "water_range": [80, 98],
+	  "atmosphere_options": [
+		"Nitrogen-Oxygen Mix",
+		"Dense Nitrogen-Oxygen Mix",
+        "Nitrogen-CO2-Oxygen Mix"
+	  ],
+	  "atmospheric_pressure_range": [0.70, 2.00],
+	  "fertility_range": [60, 85],
+	  "volcanic_activity": "None",
+	  "anomaly_chance": 0.12,
+	  "description": "Worlds dominated by global oceans with scattered archipelagos. Thick, breathable atmosphere and abundant marine life. Ideal candidates for colonisation."
+	},
+	"VOLCANIC": {
+	  "display_name": "Volcanic",
+	  "temperature": "EXTREME",
+	  "hazard_level": "EXTREME",
+	  "landable": true,
+	  "life_detected_chance": 0.0,
+	  "gravity_range": [0.70, 2.60],
+	  "water_range": [0, 0],
+	  "atmosphere_options": [
+		"Toxic Sulfur Dioxide",
+		"Dense Sulfur-CO2 Mix",
+        "Chlorine-Sulfur Haze"
+	  ],
+	  "atmospheric_pressure_range": [2.00, 10.00],
+	  "fertility_range": [0, 0],
+	  "volcanic_activity": "Intense",
+	  "anomaly_chance": 0.20,
+	  "description": "Geologically hyperactive worlds with continent-wide lava flows, sulfurous skies and crushing atmospheric pressure. Potentially mineral-rich beneath the crust."
+	},
+	"TERRESTRIAL": {
+	  "display_name": "Terrestrial",
+	  "temperature": "TEMPERATE",
+	  "hazard_level": "LOW",
+	  "landable": true,
+	  "life_detected_chance": 1.0,
+	  "gravity_range": [0.70, 2.80],
+	  "water_range": [50, 75],
+	  "atmosphere_options": [
+		"Nitrogen-Oxygen Mix",
+		"Rich Nitrogen-Oxygen Mix",
+        "Nitrogen-Oxygen-Argon Mix"
+	  ],
+	  "atmospheric_pressure_range": [0.80, 1.40],
+	  "fertility_range": [70, 95],
+	  "volcanic_activity": "None",
+	  "anomaly_chance": 0.10,
+	  "description": "Earth-like worlds with continental landmasses, liquid water oceans and complex biospheres. The rarest and most valuable find. Atmosphere is breathable without EVA suit."
+	},
+	"GAS GIANT": {
+	  "display_name": "Gas Giant",
+	  "temperature": "CRUSHING",
+	  "hazard_level": "EXTREME",
+	  "landable": false,
+	  "life_detected_chance": 0.0,
+	  "gravity_range": [2.50, 7.50],
+	  "water_range": [0, 0],
+	  "atmosphere_options": [
+		"Hydrogen-Helium Mix",
+		"Metallic Hydrogen Layer",
+		"Ammonia Clouds",
+        "Methane-Hydrogen Haze"
+	  ],
+	  "atmospheric_pressure_range": [50.0, 500.0],
+	  "fertility_range": [0, 0],
+	  "volcanic_activity": "None",
+	  "anomaly_chance": 0.18,
+	  "description": "Massive planets of swirling gas with no solid surface. Crushing pressures, extreme gravity and violent storm bands. Orbit-only science operations; no surface landing."
+	},
+	"FROZEN": {
+	  "display_name": "Frozen",
+	  "temperature": "FROZEN",
+	  "hazard_level": "HIGH",
+	  "landable": true,
+	  "life_detected_chance": 0.05,
+	  "gravity_range": [0.08, 1.65],
+	  "water_range": [60, 90],
+	  "atmosphere_options": [
+		"Thin Nitrogen Mix",
+		"Trace Methane-Nitrogen Mix",
+        "Near-Vacuum"
+	  ],
+	  "atmospheric_pressure_range": [0.001, 0.15],
+	  "fertility_range": [0, 5],
+	  "volcanic_activity": "None",
+	  "anomaly_chance": 0.14,
+	  "description": "Ice-locked worlds in the outer reaches of their system. Almost all water is locked as surface ice or buried ocean. Extremely thin or absent atmosphere; sub-zero temperatures."
+	}
+  },
+  "_notes": {
+	"gravity_range": "Surface gravity in Earth g (1.0 = 9.8 m/s²). Controls player movement speed modifier and carry weight.",
+	"water_range": "Surface water coverage in percent (0–100). 0 = dry rock, 100 = fully submerged.",
+	"atmosphere_options": "Possible atmosphere compositions. One is chosen at generation time.",
+	"atmospheric_pressure_range": "Atmospheric pressure relative to Earth sea-level (1.0 = 101.3 kPa). Affects EVA suit O2 consumption rate.",
+	"fertility_range": "Soil / biome fertility index (0–100). Drives resource availability and hydroponics yield modifiers.",
+	"life_detected_chance": "Probability (0.0–1.0) that the planet_stats life_detected flag is set true.",
+	"anomaly_chance": "Probability (0.0–1.0) of an anomaly event occurring during a surface mission."
+  }
+}

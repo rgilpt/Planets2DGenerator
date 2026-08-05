@@ -50,7 +50,8 @@ var actions: ActionComponent
 ## { "high": task_name, "medium": task_name }
 var current_tasks: Dictionary = {}
 
-var _name_label: Label = null
+var _name_label:        Label       = null
+var _name_label_canvas: CanvasLayer = null
 
 ## Combined terrain + wind speed modifier.
 var move_modifiers: MovementModifierComponent
@@ -110,6 +111,33 @@ func _ready() -> void:
 	nav_agent.radius = 6.0
 	ai.spaceship_base = get_parent()
 	ai.start()
+	_restore_from_save()
+
+
+func _restore_from_save() -> void:
+	var saved: Dictionary = Global.crew_save_data.get(npc_id, {})
+	if saved.is_empty():
+		return
+	if skills != null and saved.has("skills"):
+		skills.deserialize(saved["skills"])
+		if inventory != null:
+			inventory.max_weight = InventoryComponent.carry_capacity_for_strength(
+				skills.get_level(SkillComponent.STRENGTH))
+	if vitals != null and saved.has("vitals"):
+		var v: Dictionary = saved["vitals"]
+		vitals.health        = float(v.get("health",        100.0))
+		vitals.food          = float(v.get("food",          100.0))
+		vitals.mood          = float(v.get("mood",          100.0))
+		vitals.daily_stamina = float(v.get("daily_stamina", 100.0))
+
+
+func _process(_delta: float) -> void:
+	if _name_label_canvas == null or _name_label == null or not _name_label.visible:
+		return
+	var vp := get_viewport()
+	if vp == null:
+		return
+	_name_label_canvas.offset = vp.get_canvas_transform() * global_position
 
 
 func _physics_process(_delta: float) -> void:
@@ -275,17 +303,23 @@ func _apply_appearance() -> void:
 
 ## Build a small floating name label above the sprite at runtime.
 ## Hidden by default — shown only while the mouse hovers over the NPC.
+## Uses a CanvasLayer so the label is drawn in screen space (crisp, no camera-zoom blur).
 func _build_name_label() -> void:
-	_name_label                    = Label.new()
+	_name_label_canvas = CanvasLayer.new()
+	_name_label_canvas.layer = 10
+	_name_label_canvas.follow_viewport_enabled = false
+	add_child(_name_label_canvas)
+
+	_name_label = Label.new()
 	_name_label.text               = npc_name
 	_name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_name_label.position           = Vector2(-25.0, -22.0)
-	_name_label.size               = Vector2(50.0,  10.0)
-	_name_label.mouse_filter       = Control.MOUSE_FILTER_IGNORE
-	_name_label.visible            = false
-	_name_label.add_theme_font_size_override("font_size", 7)
+	_name_label.custom_minimum_size  = Vector2(80.0, 0.0)
+	_name_label.position             = Vector2(-40.0, -20.0)
+	_name_label.mouse_filter         = Control.MOUSE_FILTER_IGNORE
+	_name_label.visible              = false
+	_name_label.add_theme_font_size_override("font_size", Global.fs(11))
 	_name_label.add_theme_color_override("font_color", Color(0.85, 0.95, 1.0, 0.9))
-	add_child(_name_label)
+	_name_label_canvas.add_child(_name_label)
 
 
 ## Add a small circular Area2D in the "Interactable" group so the player can
@@ -331,8 +365,8 @@ func _seed_inventory() -> void:
 ## Build 4 compact vitals bars drawn above the name label in world space.
 func _build_vitals_bars() -> void:
 	var bars := _VitalsBars.new()
-	# Position just above the NPC sprite top (~y=-12); bars span 14.5 px upward.
-	bars.position = Vector2(0.0, -26.0)
+	# Position just above the NPC sprite top (~y=-12); bars span ~9 px upward.
+	bars.position = Vector2(0.0, -18.0)
 	add_child(bars)
 	bars.setup(vitals)
 
@@ -343,9 +377,9 @@ class _VitalsBars extends Node2D:
 	## Draws four coloured bar strips above the NPC head.
 	## Redraws whenever any tracked vital changes via signals.
 
-	const BAR_W  := 28.0
-	const BAR_H  :=  2.5
-	const GAP    :=  1.5
+	const BAR_W  := 16.0
+	const BAR_H  :=  1.5
+	const GAP    :=  1.0
 
 	# Order: health, food, instant stamina, daily stamina
 	const _COLORS := [

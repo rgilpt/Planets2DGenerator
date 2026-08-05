@@ -66,7 +66,7 @@ func _build_ui() -> void:
 	_team_btn.text = "TEAM"
 	_team_btn.flat = true
 	_team_btn.custom_minimum_size = Vector2(104, 18)
-	_team_btn.add_theme_font_size_override("font_size", 9)
+	_team_btn.add_theme_font_size_override("font_size", Global.fs(9))
 	_team_btn.add_theme_color_override("font_color",       COLOR_GREEN)
 	_team_btn.add_theme_color_override("font_hover_color", COLOR_CYAN)
 	_team_btn.pressed.connect(_toggle_overlay)
@@ -104,7 +104,7 @@ func _build_ui() -> void:
 	add_btn.text = "+ ADD MEMBER"
 	add_btn.flat = true
 	add_btn.custom_minimum_size = Vector2(0, 18)
-	add_btn.add_theme_font_size_override("font_size", 8)
+	add_btn.add_theme_font_size_override("font_size", Global.fs(8))
 	add_btn.add_theme_color_override("font_color",       COLOR_DIM)
 	add_btn.add_theme_color_override("font_hover_color", COLOR_CYAN)
 	add_btn.pressed.connect(_toggle_picker)
@@ -123,7 +123,7 @@ func _build_ui() -> void:
 	stop_btn.text = "STOP TEAM"
 	stop_btn.flat = true
 	stop_btn.custom_minimum_size = Vector2(0, 18)
-	stop_btn.add_theme_font_size_override("font_size", 8)
+	stop_btn.add_theme_font_size_override("font_size", Global.fs(8))
 	stop_btn.add_theme_color_override("font_color",       COLOR_DANGER)
 	stop_btn.add_theme_color_override("font_hover_color", COLOR_DANGER)
 	stop_btn.pressed.connect(_on_stop_team)
@@ -150,7 +150,7 @@ func _rebuild_members() -> void:
 	if members.is_empty():
 		var empty_lbl := Label.new()
 		empty_lbl.text = "No team"
-		empty_lbl.add_theme_font_size_override("font_size", 8)
+		empty_lbl.add_theme_font_size_override("font_size", Global.fs(8))
 		empty_lbl.add_theme_color_override("font_color", COLOR_DIM)
 		_members_box.add_child(empty_lbl)
 		return
@@ -166,16 +166,16 @@ func _make_member_row(npc: NPC) -> Control:
 	var lbl := Label.new()
 	lbl.text = npc.npc_name
 	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lbl.add_theme_font_size_override("font_size", 8)
+	lbl.add_theme_font_size_override("font_size", Global.fs(8))
 	lbl.add_theme_color_override("font_color", COLOR_LIGHT)
 	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(lbl)
 
 	var remove_btn := Button.new()
-	remove_btn.text = "×"
+	remove_btn.text = "X"
 	remove_btn.flat = true
 	remove_btn.custom_minimum_size = Vector2(14, 14)
-	remove_btn.add_theme_font_size_override("font_size", 9)
+	remove_btn.add_theme_font_size_override("font_size", Global.fs(9))
 	remove_btn.add_theme_color_override("font_color", COLOR_DIM)
 	remove_btn.add_theme_color_override("font_hover_color", COLOR_DANGER)
 	remove_btn.pressed.connect(func() -> void:
@@ -201,7 +201,7 @@ func _rebuild_picker() -> void:
 		btn.text = npc.npc_name
 		btn.flat = true
 		btn.custom_minimum_size = Vector2(0, 16)
-		btn.add_theme_font_size_override("font_size", 8)
+		btn.add_theme_font_size_override("font_size", Global.fs(8))
 		var is_member := npc in in_team
 		btn.add_theme_color_override("font_color",
 			COLOR_GREEN if is_member else COLOR_DIM)

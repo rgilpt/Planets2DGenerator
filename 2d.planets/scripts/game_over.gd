@@ -50,7 +50,7 @@ func _build_ui() -> void:
 	var title := Label.new()
 	title.text = "MISSION TERMINATED"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 22)
+	title.add_theme_font_size_override("font_size", Global.fs(22))
 	title.add_theme_color_override("font_color", COLOR_RED)
 	hdr_box.add_child(title)
 
@@ -58,7 +58,7 @@ func _build_ui() -> void:
 	cause_lbl.text = Global.cause_of_death if not Global.cause_of_death.is_empty() \
 		else "Unknown cause"
 	cause_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	cause_lbl.add_theme_font_size_override("font_size", 10)
+	cause_lbl.add_theme_font_size_override("font_size", Global.fs(10))
 	cause_lbl.add_theme_color_override("font_color", COLOR_WARN)
 	hdr_box.add_child(cause_lbl)
 
@@ -72,7 +72,7 @@ func _build_ui() -> void:
 	var report_hdr := Label.new()
 	report_hdr.text = "MISSION REPORT"
 	report_hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	report_hdr.add_theme_font_size_override("font_size", 9)
+	report_hdr.add_theme_font_size_override("font_size", Global.fs(9))
 	report_hdr.add_theme_color_override("font_color", COLOR_DIM)
 	vbox.add_child(report_hdr)
 
@@ -109,7 +109,7 @@ func _build_ui() -> void:
 	epitaph.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	epitaph.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	epitaph.custom_minimum_size = Vector2(380, 0)
-	epitaph.add_theme_font_size_override("font_size", 9)
+	epitaph.add_theme_font_size_override("font_size", Global.fs(9))
 	epitaph.add_theme_color_override("font_color", COLOR_DIM)
 	vbox.add_child(epitaph)
 
@@ -122,7 +122,7 @@ func _build_ui() -> void:
 	var new_btn := Button.new()
 	new_btn.text = "NEW MISSION"
 	new_btn.custom_minimum_size = Vector2(160, 36)
-	new_btn.add_theme_font_size_override("font_size", 11)
+	new_btn.add_theme_font_size_override("font_size", Global.fs(11))
 	new_btn.add_theme_color_override("font_color", COLOR_CYAN)
 	new_btn.pressed.connect(_on_new_mission)
 	btn_box.add_child(new_btn)
@@ -130,7 +130,7 @@ func _build_ui() -> void:
 	var quit_btn := Button.new()
 	quit_btn.text = "QUIT"
 	quit_btn.custom_minimum_size = Vector2(100, 36)
-	quit_btn.add_theme_font_size_override("font_size", 11)
+	quit_btn.add_theme_font_size_override("font_size", Global.fs(11))
 	quit_btn.add_theme_color_override("font_color", COLOR_DIM)
 	quit_btn.pressed.connect(func() -> void: get_tree().quit())
 	btn_box.add_child(quit_btn)
@@ -143,13 +143,13 @@ func _make_stat_row(label: String, value: String, value_color: Color) -> Control
 	var lbl := Label.new()
 	lbl.text = label
 	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lbl.add_theme_font_size_override("font_size", 10)
+	lbl.add_theme_font_size_override("font_size", Global.fs(10))
 	lbl.add_theme_color_override("font_color", COLOR_LIGHT)
 	row.add_child(lbl)
 
 	var val := Label.new()
 	val.text = value
-	val.add_theme_font_size_override("font_size", 10)
+	val.add_theme_font_size_override("font_size", Global.fs(10))
 	val.add_theme_color_override("font_color", value_color)
 	row.add_child(val)
 

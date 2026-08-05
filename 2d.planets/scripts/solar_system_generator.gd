@@ -130,6 +130,7 @@ var last_generated_seed: int = -1
 signal target_selected(index: int, cost: Dictionary, affordable: bool)
 signal target_cleared
 signal navigation_blocked
+signal system_jumped
 
 var hovered_planet_index := -1
 var target_planet_index  := -1
@@ -170,6 +171,7 @@ func _input(event: InputEvent) -> void:
 			Global.system_seed = randi()
 			seed(Global.system_seed)
 			generate_solar_system()
+			system_jumped.emit()
 		else:
 			_show_nav_blocked()
 
@@ -300,15 +302,13 @@ func _generate_planet(star_type: StarType, slot_index: int) -> Node2D:
 
 func _generate_planet_stats(type_index: int) -> Dictionary:
 	var base: Dictionary
+	# Qualitative fields only — quantitative ranges come from planets_information.json.
 	match type_index:
 		Global.PlanetType.ARID:
 			base = {
 				"planet_type_name": "ARID",
 				"temperature": "SCORCHING",
-				"atmosphere": "Thin Carbon Dioxide",
-				"water_coverage": randi_range(0, 8),
 				"fertility": randi_range(5, 15),
-				"life_detected": false,
 				"volcanic_activity": "None",
 				"hazard_level": "HIGH",
 				"landable": true,
@@ -317,10 +317,7 @@ func _generate_planet_stats(type_index: int) -> Dictionary:
 			base = {
 				"planet_type_name": "DESERT",
 				"temperature": "HOT",
-				"atmosphere": "Thin Nitrogen Mix",
-				"water_coverage": randi_range(8, 20),
 				"fertility": randi_range(15, 35),
-				"life_detected": randf() < 0.3,
 				"volcanic_activity": "Minimal",
 				"hazard_level": "MODERATE",
 				"landable": true,
@@ -329,10 +326,7 @@ func _generate_planet_stats(type_index: int) -> Dictionary:
 			base = {
 				"planet_type_name": "OCEANIC",
 				"temperature": "TEMPERATE",
-				"atmosphere": "Nitrogen-Oxygen Mix",
-				"water_coverage": randi_range(80, 98),
 				"fertility": randi_range(60, 85),
-				"life_detected": true,
 				"volcanic_activity": "None",
 				"hazard_level": "LOW",
 				"landable": true,
@@ -341,10 +335,7 @@ func _generate_planet_stats(type_index: int) -> Dictionary:
 			base = {
 				"planet_type_name": "VOLCANIC",
 				"temperature": "EXTREME",
-				"atmosphere": "Toxic Sulfur Dioxide",
-				"water_coverage": 0,
 				"fertility": 0,
-				"life_detected": false,
 				"volcanic_activity": "Intense",
 				"hazard_level": "EXTREME",
 				"landable": true,
@@ -353,23 +344,16 @@ func _generate_planet_stats(type_index: int) -> Dictionary:
 			base = {
 				"planet_type_name": "TERRESTRIAL",
 				"temperature": "TEMPERATE",
-				"atmosphere": "Nitrogen-Oxygen Mix",
-				"water_coverage": randi_range(50, 75),
 				"fertility": randi_range(70, 95),
-				"life_detected": true,
 				"volcanic_activity": "None",
 				"hazard_level": "LOW",
 				"landable": true,
 			}
 		Global.PlanetType.GAS_GIANT:
-			var gg_subtypes := ["Hydrogen-Helium Mix", "Metallic Hydrogen Layer", "Ammonia Clouds"]
 			base = {
 				"planet_type_name": "GAS GIANT",
 				"temperature": "CRUSHING",
-				"atmosphere": gg_subtypes[randi() % gg_subtypes.size()],
-				"water_coverage": 0,
 				"fertility": 0,
-				"life_detected": false,
 				"volcanic_activity": "None",
 				"hazard_level": "EXTREME",
 				"landable": false,
@@ -378,28 +362,44 @@ func _generate_planet_stats(type_index: int) -> Dictionary:
 			base = {
 				"planet_type_name": "FROZEN",
 				"temperature": "FROZEN",
-				"atmosphere": "Thin Nitrogen Mix",
-				"water_coverage": randi_range(60, 90),
 				"fertility": randi_range(0, 5),
-				"life_detected": randf() < 0.05,
 				"volcanic_activity": "None",
 				"hazard_level": "HIGH",
 				"landable": true,
 			}
-		_: # fallback
+		_:
 			base = {
 				"planet_type_name": "UNKNOWN",
 				"temperature": "UNKNOWN",
-				"atmosphere": "Unknown",
-				"water_coverage": 0,
 				"fertility": 0,
-				"life_detected": false,
 				"volcanic_activity": "None",
 				"hazard_level": "UNKNOWN",
 				"landable": false,
 			}
 	base["profile_signature"] = randf_range(0.05, 0.18)
-	base["gravity"] = snappedf(randf_range(0.4, 1.6), 0.01)
+
+	# Quantitative ranges driven by planets_information.json.
+	var type_name: String = base.get("planet_type_name", "")
+	var info: Dictionary  = Global.planet_info_db.get(type_name, {})
+
+	var g_range: Array = info.get("gravity_range", [0.4, 1.6])
+	base["gravity"] = snappedf(randf_range(float(g_range[0]), float(g_range[1])), 0.01)
+
+	var w_range: Array = info.get("water_range", [0, 0])
+	base["water_coverage"] = randi_range(int(w_range[0]), int(w_range[1]))
+
+	var atmo_opts: Array = info.get("atmosphere_options", ["Unknown"])
+	base["atmosphere"] = atmo_opts[randi() % atmo_opts.size()]
+
+	var p_range: Array = info.get("atmospheric_pressure_range", [0.0, 0.0])
+	base["atmospheric_pressure"] = snappedf(
+		randf_range(float(p_range[0]), float(p_range[1])), 0.01)
+
+	var life_chance: float = float(info.get("life_detected_chance", 0.0))
+	base["life_detected"] = randf() < life_chance
+
+	var anomaly_chance: float = float(info.get("anomaly_chance", 0.05))
+	base["anomaly_detected"] = randf() < anomaly_chance
 	return base
 
 
@@ -567,7 +567,7 @@ func _position_dwarf_pair(dwarfs: Array, au: float) -> void:
 	au_label.name = "AULabel"
 	au_label.text = "%.1f AU" % au
 	au_label.add_theme_color_override("font_color", Color.WHITE)
-	au_label.add_theme_font_size_override("font_size", 10)
+	au_label.add_theme_font_size_override("font_size", Global.fs(10))
 	dwarfs[0].add_child(au_label)
 	au_label.position = Vector2(0, 16)
 
@@ -591,7 +591,7 @@ func _position_planet(planet: Node2D, au: float) -> void:
 	au_label.name = "AULabel"
 	au_label.text = "%.1f AU" % au
 	au_label.add_theme_color_override("font_color", Color.WHITE)
-	au_label.add_theme_font_size_override("font_size", 10)
+	au_label.add_theme_font_size_override("font_size", Global.fs(10))
 	planet.add_child(au_label)
 	au_label.position = Vector2(0, 16)
 

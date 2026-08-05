@@ -26,7 +26,6 @@ var _eq_id: String = ""   # item_data.id, cached for _draw dispatch
 
 
 func _ready() -> void:
-	z_index = 3
 	_eq_id  = item_data.get("id", "")
 	add_to_group("DeployedEquipment")
 
@@ -68,7 +67,7 @@ func _build_sprite() -> void:
 
 func _build_label() -> void:
 	_label = Label.new()
-	_label.add_theme_font_size_override("font_size", 7)
+	_label.add_theme_font_size_override("font_size", Global.fs(7))
 	_label.position             = Vector2(-30.0, 22.0)
 	_label.custom_minimum_size  = Vector2(60.0, 0.0)
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

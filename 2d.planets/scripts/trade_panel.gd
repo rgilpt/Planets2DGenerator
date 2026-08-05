@@ -51,6 +51,12 @@ var _offer_lbl:    Label         = null
 var _receive_lbl:  Label         = null
 var _npc_name_lbl: Label         = null
 
+# NPC vitals display
+var _vitals_bars:  Array[ProgressBar] = []
+var _vitals_conns: Array[Callable]    = []   # signal connections to disconnect on close
+var _speak_btn:    Button             = null
+var _talk_conn:    Callable           = Callable()
+
 
 func _ready() -> void:
 	_build_ui()
@@ -66,10 +72,48 @@ func open(player_inv: InventoryComponent, npc: NPC) -> void:
 	_npc_offer    = {}
 	_npc_offers   = _pick_npc_offers(npc)
 	_npc_name_lbl.text = npc.npc_name.to_upper()
+	_connect_vitals(npc)
+	_refresh_vitals()
+	_connect_talk(npc)
 	_refresh_lists()
 	_refresh_footer()
 	_refresh_team_btn()
+	if _speak_btn != null:
+		_speak_btn.disabled = false
 	visible = true
+
+
+func _connect_vitals(npc: NPC) -> void:
+	_disconnect_vitals()
+	if npc.vitals == null:
+		return
+	var cb := Callable(self, "_refresh_vitals")
+	for sig in [npc.vitals.health_changed, npc.vitals.food_changed,
+				npc.vitals.mood_changed,   npc.vitals.daily_stamina_changed]:
+		sig.connect(cb)
+		_vitals_conns.append(cb)
+
+
+func _disconnect_vitals() -> void:
+	if _npc == null or _npc.vitals == null or _vitals_conns.is_empty():
+		_vitals_conns.clear()
+		return
+	var cb := _vitals_conns[0]
+	for sig in [_npc.vitals.health_changed, _npc.vitals.food_changed,
+				_npc.vitals.mood_changed,   _npc.vitals.daily_stamina_changed]:
+		if sig.is_connected(cb):
+			sig.disconnect(cb)
+	_vitals_conns.clear()
+
+
+func _refresh_vitals(_unused: float = 0.0) -> void:
+	if _npc == null or _npc.vitals == null or _vitals_bars.size() < 4:
+		return
+	var v := _npc.vitals
+	_vitals_bars[0].value = v.health
+	_vitals_bars[1].value = v.food
+	_vitals_bars[2].value = v.mood
+	_vitals_bars[3].value = v.daily_stamina
 
 
 # ── UI construction ────────────────────────────────────────────────────────────
@@ -123,13 +167,13 @@ func _build_ui() -> void:
 	var title := Label.new()
 	title.text = "TRADE  ·"
 	title.add_theme_color_override("font_color", COLOR_KEY)
-	title.add_theme_font_size_override("font_size", 11)
+	title.add_theme_font_size_override("font_size", Global.fs(11))
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	hdr.add_child(title)
 
 	_npc_name_lbl = Label.new()
 	_npc_name_lbl.add_theme_color_override("font_color", COLOR_CYAN)
-	_npc_name_lbl.add_theme_font_size_override("font_size", 12)
+	_npc_name_lbl.add_theme_font_size_override("font_size", Global.fs(12))
 	_npc_name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_npc_name_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	hdr.add_child(_npc_name_lbl)
@@ -137,10 +181,10 @@ func _build_ui() -> void:
 	var close := Button.new()
 	close.text = "  ×  "
 	close.flat = true
-	close.add_theme_font_size_override("font_size", 16)
+	close.add_theme_font_size_override("font_size", Global.fs(16))
 	close.add_theme_color_override("font_color", COLOR_DIM)
 	close.add_theme_color_override("font_hover_color", COLOR_LIGHT)
-	close.pressed.connect(func(): visible = false)
+	close.pressed.connect(func(): _disconnect_vitals(); _disconnect_talk(); visible = false)
 	hdr.add_child(close)
 
 	# ── Separator ──────────────────────────────────────────────────────────────
@@ -148,6 +192,55 @@ func _build_ui() -> void:
 	sep.color = Color(0.20, 0.90, 0.90, 0.15)
 	sep.custom_minimum_size = Vector2(0, 1)
 	root.add_child(sep)
+
+	# ── NPC vitals row ─────────────────────────────────────────────────────────
+	var vitals_row := HBoxContainer.new()
+	vitals_row.add_theme_constant_override("separation", 6)
+	root.add_child(vitals_row)
+
+	const VITAL_COLORS: Array[Color] = [
+		Color(0.85, 0.20, 0.20),   # health  — red
+		Color(0.88, 0.58, 0.15),   # food    — orange
+		Color(0.40, 0.80, 0.55),   # mood    — green
+		Color(0.28, 0.48, 0.90),   # stamina — blue
+	]
+	const VITAL_LABELS: Array[String] = ["HP", "FOOD", "MOOD", "STAM"]
+
+	for i in 4:
+		var stat_box := HBoxContainer.new()
+		stat_box.add_theme_constant_override("separation", 3)
+		stat_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		vitals_row.add_child(stat_box)
+
+		var lbl := Label.new()
+		lbl.text = VITAL_LABELS[i]
+		lbl.add_theme_font_size_override("font_size", Global.fs(7))
+		lbl.add_theme_color_override("font_color", VITAL_COLORS[i].darkened(0.1))
+		lbl.custom_minimum_size = Vector2(32, 0)
+		stat_box.add_child(lbl)
+
+		var bar := ProgressBar.new()
+		bar.min_value = 0.0
+		bar.max_value = 100.0
+		bar.value     = 100.0
+		bar.show_percentage = false
+		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bar.custom_minimum_size = Vector2(0, 6)
+		var bg_sty := StyleBoxFlat.new()
+		bg_sty.bg_color = Color(0.08, 0.10, 0.14)
+		bg_sty.set_corner_radius_all(2)
+		var fill_sty := StyleBoxFlat.new()
+		fill_sty.bg_color = VITAL_COLORS[i]
+		fill_sty.set_corner_radius_all(2)
+		bar.add_theme_stylebox_override("background", bg_sty)
+		bar.add_theme_stylebox_override("fill",       fill_sty)
+		stat_box.add_child(bar)
+		_vitals_bars.append(bar)
+
+	var vitals_sep := ColorRect.new()
+	vitals_sep.color = Color(0.20, 0.90, 0.90, 0.15)
+	vitals_sep.custom_minimum_size = Vector2(0, 1)
+	root.add_child(vitals_sep)
 
 	# ── Two-column inventory area ───────────────────────────────────────────────
 	var cols := HBoxContainer.new()
@@ -173,12 +266,12 @@ func _build_ui() -> void:
 	root.add_child(footer)
 
 	_offer_lbl = Label.new()
-	_offer_lbl.add_theme_font_size_override("font_size", 9)
+	_offer_lbl.add_theme_font_size_override("font_size", Global.fs(9))
 	_offer_lbl.add_theme_color_override("font_color", COLOR_KEY)
 	footer.add_child(_offer_lbl)
 
 	_receive_lbl = Label.new()
-	_receive_lbl.add_theme_font_size_override("font_size", 9)
+	_receive_lbl.add_theme_font_size_override("font_size", Global.fs(9))
 	_receive_lbl.add_theme_color_override("font_color", COLOR_KEY)
 	footer.add_child(_receive_lbl)
 
@@ -188,23 +281,30 @@ func _build_ui() -> void:
 
 	_status_lbl = Label.new()
 	_status_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_status_lbl.add_theme_font_size_override("font_size", 9)
+	_status_lbl.add_theme_font_size_override("font_size", Global.fs(9))
 	_status_lbl.add_theme_color_override("font_color", COLOR_VALUE)
 	btn_row.add_child(_status_lbl)
 
 	_team_btn = Button.new()
 	_team_btn.text = "TEAM CARRY"
 	_team_btn.flat = false
-	_team_btn.add_theme_font_size_override("font_size", 10)
+	_team_btn.add_theme_font_size_override("font_size", Global.fs(10))
 	_team_btn.pressed.connect(_on_team_carry_pressed)
 	btn_row.add_child(_team_btn)
 
 	_trade_btn = Button.new()
 	_trade_btn.text = "PROPOSE TRADE"
 	_trade_btn.flat = false
-	_trade_btn.add_theme_font_size_override("font_size", 10)
+	_trade_btn.add_theme_font_size_override("font_size", Global.fs(10))
 	_trade_btn.pressed.connect(_on_trade_pressed)
 	btn_row.add_child(_trade_btn)
+
+	_speak_btn = Button.new()
+	_speak_btn.text = "SPEAK"
+	_speak_btn.flat = false
+	_speak_btn.add_theme_font_size_override("font_size", Global.fs(10))
+	_speak_btn.pressed.connect(_on_speak_pressed)
+	btn_row.add_child(_speak_btn)
 
 
 func _build_column(parent: HBoxContainer, heading: String) -> VBoxContainer:
@@ -217,7 +317,7 @@ func _build_column(parent: HBoxContainer, heading: String) -> VBoxContainer:
 	var lbl := Label.new()
 	lbl.text = heading
 	lbl.add_theme_color_override("font_color", COLOR_KEY)
-	lbl.add_theme_font_size_override("font_size", 9)
+	lbl.add_theme_font_size_override("font_size", Global.fs(9))
 	col.add_child(lbl)
 
 	var sep := ColorRect.new()
@@ -266,7 +366,7 @@ func _placeholder(box: VBoxContainer, msg: String) -> void:
 	var lbl := Label.new()
 	lbl.text = msg
 	lbl.add_theme_color_override("font_color", COLOR_DIM)
-	lbl.add_theme_font_size_override("font_size", 9)
+	lbl.add_theme_font_size_override("font_size", Global.fs(9))
 	box.add_child(lbl)
 
 
@@ -298,7 +398,7 @@ func _add_row(box: VBoxContainer, item: Dictionary, is_player_side: bool) -> voi
 	btn.text = "%s  ×%d" % [item.get("name", "?"), item.get("quantity", 1)]
 	btn.flat = true
 	btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	btn.add_theme_font_size_override("font_size", 9)
+	btn.add_theme_font_size_override("font_size", Global.fs(9))
 	btn.add_theme_color_override("font_color", COLOR_LIGHT)
 	btn.add_theme_color_override("font_hover_color", COLOR_CYAN)
 	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -411,6 +511,49 @@ func _refresh_team_btn() -> void:
 	else:
 		_team_btn.text = "TEAM CARRY"
 		_team_btn.remove_theme_color_override("font_color")
+
+
+# ── Speak ─────────────────────────────────────────────────────────────────────
+
+func _connect_talk(npc: NPC) -> void:
+	_disconnect_talk()
+	if npc.social == null:
+		return
+	_talk_conn = func(other: CharacterBody2D, _ctx: String, mood_delta: float) -> void:
+		_on_npc_talked(other, mood_delta)
+	npc.social.talked_to.connect(_talk_conn)
+
+
+func _disconnect_talk() -> void:
+	if _npc == null or _npc.social == null or not _talk_conn.is_valid():
+		_talk_conn = Callable()
+		return
+	if _npc.social.talked_to.is_connected(_talk_conn):
+		_npc.social.talked_to.disconnect(_talk_conn)
+	_talk_conn = Callable()
+
+
+func _on_speak_pressed() -> void:
+	if _npc == null or _npc.social == null:
+		return
+	_npc.social.force_social_talk()
+	_speak_btn.disabled = true
+	# Re-enable after 3 s — long enough for the expression bubble to finish.
+	get_tree().create_timer(3.0).timeout.connect(
+		func() -> void:
+			if is_instance_valid(_speak_btn):
+				_speak_btn.disabled = false)
+
+
+func _on_npc_talked(_other: CharacterBody2D, mood_delta: float) -> void:
+	if _status_lbl == null:
+		return
+	if mood_delta >= 0.0:
+		_status_lbl.add_theme_color_override("font_color", COLOR_VALUE)
+		_status_lbl.text = "+%.0f mood — friendly exchange" % mood_delta
+	else:
+		_status_lbl.add_theme_color_override("font_color", COLOR_DANGER)
+		_status_lbl.text = "%.0f mood — tense exchange" % mood_delta
 
 
 # ── NPC offer generation ──────────────────────────────────────────────────────

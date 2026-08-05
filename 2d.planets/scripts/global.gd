@@ -6,9 +6,11 @@ const NPCS_PATH              := "res://data/npcs.json"
 const ITEMS_PATH             := "res://data/items.json"
 const TASKS_PATH             := "res://data/tasks.json"
 const PLANET_RESOURCES_PATH  := "res://data/planet_resources.json"
+const PLANET_INFO_PATH       := "res://data/planets_information.json"
 const TECH_TREE_PATH         := "res://data/tech_tree.json"
 const PLAYER_DATA_PATH       := "user://player.json"
 const BALANCE_PATH           := "res://data/balance.json"
+const UI_PATH                := "res://data/ui.json"
 
 # ── Balance / difficulty ──────────────────────────────────────────────────────
 ## Raw dictionary loaded from the active balance JSON file.
@@ -31,6 +33,12 @@ var female = false
 var torso:int = 0
 
 var shoes_color = Color.WEB_GRAY
+
+## Loaded from data/ui.json — list of { label, scale } entries.
+var ui_options: Array = []
+
+## Active scale multiplier; set by the player in the Customize screen.
+var ui_scale: float = 1.0
 
 
 ## Personal items carried by the player (picked up during exploration).
@@ -62,6 +70,7 @@ var tasks_db: Array = []
 ## Loaded from res://data/planet_resources.json at startup.
 ## Keyed by planet_type_name (e.g. "ARID"). Each value: { level_1, level_2, level_3 }
 var planet_resources_db: Dictionary = {}
+var planet_info_db: Dictionary = {}      ## keyed by planet_type_name, loaded from planets_information.json
 
 ## Survey results cache. Key: "system_seed:planet_index" → Array of {name, level}.
 ## Populated by survey_planet(); persists for the session.
@@ -79,9 +88,26 @@ var tech_category_affinities: Dictionary = {}
 ## Tech ids that have been fully researched this session.
 var completed_research: Array[String] = []
 
+## Generated science papers available for the research puzzle.
+## Each entry: {uid, tier, science_type, west_type, value, links, rotation}
+var science_papers: Array = []
+
 ## Cumulative ship profile signature (0.0–1.0). Raised by active transmissions
 ## and high-risk research; passive science does not increase it.
 var profile_signature: float = 0.0
+
+## Global crew order: when true all NPCs should navigate to a cryogenics pod
+## and wait there.  Set via the CRYO ORDER button on the spacecraft HUD, or
+## triggered automatically when the player stands in the meeting zone.
+var go_to_cryogenics: bool = false
+
+## True while the player (and NPC crew) are on a planet surface (world.tscn).
+## Set in world.gd _ready(); cleared in ascend_shuttle() before returning.
+var player_on_surface: bool = false
+
+## True when the shuttle is physically docked in the shuttle bay.
+## Set false the moment the manifest confirms boarding; set true when spacecraft_base loads.
+var shuttle_on_board: bool = true
 
 ## Running count of actions performed (action_id → count).
 ## Increment via record_action() so ai.gd can check research requirements.
@@ -94,8 +120,25 @@ func _ready() -> void:
 	_load_items()
 	_load_tasks()
 	_load_planet_resources()
+	_load_planet_info()
 	_load_tech_tree()
+	_load_shuttle_manifest()
+	_load_ui()
 	load_player_data()
+	apply_ui_scale()
+
+
+func _load_ui() -> void:
+	var file := FileAccess.open(UI_PATH, FileAccess.READ)
+	if file == null:
+		push_error("Global: cannot open ui file: " + UI_PATH)
+		return
+	var parsed = JSON.parse_string(file.get_as_text())
+	file.close()
+	if not parsed is Dictionary:
+		push_error("Global: ui.json root must be a dictionary")
+		return
+	ui_options = parsed.get("text_size_options", [])
 
 
 ## Load a balance JSON file and apply it.
@@ -187,6 +230,20 @@ func _load_planet_resources() -> void:
 	print("Global: loaded planet resources for %d planet types" % planet_resources_db.size())
 
 
+func _load_planet_info() -> void:
+	var file := FileAccess.open(PLANET_INFO_PATH, FileAccess.READ)
+	if file == null:
+		push_error("Global: cannot open %s (error %d)" % [PLANET_INFO_PATH, FileAccess.get_open_error()])
+		return
+	var parsed = JSON.parse_string(file.get_as_text())
+	file.close()
+	if typeof(parsed) != TYPE_DICTIONARY:
+		push_error("Global: planets_information.json root must be a dictionary")
+		return
+	planet_info_db = (parsed.get("planet_types", {}) as Dictionary).duplicate(true)
+	print("Global: loaded planet info for %d planet types" % planet_info_db.size())
+
+
 func _load_tech_tree() -> void:
 	var file := FileAccess.open(TECH_TREE_PATH, FileAccess.READ)
 	if file == null:
@@ -275,6 +332,13 @@ func is_planet_surveyed(planet_index: int) -> bool:
 	return surveyed_planets.has("%d:%d" % [system_seed, planet_index])
 
 
+func apply_ui_scale() -> void:
+	pass  # font sizes are scaled via fs(); content_scale_factor is not used
+
+func fs(n: int) -> int:
+	return int(n * ui_scale)
+
+
 func save_player_data() -> void:
 	var data := {
 		"hair_style":   hair_style,
@@ -285,6 +349,7 @@ func save_player_data() -> void:
 		"top_color":    { "r": top_color.r,    "g": top_color.g,    "b": top_color.b,    "a": top_color.a    },
 		"bottom":       bottom,
 		"bottom_color": { "r": bottom_color.r, "g": bottom_color.g, "b": bottom_color.b, "a": bottom_color.a },
+		"ui_scale":     ui_scale,
 	}
 	var file := FileAccess.open(PLAYER_DATA_PATH, FileAccess.WRITE)
 	if file == null:
@@ -317,6 +382,7 @@ func load_player_data() -> void:
 	var bc: Variant = parsed.get("bottom_color", {})
 	top_color    = Color(float(tc.get("r", 1.0)), float(tc.get("g", 1.0)), float(tc.get("b", 1.0)), float(tc.get("a", 1.0)))
 	bottom_color = Color(float(bc.get("r", 1.0)), float(bc.get("g", 1.0)), float(bc.get("b", 1.0)), float(bc.get("a", 1.0)))
+	ui_scale     = float(parsed.get("ui_scale", 1.0))
 	print("Global: player data loaded from %s" % PLAYER_DATA_PATH)
 
 
@@ -512,6 +578,27 @@ func cache_surface_equipment(planet_index: int, data: Array) -> void:
 func get_surface_equipment(planet_index: int) -> Array:
 	return surface_equipment_cache.get(system_seed, {}).get(planet_index, [])
 
+# ── NPC save state cache ──────────────────────────────────────────────────────
+# Populated by SaveManager.load_game() before the scene reloads.
+# NPC._restore_from_save() reads from here in _ready().
+# Key: npc_id (int) → { "vitals": {...}, "skills": {...} }
+var crew_save_data: Dictionary = {}
+
+# ── Atmospheric samples collected per planet ───────────────────────────────────
+# Outer key: system_seed (int), inner key: planet_index (int) → Array[int] of tier IDs.
+var planet_atmo_samples: Dictionary = {}
+
+func get_atmo_samples(planet_index: int) -> Array:
+	return planet_atmo_samples.get(system_seed, {}).get(planet_index, [])
+
+func add_atmo_sample(planet_index: int, tier_id: int) -> void:
+	if not planet_atmo_samples.has(system_seed):
+		planet_atmo_samples[system_seed] = {}
+	var sys: Dictionary = planet_atmo_samples[system_seed]
+	if not sys.has(planet_index):
+		sys[planet_index] = []
+	sys[planet_index].append(tier_id)
+
 # ── Fuel ──────────────────────────────────────────────────────────────────────
 signal fuel_changed
 
@@ -537,10 +624,14 @@ func calc_travel_cost(from_au: float, to_au: float) -> Dictionary:
 
 
 func can_travel(from_au: float, to_au: float) -> bool:
+	if not shuttle_on_board:
+		return false  # shuttle is not in the bay
 	return chemical_fuel >= calc_travel_cost(from_au, to_au)["chemical"]
 
 
 func can_jump() -> bool:
+	if not shuttle_on_board:
+		return false  # shuttle is not in the bay
 	return exotic_matter >= JUMP_EXOTIC_COST and dark_energy >= JUMP_DARK_COST
 
 
@@ -569,7 +660,7 @@ var ship_storage: Array = [
 	{ "name": "EVA Suit",            "category": "EQUIPMENT", "quantity": 8,  "unit": "units", "weight": 12, "slot_size": [1, 2] },
 	{ "name": "Repair Kit",          "category": "EQUIPMENT", "quantity": 10, "unit": "units", "weight": 5,  "slot_size": [1, 1] },
 	{ "name": "Atmospheric Sampler", "category": "EQUIPMENT", "quantity": 3,  "unit": "units", "weight": 8,  "slot_size": [1, 1] },
-	{ "name": "Portable Miner",      "category": "EQUIPMENT", "quantity": 1,  "unit": "units", "weight": 80, "slot_size": [3, 3], "id": "portable_miner"      },
+	{ "name": "Portable Miner",      "category": "EQUIPMENT", "quantity": 1,  "unit": "units", "weight": 50, "slot_size": [3, 3], "id": "portable_miner"      },
 	{ "name": "Large Batteries",     "category": "EQUIPMENT", "quantity": 4,  "unit": "units", "weight": 40, "slot_size": [1, 2], "id": "large_batteries"     },
 	{ "name": "Portable Solar Panel","category": "EQUIPMENT", "quantity": 10, "unit": "units", "weight": 14, "slot_size": [2, 1], "id": "portable_solar_panel" },
 	# ── Resources ──
@@ -584,27 +675,30 @@ var ship_storage: Array = [
 #   category : "EQUIPMENT" | "PERSONNEL" | "RESOURCES"
 #   weight   : cargo units consumed per item (used for capacity bar)
 const SHUTTLE_MAX_CAPACITY := 800
+const SHUTTLE_MANIFEST_PATH := "res://data/standard_shuttle_manifest.json"
 
-var shuttle_inventory: Array = [
-	# ── Equipment ──
-	# slot_size: [cols, rows] — [1,2] items are twice as tall in the slot grid
-	{ "name": "Geological Scanner",  "category": "EQUIPMENT", "quantity": 2,  "unit": "units", "weight": 10, "slot_size": [1, 1] },
-	{ "name": "Sculpting Tools",     "category": "EQUIPMENT", "quantity": 1,  "unit": "units", "weight":  4, "slot_size": [1, 1], "id": "sculpting_tools" },
-	{ "name": "EVA Suit",            "category": "EQUIPMENT", "quantity": 4,  "unit": "units", "weight": 12, "slot_size": [1, 2] },
-	{ "name": "Repair Kit",          "category": "EQUIPMENT", "quantity": 3,  "unit": "units", "weight": 5,  "slot_size": [1, 1] },
-	{ "name": "Atmospheric Sampler", "category": "EQUIPMENT", "quantity": 1,  "unit": "units", "weight": 8,  "slot_size": [1, 1] },
-	{ "name": "Large Batteries",     "category": "EQUIPMENT", "quantity": 2,  "unit": "units", "weight": 40, "slot_size": [1, 2], "id": "large_batteries"     },
-	{ "name": "Portable Solar Panel","category": "EQUIPMENT", "quantity": 5,  "unit": "units", "weight": 14, "slot_size": [2, 1], "id": "portable_solar_panel" },
-	{ "name": "Portable Miner",      "category": "EQUIPMENT", "quantity": 1,  "unit": "units", "weight": 80, "slot_size": [3, 3], "id": "portable_miner"      },
-	# ── Personnel ──
-	{ "name": "Scientist",           "category": "PERSONNEL", "quantity": 3,  "unit": "crew",  "weight": 1  },
-	{ "name": "Engineer",            "category": "PERSONNEL", "quantity": 2,  "unit": "crew",  "weight": 1  },
-	{ "name": "Medic",               "category": "PERSONNEL", "quantity": 1,  "unit": "crew",  "weight": 1  },
-	# ── Resources ──
-	# container_type: "liquid" | "solid" | "gas"
-	# stackable: true means multiple packs are shown as a single stacked slot
-	{ "name": "Xenon Propellant",    "category": "RESOURCES", "quantity": 120, "unit": "L",    "weight": 1,  "container_type": "liquid", "stackable": false },
-	{ "name": "Water",               "category": "RESOURCES", "quantity": 80,  "unit": "L",    "weight": 1,  "container_type": "liquid", "stackable": false },
-	{ "name": "Oxygen Tanks",        "category": "RESOURCES", "quantity": 60,  "unit": "L",    "weight": 1,  "container_type": "gas",    "stackable": false },
-	{ "name": "Food Rations",        "category": "RESOURCES", "quantity": 24,  "unit": "packs","weight": 2,  "container_type": "solid",  "stackable": true  },
-]
+var shuttle_inventory: Array = []
+
+## Persistent room damage. room_id → float 0.0 (intact) … 1.0 (destroyed).
+## Populated by DisasterManager micro_meteorite events; reduced by engineer repair.
+var room_damage: Dictionary = {}
+
+## Per-room oxygen level. room_id → float 0.0 (vacuum) … 100.0 (breathable).
+## Drains while room_damage > 0; refills from life support once repaired.
+var room_oxygen: Dictionary = {}
+
+## Skill levels chosen during new-game skill allocation. skill_name → level (1–6).
+## Consumed by player.gd _ready() and cleared immediately after.
+var player_start_skills: Dictionary = {}
+
+func _load_shuttle_manifest() -> void:
+	var file := FileAccess.open(SHUTTLE_MANIFEST_PATH, FileAccess.READ)
+	if file == null:
+		push_error("Global: cannot open shuttle manifest: " + SHUTTLE_MANIFEST_PATH)
+		return
+	var parsed = JSON.parse_string(file.get_as_text())
+	file.close()
+	if not parsed is Dictionary or not parsed.has("items"):
+		push_error("Global: shuttle manifest JSON must have an 'items' array")
+		return
+	shuttle_inventory = parsed["items"]

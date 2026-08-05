@@ -22,37 +22,46 @@ const EXPR_TALKING    := Rect2( 0, 0, 16, 16)
 const EXPR_ADMIRATION := Rect2(16, 0, 16, 16)
 const EXPR_INSULT     := Rect2(32, 0, 16, 16)
 
-const BUBBLE_OFFSET   := Vector2(0, -28)
-const BUBBLE_SCALE    := Vector2(1.0, 1.0)
-const BUBBLE_DURATION := 2.5
+const BUBBLE_OFFSET := Vector2(0, -10)
+const BUBBLE_SCALE  := Vector2(1.0, 1.0)
+var BUBBLE_DURATION: float = 2.5
 
 signal talked_to(other: CharacterBody2D, context: String, mood_delta: float)
 
 ## Pixels — how close two characters need to be for a conversation to happen.
 const TALK_RANGE := 48.0
 
-## Probability the interaction is positive (mood increases).
-const P_POSITIVE_WORK   := 0.50
-const P_POSITIVE_SOCIAL := 0.85
+var P_POSITIVE_WORK:   float = 0.50
+var P_POSITIVE_SOCIAL: float = 0.85
 
-## Mood delta ranges (magnitudes — sign is applied based on the roll).
-const WORK_POS_MIN   :=  2.0
-const WORK_POS_MAX   :=  8.0
-const WORK_NEG_MIN   :=  2.0
-const WORK_NEG_MAX   :=  5.0
-const SOCIAL_POS_MIN :=  5.0
-const SOCIAL_POS_MAX := 15.0
-const SOCIAL_NEG_MIN :=  1.0
-const SOCIAL_NEG_MAX :=  4.0
+var WORK_POS_MIN:   float =  2.0
+var WORK_POS_MAX:   float =  8.0
+var WORK_NEG_MIN:   float =  2.0
+var WORK_NEG_MAX:   float =  5.0
+var SOCIAL_POS_MIN: float =  5.0
+var SOCIAL_POS_MAX: float = 15.0
+var SOCIAL_NEG_MIN: float =  1.0
+var SOCIAL_NEG_MAX: float =  4.0
 
-## Real-second gap between autonomous talk attempts (randomised each time).
-const INTERVAL_MIN := 30.0
-const INTERVAL_MAX := 60.0
+var INTERVAL_MIN: float = 30.0
+var INTERVAL_MAX: float = 60.0
 
 var _timer: float = 0.0
 
 
 func _ready() -> void:
+	P_POSITIVE_WORK   = Global.bget("mood", "talk_work_positive_prob",   P_POSITIVE_WORK)
+	P_POSITIVE_SOCIAL = Global.bget("mood", "talk_social_positive_prob", P_POSITIVE_SOCIAL)
+	WORK_POS_MIN      = Global.bget("mood", "talk_work_pos_min",         WORK_POS_MIN)
+	WORK_POS_MAX      = Global.bget("mood", "talk_work_pos_max",         WORK_POS_MAX)
+	WORK_NEG_MIN      = Global.bget("mood", "talk_work_neg_min",         WORK_NEG_MIN)
+	WORK_NEG_MAX      = Global.bget("mood", "talk_work_neg_max",         WORK_NEG_MAX)
+	SOCIAL_POS_MIN    = Global.bget("mood", "talk_social_pos_min",       SOCIAL_POS_MIN)
+	SOCIAL_POS_MAX    = Global.bget("mood", "talk_social_pos_max",       SOCIAL_POS_MAX)
+	SOCIAL_NEG_MIN    = Global.bget("mood", "talk_social_neg_min",       SOCIAL_NEG_MIN)
+	SOCIAL_NEG_MAX    = Global.bget("mood", "talk_social_neg_max",       SOCIAL_NEG_MAX)
+	INTERVAL_MIN      = Global.bget("mood", "talk_interval_min",         INTERVAL_MIN)
+	INTERVAL_MAX      = Global.bget("mood", "talk_interval_max",         INTERVAL_MAX)
 	# Stagger so all NPCs don't fire at the same moment.
 	_timer = randf_range(INTERVAL_MIN, INTERVAL_MAX)
 
@@ -134,29 +143,46 @@ func _try_talk(context: String) -> void:
 
 
 func _nearest_crew_member(actor: CharacterBody2D) -> CharacterBody2D:
-	var best: CharacterBody2D = null
-	var best_dist := TALK_RANGE
-
+	# Collect all candidates within talk range.
+	var candidates: Array = []
 	for node in actor.get_tree().get_nodes_in_group("crew_npc"):
 		var body := node as CharacterBody2D
 		if body == null or body == actor:
 			continue
 		var d := body.global_position.distance_to(actor.global_position)
-		if d < best_dist:
-			best_dist = d
-			best = body
-
-	# Also consider the player if they are close enough.
+		if d < TALK_RANGE:
+			candidates.append({"body": body, "dist": d})
 	for node in actor.get_tree().get_nodes_in_group("Player"):
 		var body := node as CharacterBody2D
 		if body == null:
 			continue
 		var d := body.global_position.distance_to(actor.global_position)
-		if d < best_dist:
-			best_dist = d
-			best = body
+		if d < TALK_RANGE:
+			candidates.append({"body": body, "dist": d})
 
-	return best
+	if candidates.is_empty():
+		return null
+
+	# Sort nearest first, then return the first one with clear line of sight.
+	candidates.sort_custom(func(a, b): return a.dist < b.dist)
+	var space_state := actor.get_world_2d().direct_space_state
+	for c in candidates:
+		if _has_line_of_sight(space_state, actor, c.body):
+			return c.body
+	return null
+
+
+## Returns true when no wall stands between from_body and to_body.
+## Uses collision mask 1 (wall layer only) so NPCs/player are transparent to the ray.
+func _has_line_of_sight(space_state: PhysicsDirectSpaceState2D,
+		from_body: CharacterBody2D, to_body: CharacterBody2D) -> bool:
+	var query := PhysicsRayQueryParameters2D.create(
+		from_body.global_position,
+		to_body.global_position,
+		1,                     # mask: only layer 1 (walls / StaticBody2D)
+		[from_body.get_rid()]  # exclude the caster itself
+	)
+	return space_state.intersect_ray(query).is_empty()
 
 
 func _show_expression_on(target: Node2D, region: Rect2) -> void:

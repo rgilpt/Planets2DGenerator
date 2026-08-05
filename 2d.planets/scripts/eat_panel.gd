@@ -22,19 +22,19 @@ const COLOR_WARN   := Color(1.00, 0.70, 0.20, 1.0)
 const COLOR_DANGER := Color(1.00, 0.30, 0.25, 1.0)
 
 ## Amount of food restored by a standard meal.
-const BASE_FOOD_RESTORE  := 40.0
+const BASE_FOOD_RESTORE := 40.0
 ## Extra food from Torres's cooking.
-const TORRES_FOOD_BONUS  := 10.0
+const TORRES_FOOD_BONUS := 10.0
 ## Mood restored by any meal (eating together is good for morale).
-const BASE_MOOD_RESTORE  :=  5.0
+var BASE_MOOD_RESTORE: float =  5.0
 ## Extra mood from Torres's cooking.
-const TORRES_MOOD_BONUS  :=  8.0
+var TORRES_MOOD_BONUS: float =  8.0
 ## Mood restored by a non-alcoholic drink.
-const BASE_DRINK_MOOD    := 12.0
+var BASE_DRINK_MOOD:   float = 12.0
 
 var _vitals:       VitalsComponent = null
 var _food_restore: float = BASE_FOOD_RESTORE
-var _mood_restore: float = BASE_MOOD_RESTORE
+var _mood_restore: float = 5.0
 var _label:        String = "Galley"
 var _elapsed:      float  = 0.0
 var _done:         bool   = false
@@ -82,6 +82,10 @@ func start_drink(vitals: VitalsComponent, mood_restore: float,
 
 
 func _ready() -> void:
+	BASE_MOOD_RESTORE = Global.bget("mood", "eat_mood_restore",   BASE_MOOD_RESTORE)
+	TORRES_MOOD_BONUS = Global.bget("mood", "chef_quality_bonus", TORRES_MOOD_BONUS)
+	BASE_DRINK_MOOD   = Global.bget("mood", "drink_mood_restore", BASE_DRINK_MOOD)
+	_mood_restore     = BASE_MOOD_RESTORE
 	set_process(false)
 	visible = false
 
@@ -193,7 +197,7 @@ func _build_ui() -> void:
 	_icon_lbl = Label.new()
 	_icon_lbl.text = "〰" if _is_drink else "▲"
 	_icon_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_icon_lbl.add_theme_font_size_override("font_size", 22)
+	_icon_lbl.add_theme_font_size_override("font_size", Global.fs(22))
 	_icon_lbl.add_theme_color_override("font_color", Color(accent, 0.85))
 	vbox.add_child(_icon_lbl)
 
@@ -201,14 +205,14 @@ func _build_ui() -> void:
 	var title := Label.new()
 	title.text = "HAVING A DRINK" if _is_drink else "EATING"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 13)
+	title.add_theme_font_size_override("font_size", Global.fs(13))
 	title.add_theme_color_override("font_color", COLOR_CYAN)
 	vbox.add_child(title)
 
 	var subtitle := Label.new()
 	subtitle.text = _label
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	subtitle.add_theme_font_size_override("font_size", 8)
+	subtitle.add_theme_font_size_override("font_size", Global.fs(8))
 	subtitle.add_theme_color_override("font_color", COLOR_DIM)
 	vbox.add_child(subtitle)
 
@@ -242,7 +246,7 @@ func _build_ui() -> void:
 	_status_lbl = Label.new()
 	_status_lbl.text = "Cannot interrupt." if _is_drink else "Cannot interrupt meal."
 	_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_status_lbl.add_theme_font_size_override("font_size", 8)
+	_status_lbl.add_theme_font_size_override("font_size", Global.fs(8))
 	_status_lbl.add_theme_color_override("font_color", COLOR_WARN)
 	vbox.add_child(_status_lbl)
 
@@ -269,7 +273,7 @@ func _make_stat_label(text: String, color: Color) -> Label:
 	var lbl := Label.new()
 	lbl.text = text
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl.add_theme_font_size_override("font_size", 8)
+	lbl.add_theme_font_size_override("font_size", Global.fs(8))
 	lbl.add_theme_color_override("font_color", color)
 	return lbl
 

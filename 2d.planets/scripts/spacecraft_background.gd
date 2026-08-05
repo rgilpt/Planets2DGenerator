@@ -38,6 +38,9 @@ var planet_texture: Texture2D = null
 ## Driven by SpacecraftBase during transit: 1.0 = full size, 0.0 = invisible.
 var planet_scale: float = 1.0
 
+## Hyperspace jump animation: 0 = normal stars, 1 = full streak + white flash.
+var star_flash_t: float = 0.0
+
 var _rng := RandomNumberGenerator.new()
 
 
@@ -79,57 +82,57 @@ func _draw() -> void:
 		var st := _rng.randf()
 		var sc: Color
 		if st < 0.55:
-			sc = Color(sb, sb, minf(1.0, sb * 1.06))           # white-blue
+			sc = Color(sb, sb, minf(1.0, sb * 1.06))
 		elif st < 0.75:
-			sc = Color(minf(1.0, sb * 1.08), sb * 0.90, sb * 0.70)   # warm yellow
+			sc = Color(minf(1.0, sb * 1.08), sb * 0.90, sb * 0.70)
 		else:
-			sc = Color(sb * 0.86, sb * 0.88, minf(1.0, sb * 1.12))   # blue-white
-		draw_circle(Vector2(sx, sy), sr, sc)
+			sc = Color(sb * 0.86, sb * 0.88, minf(1.0, sb * 1.12))
+		if star_flash_t > 0.0:
+			var streak := sr + star_flash_t * 55.0
+			var sc2    := sc.lerp(Color(1.0, 1.0, 1.0, sb), star_flash_t)
+			draw_line(Vector2(sx - streak, sy), Vector2(sx + streak, sy), sc2, sr * 2.0)
+		else:
+			draw_circle(Vector2(sx, sy), sr, sc)
 
 	# ── 4. Planet ─────────────────────────────────────────────────────────────
 	var pt := int(Global.planet_type)
-	if pt < 0 or pt >= PLANET_PALETTES.size():
-		return
-
-	var pal    := PLANET_PALETTES[pt]
-	var atmo_c : Color = pal[2]
-
-	# Large planet centred in the lower-right quadrant, partially off-screen.
 	var pr  := h * 0.76 * planet_scale
 	var pc  := Vector2(w * 0.80, h * 0.80)
-	if pr < 1.0:
-		return
+	if pt >= 0 and pt < PLANET_PALETTES.size() and pr >= 1.0:
+		var pal    := PLANET_PALETTES[pt]
+		var atmo_c : Color = pal[2]
 
-	# Atmosphere halo drawn first so the planet texture covers its inner part,
-	# leaving only the outer glow visible around the limb.
-	for i in 8:
-		var t     := float(i) / 8.0
-		var extra := 3.0 + t * pr * 0.11
-		draw_circle(pc, pr + extra,
-				Color(atmo_c.r, atmo_c.g, atmo_c.b, 0.22 * (1.0 - t * t)))
+		# Atmosphere halo drawn first so the planet texture covers its inner part.
+		for i in 8:
+			var t     := float(i) / 8.0
+			var extra := 3.0 + t * pr * 0.11
+			draw_circle(pc, pr + extra,
+					Color(atmo_c.r, atmo_c.g, atmo_c.b, 0.22 * (1.0 - t * t)))
 
-	# Planet body — actual generated texture when available, simple fallback otherwise.
-	if planet_texture != null:
-		# The texture already has diffuse lighting, specular, limb darkening,
-		# and atmosphere rim baked in — no night shadow overlay needed.
-		var tex_rect := Rect2(pc - Vector2(pr, pr), Vector2(pr * 2.0, pr * 2.0))
-		draw_texture_rect(planet_texture, tex_rect, false)
-	else:
-		var base_c : Color = pal[0]
-		var feat_c : Color = pal[1]
-		draw_circle(pc, pr, base_c)
-		if pt == 5:
-			_draw_gas_bands(pc, pr, base_c, feat_c)
+		# Planet body.
+		if planet_texture != null:
+			var tex_rect := Rect2(pc - Vector2(pr, pr), Vector2(pr * 2.0, pr * 2.0))
+			draw_texture_rect(planet_texture, tex_rect, false)
 		else:
-			_draw_surface_blobs(pc, pr, feat_c)
-		# Night-side shadow only needed for the procedural fallback.
-		var night_c : Color = pal[3]
-		for i in 10:
-			var t  := float(i + 1) / 10.0
-			var ox := -pr * (0.02 + t * 0.52)
-			var a  := 0.05 + t * 0.40
-			draw_circle(pc + Vector2(ox, 0.0), pr * (1.0 - t * 0.02),
-					Color(night_c.r, night_c.g, night_c.b, a))
+			var base_c : Color = pal[0]
+			var feat_c : Color = pal[1]
+			draw_circle(pc, pr, base_c)
+			if pt == 5:
+				_draw_gas_bands(pc, pr, base_c, feat_c)
+			else:
+				_draw_surface_blobs(pc, pr, feat_c)
+			var night_c : Color = pal[3]
+			for i in 10:
+				var t  := float(i + 1) / 10.0
+				var ox := -pr * (0.02 + t * 0.52)
+				var a  := 0.05 + t * 0.40
+				draw_circle(pc + Vector2(ox, 0.0), pr * (1.0 - t * 0.02),
+						Color(night_c.r, night_c.g, night_c.b, a))
+
+	# ── 5. Hyperspace flash overlay (drawn last so it covers everything) ──────
+	if star_flash_t > 0.0:
+		var fa := star_flash_t * star_flash_t * 0.92
+		draw_rect(Rect2(Vector2.ZERO, vp.size), Color(0.82, 0.90, 1.0, fa))
 
 
 # ── Helpers ───────────────────────────────────────────────────────────────────

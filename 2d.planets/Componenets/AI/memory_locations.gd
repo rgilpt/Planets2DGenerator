@@ -12,7 +12,8 @@ enum Types
 }
 func _ready() -> void:
 	if navigation_region != null:
-		divide_region_polygon()
+		#divide_region_polygon()
+		pass
 func add_memory(position, type, obj, action=""):
 	var new_memory = {
 		"location_x": position.x, 

@@ -299,20 +299,22 @@ func _backward_pass(activations: Array, output_errors: Matrix) -> void:
 		else:
 			deriv_fn = hidden_activation_dfunction
 
-		# Transpose BEFORE updating weights
+		# Transpose BEFORE updating weights (uses old weights for error propagation)
 		var weights_transposed = Matrix.tranpose_matrix(weights[i])
 
-		var deltas = Matrix.apply_function_to_matrix(activation, deriv_fn)
-		deltas     = Matrix.multiply_matrices_element_wise(deltas, errors)
-		deltas     = Matrix.multiply_matrix_by_scalar(deltas, learning_rate)
+		# delta = activation_derivative * errors  (no lr yet)
+		var delta = Matrix.apply_function_to_matrix(activation, deriv_fn)
+		delta     = Matrix.multiply_matrices_element_wise(delta, errors)
 
+		# Apply lr only for weight/bias updates
+		var delta_lr        = Matrix.multiply_matrix_by_scalar(delta, learning_rate)
 		var prev_transposed = Matrix.tranpose_matrix(prev_act)
-		var weight_deltas   = Matrix.multiply_matrices(deltas, prev_transposed)
+		var weight_deltas   = Matrix.multiply_matrices(delta_lr, prev_transposed)
 		weights[i]          = Matrix.add_matrices(weights[i], weight_deltas)
-		biases[i]           = Matrix.add_matrices(biases[i], deltas)
+		biases[i]           = Matrix.add_matrices(biases[i], delta_lr)
 
-		# Propagate errors to previous layer using OLD weights
-		errors = Matrix.multiply_matrices(weights_transposed, errors)
+		# Propagate delta (not raw errors) so each layer receives the full gradient
+		errors = Matrix.multiply_matrices(weights_transposed, delta)
 
 # ===========================
 # Copy

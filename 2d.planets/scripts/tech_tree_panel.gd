@@ -96,16 +96,16 @@ func _build_ui() -> void:
 	var title_lbl := Label.new()
 	title_lbl.text = "RESEARCH  —  TECH TREE"
 	title_lbl.add_theme_color_override("font_color", COLOR_CYAN)
-	title_lbl.add_theme_font_size_override("font_size", 14)
+	title_lbl.add_theme_font_size_override("font_size", Global.fs(14))
 	title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hdr.add_child(title_lbl)
 
 	var close_btn := Button.new()
-	close_btn.text = "  ×  "
+	close_btn.text = "  X  "
 	close_btn.flat = true
 	close_btn.add_theme_color_override("font_color",       Color(0.55, 0.55, 0.55))
 	close_btn.add_theme_color_override("font_hover_color", COLOR_LIGHT)
-	close_btn.add_theme_font_size_override("font_size", 18)
+	close_btn.add_theme_font_size_override("font_size", Global.fs(18))
 	close_btn.pressed.connect(func(): emit_signal("close_requested"))
 	hdr.add_child(close_btn)
 
@@ -125,7 +125,7 @@ func _build_ui() -> void:
 		var btn := Button.new()
 		btn.text = tier_names[i]
 		btn.custom_minimum_size = Vector2(118, 26)
-		btn.add_theme_font_size_override("font_size", 9)
+		btn.add_theme_font_size_override("font_size", Global.fs(9))
 		var tier_val := t
 		btn.pressed.connect(func(): _show_tier(tier_val))
 		tabs.add_child(btn)
@@ -143,7 +143,7 @@ func _build_ui() -> void:
 				 ["AVAILABLE", COLOR_AVAILABLE], ["LOCKED", COLOR_LOCKED]]:
 		var ll := Label.new()
 		ll.text = "● " + pair[0]
-		ll.add_theme_font_size_override("font_size", 8)
+		ll.add_theme_font_size_override("font_size", Global.fs(8))
 		ll.add_theme_color_override("font_color", pair[1])
 		legend.add_child(ll)
 
@@ -210,7 +210,7 @@ func _show_tier(tier: int) -> void:
 		var empty_lbl := Label.new()
 		empty_lbl.text = "No techs in this tier yet."
 		empty_lbl.add_theme_color_override("font_color", COLOR_LOCKED)
-		empty_lbl.add_theme_font_size_override("font_size", 10)
+		empty_lbl.add_theme_font_size_override("font_size", Global.fs(10))
 		_cards_root.add_child(empty_lbl)
 		return
 
@@ -264,7 +264,7 @@ func _make_card(tech: Dictionary) -> Control:
 
 	var cat_lbl := Label.new()
 	cat_lbl.text = _short_cat(cat)
-	cat_lbl.add_theme_font_size_override("font_size", 7)
+	cat_lbl.add_theme_font_size_override("font_size", Global.fs(7))
 	cat_lbl.add_theme_color_override("font_color",
 		cat_col if status != "locked" else COLOR_LOCKED)
 	cat_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -276,7 +276,7 @@ func _make_card(tech: Dictionary) -> Control:
 		"completed":   icon_lbl.text = "✓"
 		"in_progress": icon_lbl.text = "▶"
 		_:             icon_lbl.text = ""
-	icon_lbl.add_theme_font_size_override("font_size", 9)
+	icon_lbl.add_theme_font_size_override("font_size", Global.fs(9))
 	var icon_color: Color
 	match status:
 		"completed":   icon_color = COLOR_COMPLETE
@@ -290,7 +290,7 @@ func _make_card(tech: Dictionary) -> Control:
 	var name_lbl := Label.new()
 	name_lbl.text = tech.get("name", tid)
 	name_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD
-	name_lbl.add_theme_font_size_override("font_size", 10)
+	name_lbl.add_theme_font_size_override("font_size", Global.fs(10))
 	name_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var name_color: Color
 	match status:
@@ -305,7 +305,7 @@ func _make_card(tech: Dictionary) -> Control:
 	# Research points
 	var pts_lbl := Label.new()
 	pts_lbl.text = "%d pts" % int(tech.get("research_points", 0))
-	pts_lbl.add_theme_font_size_override("font_size", 8)
+	pts_lbl.add_theme_font_size_override("font_size", Global.fs(8))
 	pts_lbl.add_theme_color_override("font_color", Color(0.45, 0.50, 0.48))
 	pts_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	inner.add_child(pts_lbl)
@@ -327,7 +327,7 @@ func _set_detail_placeholder() -> void:
 	lbl.text = "Select a technology\nto see details."
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.add_theme_color_override("font_color", Color(0.40, 0.42, 0.42))
-	lbl.add_theme_font_size_override("font_size", 10)
+	lbl.add_theme_font_size_override("font_size", Global.fs(10))
 	_detail_root.add_child(lbl)
 
 
@@ -345,7 +345,7 @@ func _show_detail(tech: Dictionary) -> void:
 	var name_lbl := Label.new()
 	name_lbl.text = tech.get("name", tid)
 	name_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD
-	name_lbl.add_theme_font_size_override("font_size", 13)
+	name_lbl.add_theme_font_size_override("font_size", Global.fs(13))
 	var nc: Color
 	match status:
 		"completed":   nc = COLOR_COMPLETE
@@ -358,7 +358,7 @@ func _show_detail(tech: Dictionary) -> void:
 	# Category + tier
 	var meta := Label.new()
 	meta.text = "%s  ·  TIER %d" % [cat.replace("_", " ").to_upper(), int(tech.get("tier", 0))]
-	meta.add_theme_font_size_override("font_size", 8)
+	meta.add_theme_font_size_override("font_size", Global.fs(8))
 	meta.add_theme_color_override("font_color", cat_col)
 	_detail_root.add_child(meta)
 
@@ -386,7 +386,7 @@ func _show_detail(tech: Dictionary) -> void:
 		_:
 			status_lbl.text = "○ LOCKED"
 			status_lbl.add_theme_color_override("font_color", COLOR_LOCKED)
-	status_lbl.add_theme_font_size_override("font_size", 9)
+	status_lbl.add_theme_font_size_override("font_size", Global.fs(9))
 	_detail_root.add_child(status_lbl)
 
 	_add_div()
@@ -395,7 +395,7 @@ func _show_detail(tech: Dictionary) -> void:
 	var desc := Label.new()
 	desc.text = tech.get("description", "")
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD
-	desc.add_theme_font_size_override("font_size", 9)
+	desc.add_theme_font_size_override("font_size", Global.fs(9))
 	desc.add_theme_color_override("font_color", Color(0.70, 0.76, 0.74))
 	_detail_root.add_child(desc)
 
@@ -461,7 +461,7 @@ func _show_detail(tech: Dictionary) -> void:
 			var sci_lbl: String = node.npc_name
 			var btn := Button.new()
 			btn.text = "→  %s" % sci_lbl
-			btn.add_theme_font_size_override("font_size", 9)
+			btn.add_theme_font_size_override("font_size", Global.fs(9))
 			if ai == null or not ai.has_method("suggest_research"):
 				btn.disabled = true
 			else:
@@ -485,7 +485,7 @@ func _add_div() -> void:
 func _add_header(text: String) -> void:
 	var lbl := Label.new()
 	lbl.text = text
-	lbl.add_theme_font_size_override("font_size", 8)
+	lbl.add_theme_font_size_override("font_size", Global.fs(8))
 	lbl.add_theme_color_override("font_color", Color(0.40, 0.46, 0.46))
 	_detail_root.add_child(lbl)
 
@@ -494,7 +494,7 @@ func _add_item(text: String, color: Color) -> void:
 	var lbl := Label.new()
 	lbl.text = text
 	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD
-	lbl.add_theme_font_size_override("font_size", 9)
+	lbl.add_theme_font_size_override("font_size", Global.fs(9))
 	lbl.add_theme_color_override("font_color", color)
 	_detail_root.add_child(lbl)
 

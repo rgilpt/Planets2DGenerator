@@ -50,7 +50,7 @@ func get_pct() -> float:
 func _process(delta: float) -> void:
 	if not active or oxygen <= 0.0:
 		return
-	oxygen = maxf(0.0, oxygen - depletion_rate * delta)
+	oxygen = maxf(0.0, oxygen - depletion_rate * delta * Global.time_scale)
 	var pct := oxygen / MAX_OXYGEN
 	oxygen_changed.emit(pct)
 	if pct <= critical_thresh and not _critical_fired:

@@ -73,6 +73,11 @@ const INSTANT_CAP_FLOOR := 0.20
 ## Actual drain is scaled by how far below DAILY_LOW_THRESHOLD we are.
 @export var mood_fatigue_drain_rate:    float = 0.04
 
+## Mood naturally drifts toward this value over time.
+var mood_equilibrium:  float = 50.0
+## Rate at which mood drifts toward equilibrium (units per second).
+var mood_drift_rate:   float = 0.01
+
 ## Health lost per second at maximum fatigue severity (daily_stamina == 0).
 ## Only active when daily_stamina < DAILY_CRITICAL_THRESHOLD.
 @export var health_fatigue_drain_rate:  float = 0.015
@@ -99,6 +104,9 @@ var daily_stamina:   float = MAX_DAILY_STAMINA
 ## Automatically set to false when stamina runs out.
 var is_sprinting: bool = false
 
+## When true, food and daily_stamina do not drain (cryogenic suspension).
+var in_cryogenics: bool = false
+
 
 # ── Lifecycle ─────────────────────────────────────────────────────────────────
 
@@ -112,12 +120,16 @@ func _ready() -> void:
 	instant_regen_rate        = Global.bget("vitals", "sprint_regen_rate",         instant_regen_rate)
 	DAILY_LOW_THRESHOLD       = Global.bget("vitals", "daily_low_threshold",       DAILY_LOW_THRESHOLD)
 	DAILY_CRITICAL_THRESHOLD  = Global.bget("vitals", "daily_critical_threshold",  DAILY_CRITICAL_THRESHOLD)
+	mood_equilibrium          = Global.bget("mood",   "equilibrium",               mood_equilibrium)
+	mood_drift_rate           = Global.bget("mood",   "drift_rate",                mood_drift_rate)
 
 
 func _process(delta: float) -> void:
 	var t := delta * Global.time_scale   # time-warped delta for slow drains
-	_tick_food(t)
-	_tick_daily_stamina(t)
+	if not in_cryogenics:
+		_tick_food(t)
+		_tick_daily_stamina(t)
+		_tick_mood_drift(t)
 	_tick_daily_stamina_effects(t)
 	_tick_instant_stamina(delta)         # sprint stamina is always real-time
 
@@ -165,8 +177,9 @@ func eat(amount: float, mood_bonus: float = 0.0) -> void:
 ## 8 hours returns daily stamina to full; partial sleep gives proportional benefit.
 func sleep(hours: float) -> void:
 	var ratio := minf(hours / 8.0, 1.0)
+	var sleep_restore: float = Global.bget("mood", "sleep_restore_ratio", 15.0)
 	_set_daily_stamina(daily_stamina + ratio * MAX_DAILY_STAMINA)
-	_set_mood(mood + ratio * 15.0)
+	_set_mood(mood + ratio * sleep_restore)
 
 
 ## Apply a flat mood boost (good news, social interaction, leisure, etc.).
@@ -239,6 +252,16 @@ func _tick_daily_stamina_effects(delta: float) -> void:
 	if ratio < DAILY_CRITICAL_THRESHOLD:
 		var severity := 1.0 - (ratio / DAILY_CRITICAL_THRESHOLD)
 		_set_health(health - health_fatigue_drain_rate * severity * delta)
+
+
+func _tick_mood_drift(delta: float) -> void:
+	if mood == mood_equilibrium:
+		return
+	var step := mood_drift_rate * delta
+	if mood < mood_equilibrium:
+		_set_mood(minf(mood + step, mood_equilibrium))
+	else:
+		_set_mood(maxf(mood - step, mood_equilibrium))
 
 
 func _tick_instant_stamina(delta: float) -> void:

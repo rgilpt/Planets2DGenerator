@@ -50,6 +50,8 @@ var _shuttle_weight_lbl: Label         = null
 var _player_weight_lbl:  Label         = null
 var _o2_refill_row:      Control       = null
 var _o2_refill_btn:      Button        = null
+var _eva_toggle_btn:     Button        = null
+var _eva_o2_bar:         ProgressBar   = null
 
 
 func _ready() -> void:
@@ -128,14 +130,14 @@ func _build_ui() -> void:
 	var name_lbl := Label.new()
 	name_lbl.text = Global.player_name.to_upper()
 	name_lbl.add_theme_color_override("font_color", COLOR_CYAN)
-	name_lbl.add_theme_font_size_override("font_size", 13)
+	name_lbl.add_theme_font_size_override("font_size", Global.fs(13))
 	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header_row.add_child(name_lbl)
 
 	var role_lbl := Label.new()
 	role_lbl.text = Global.player_role.to_upper()
 	role_lbl.add_theme_color_override("font_color", COLOR_KEY)
-	role_lbl.add_theme_font_size_override("font_size", 9)
+	role_lbl.add_theme_font_size_override("font_size", Global.fs(9))
 	role_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	header_row.add_child(role_lbl)
 
@@ -158,11 +160,11 @@ func _build_ui() -> void:
 	tab_row.add_child(spacer)
 
 	var close_btn := Button.new()
-	close_btn.text = "  ×  "
+	close_btn.text = "  X  "
 	close_btn.flat = true
 	close_btn.add_theme_color_override("font_color",       Color(0.55, 0.55, 0.55))
 	close_btn.add_theme_color_override("font_hover_color", COLOR_LIGHT)
-	close_btn.add_theme_font_size_override("font_size", 16)
+	close_btn.add_theme_font_size_override("font_size", Global.fs(16))
 	close_btn.pressed.connect(func(): visible = false)
 	tab_row.add_child(close_btn)
 
@@ -186,7 +188,7 @@ func _build_ui() -> void:
 	var hint := Label.new()
 	hint.text = "[I] toggle  ·  [ESC] close"
 	hint.add_theme_color_override("font_color", Color(0.3, 0.35, 0.4, 0.8))
-	hint.add_theme_font_size_override("font_size", 8)
+	hint.add_theme_font_size_override("font_size", Global.fs(8))
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	root_vbox.add_child(hint)
 
@@ -244,7 +246,7 @@ func _make_skill_row(skill_name: String) -> Control:
 	var name_lbl := Label.new()
 	name_lbl.text = skill_name.to_upper()
 	name_lbl.add_theme_color_override("font_color", COLOR_LIGHT)
-	name_lbl.add_theme_font_size_override("font_size", 10)
+	name_lbl.add_theme_font_size_override("font_size", Global.fs(10))
 	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(name_lbl)
 
@@ -261,7 +263,7 @@ func _make_skill_row(skill_name: String) -> Control:
 	var badge_lbl := Label.new()
 	badge_lbl.text = "Lv %d" % level if not is_max else "MAX"
 	badge_lbl.add_theme_color_override("font_color", accent)
-	badge_lbl.add_theme_font_size_override("font_size", 9)
+	badge_lbl.add_theme_font_size_override("font_size", Global.fs(9))
 	badge_lbl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	badge_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	badge_lbl.vertical_alignment   = VERTICAL_ALIGNMENT_CENTER
@@ -299,7 +301,7 @@ func _make_skill_row(skill_name: String) -> Control:
 	else:
 		xp_lbl.text = "%.0f / %.0f XP" % [xp, xp_cap]
 	xp_lbl.add_theme_color_override("font_color", COLOR_KEY)
-	xp_lbl.add_theme_font_size_override("font_size", 8)
+	xp_lbl.add_theme_font_size_override("font_size", Global.fs(8))
 	xp_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	row.add_child(xp_lbl)
 
@@ -315,9 +317,9 @@ func _build_inventory_view() -> Control:
 
 	# Hint
 	var hint := Label.new()
-	hint.text = "Drag equipment to carry it  ·  Drag a miner onto the world to place it"
+	hint.text = "Drag to transfer  ·  Double-click carried item to equip to active hand [1]/[2]"
 	hint.add_theme_color_override("font_color", COLOR_DIM)
-	hint.add_theme_font_size_override("font_size", 8)
+	hint.add_theme_font_size_override("font_size", Global.fs(8))
 	root.add_child(hint)
 
 	# ── Shuttle quick-actions (visible only when near shuttle) ─────────────────
@@ -328,7 +330,7 @@ func _build_inventory_view() -> Control:
 
 	var o2_icon_lbl := Label.new()
 	o2_icon_lbl.text = "SHUTTLE"
-	o2_icon_lbl.add_theme_font_size_override("font_size", 8)
+	o2_icon_lbl.add_theme_font_size_override("font_size", Global.fs(8))
 	o2_icon_lbl.add_theme_color_override("font_color", COLOR_KEY)
 	o2_icon_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_o2_refill_row.add_child(o2_icon_lbl)
@@ -336,7 +338,7 @@ func _build_inventory_view() -> Control:
 	_o2_refill_btn = Button.new()
 	_o2_refill_btn.text = "REFILL O2"
 	_o2_refill_btn.custom_minimum_size = Vector2(90, 22)
-	_o2_refill_btn.add_theme_font_size_override("font_size", 9)
+	_o2_refill_btn.add_theme_font_size_override("font_size", Global.fs(9))
 	_o2_refill_btn.add_theme_color_override("font_color", Color(0.25, 0.65, 1.0))
 	_o2_refill_btn.pressed.connect(_on_o2_refill_pressed)
 	_o2_refill_row.add_child(_o2_refill_btn)
@@ -357,7 +359,7 @@ func _build_inventory_view() -> Control:
 	var sh_hdr := Label.new()
 	sh_hdr.text = "SHUTTLE HOLD"
 	sh_hdr.add_theme_color_override("font_color", COLOR_KEY)
-	sh_hdr.add_theme_font_size_override("font_size", 9)
+	sh_hdr.add_theme_font_size_override("font_size", Global.fs(9))
 	sh_col.add_child(sh_hdr)
 
 	var sh_sep := ColorRect.new()
@@ -378,7 +380,7 @@ func _build_inventory_view() -> Control:
 
 	_shuttle_weight_lbl = Label.new()
 	_shuttle_weight_lbl.add_theme_color_override("font_color", COLOR_DIM)
-	_shuttle_weight_lbl.add_theme_font_size_override("font_size", 8)
+	_shuttle_weight_lbl.add_theme_font_size_override("font_size", Global.fs(8))
 	sh_col.add_child(_shuttle_weight_lbl)
 
 	# Divider
@@ -397,13 +399,46 @@ func _build_inventory_view() -> Control:
 	var pl_hdr := Label.new()
 	pl_hdr.text = "CARRIED"
 	pl_hdr.add_theme_color_override("font_color", COLOR_KEY)
-	pl_hdr.add_theme_font_size_override("font_size", 9)
+	pl_hdr.add_theme_font_size_override("font_size", Global.fs(9))
 	pl_col.add_child(pl_hdr)
 
 	var pl_sep := ColorRect.new()
 	pl_sep.color = COLOR_DIM
 	pl_sep.custom_minimum_size = Vector2(0, 1)
 	pl_col.add_child(pl_sep)
+
+	# ── EVA suit slot ─────────────────────────────────────────────────────────
+	var eva_row := HBoxContainer.new()
+	eva_row.add_theme_constant_override("separation", 5)
+	pl_col.add_child(eva_row)
+
+	var eva_lbl := Label.new()
+	eva_lbl.text = "EVA SUIT"
+	eva_lbl.add_theme_font_size_override("font_size", Global.fs(8))
+	eva_lbl.add_theme_color_override("font_color", Color(0.25, 0.65, 1.0))
+	eva_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	eva_row.add_child(eva_lbl)
+
+	_eva_o2_bar = ProgressBar.new()
+	_eva_o2_bar.min_value        = 0.0
+	_eva_o2_bar.max_value        = 100.0
+	_eva_o2_bar.value            = 100.0
+	_eva_o2_bar.show_percentage  = false
+	_eva_o2_bar.custom_minimum_size = Vector2(50, 10)
+	_eva_o2_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_eva_o2_bar.modulate         = Color(0.25, 0.65, 1.0)
+	eva_row.add_child(_eva_o2_bar)
+
+	_eva_toggle_btn = Button.new()
+	_eva_toggle_btn.custom_minimum_size = Vector2(62, 18)
+	_eva_toggle_btn.add_theme_font_size_override("font_size", Global.fs(8))
+	_eva_toggle_btn.pressed.connect(_on_eva_toggle)
+	eva_row.add_child(_eva_toggle_btn)
+
+	var eva_sep := ColorRect.new()
+	eva_sep.color = COLOR_DIM
+	eva_sep.custom_minimum_size = Vector2(0, 1)
+	pl_col.add_child(eva_sep)
 
 	var pl_drop := _DropZone.new()
 	pl_drop.accept_source = "shuttle"
@@ -418,7 +453,7 @@ func _build_inventory_view() -> Control:
 
 	_player_weight_lbl = Label.new()
 	_player_weight_lbl.add_theme_color_override("font_color", COLOR_DIM)
-	_player_weight_lbl.add_theme_font_size_override("font_size", 8)
+	_player_weight_lbl.add_theme_font_size_override("font_size", Global.fs(8))
 	pl_col.add_child(_player_weight_lbl)
 
 	return root
@@ -431,8 +466,46 @@ func _rebuild_inventory_rows() -> void:
 	if _o2_refill_btn != null:
 		_o2_refill_btn.text     = "REFILL O2"
 		_o2_refill_btn.disabled = false
+	_refresh_eva_slot()
 	_rebuild_shuttle_column()
 	_rebuild_player_column()
+
+
+func _get_eva_suit() -> EvaSuit:
+	if _player_ref == null:
+		return null
+	var comp = _player_ref.get("player_composition")
+	return comp.get("eva_suit") if comp != null else null
+
+
+func _refresh_eva_slot() -> void:
+	var suit := _get_eva_suit()
+	if _eva_toggle_btn == null or _eva_o2_bar == null:
+		return
+	if suit == null:
+		_eva_toggle_btn.text     = "N/A"
+		_eva_toggle_btn.disabled = true
+		_eva_o2_bar.value        = 0.0
+		return
+	_eva_o2_bar.value = suit.oxygen
+	if suit.active:
+		_eva_toggle_btn.text = "TAKE OFF"
+		_eva_toggle_btn.add_theme_color_override("font_color", Color(1.0, 0.45, 0.2))
+	else:
+		_eva_toggle_btn.text = "PUT ON"
+		_eva_toggle_btn.add_theme_color_override("font_color", Color(0.25, 0.65, 1.0))
+	_eva_toggle_btn.disabled = false
+
+
+func _on_eva_toggle() -> void:
+	var suit := _get_eva_suit()
+	if suit == null:
+		return
+	if suit.active:
+		suit.deactivate()
+	else:
+		suit.activate()
+	_refresh_eva_slot()
 
 
 func _on_o2_refill_pressed() -> void:
@@ -503,7 +576,7 @@ func _add_placeholder(box: VBoxContainer, msg: String) -> void:
 	var lbl := Label.new()
 	lbl.text = msg
 	lbl.add_theme_color_override("font_color", COLOR_DIM)
-	lbl.add_theme_font_size_override("font_size", 9)
+	lbl.add_theme_font_size_override("font_size", Global.fs(9))
 	box.add_child(lbl)
 
 
@@ -516,8 +589,14 @@ func _make_draggable(item: Dictionary, source: String) -> Control:
 				break
 	var tex: Texture2D = Global.get_item_texture(db_entry) if db_entry != null else null
 
+	var equip_cb := Callable()
+	if source == "player" and _player_ref != null:
+		equip_cb = func(it: Dictionary) -> void:
+			var hand: int = int(_player_ref.get("active_hand"))
+			_player_ref.call("_equip_to_hand", hand, it)
+
 	var slot := _DraggableItem.new()
-	slot.init(item, source, tex)
+	slot.init(item, source, tex, equip_cb)
 	return slot
 
 
@@ -567,17 +646,20 @@ func _shuttle_total_weight() -> int:
 # ── Inner classes ──────────────────────────────────────────────────────────────
 
 ## Draggable item row.  Drag initiates automatically on mouse-button press + move.
+## Double-click equips to the player's active hand via the on_equip callback.
 class _DraggableItem extends Control:
-	var _item:   Dictionary  = {}
-	var _source: String      = ""
-	var _tex:    Texture2D   = null
+	var _item:     Dictionary  = {}
+	var _source:   String      = ""
+	var _tex:      Texture2D   = null
+	var _on_equip: Callable    = Callable()
 
-	func init(item: Dictionary, source: String, tex: Texture2D) -> void:
-		_item   = item
-		_source = source
-		_tex    = tex
+	func init(item: Dictionary, source: String, tex: Texture2D, equip_cb: Callable = Callable()) -> void:
+		_item     = item
+		_source   = source
+		_tex      = tex
+		_on_equip = equip_cb
 		mouse_filter          = Control.MOUSE_FILTER_STOP
-		custom_minimum_size   = Vector2(0, 20)
+		custom_minimum_size   = Vector2(0, 34)
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 		var row := HBoxContainer.new()
@@ -585,11 +667,14 @@ class _DraggableItem extends Control:
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(row)
 
-		# Icon
+		# Icon — fixed 32×32 regardless of source texture size.
 		var icon := TextureRect.new()
-		icon.custom_minimum_size = Vector2(16, 16)
-		icon.stretch_mode        = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icon.mouse_filter        = Control.MOUSE_FILTER_IGNORE
+		icon.custom_minimum_size   = Vector2(32, 32)
+		icon.expand_mode           = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode          = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		icon.size_flags_vertical   = Control.SIZE_SHRINK_CENTER
+		icon.mouse_filter          = Control.MOUSE_FILTER_IGNORE
 		if tex != null:
 			icon.texture = tex
 		row.add_child(icon)
@@ -597,7 +682,7 @@ class _DraggableItem extends Control:
 		# Name
 		var name_lbl := Label.new()
 		name_lbl.text = item.get("name", "?")
-		name_lbl.add_theme_font_size_override("font_size", 9)
+		name_lbl.add_theme_font_size_override("font_size", Global.fs(9))
 		name_lbl.add_theme_color_override("font_color", Color(0.88, 0.88, 0.88))
 		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		name_lbl.mouse_filter          = Control.MOUSE_FILTER_IGNORE
@@ -605,8 +690,8 @@ class _DraggableItem extends Control:
 
 		# Quantity
 		var qty_lbl := Label.new()
-		qty_lbl.text = "×%d" % item.get("quantity", 1)
-		qty_lbl.add_theme_font_size_override("font_size", 9)
+		qty_lbl.text = "x%d" % item.get("quantity", 1)
+		qty_lbl.add_theme_font_size_override("font_size", Global.fs(9))
 		qty_lbl.add_theme_color_override("font_color", Color(0.20, 1.00, 0.40))
 		qty_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(qty_lbl)
@@ -614,7 +699,7 @@ class _DraggableItem extends Control:
 		# Weight
 		var w_lbl := Label.new()
 		w_lbl.text = "%dkg" % (int(item.get("weight", 1)) * int(item.get("quantity", 1)))
-		w_lbl.add_theme_font_size_override("font_size", 8)
+		w_lbl.add_theme_font_size_override("font_size", Global.fs(8))
 		w_lbl.add_theme_color_override("font_color", Color(0.55, 0.65, 0.60))
 		w_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(w_lbl)
@@ -622,10 +707,19 @@ class _DraggableItem extends Control:
 		# Drag cursor hint
 		var drag_lbl := Label.new()
 		drag_lbl.text = "⠿"
-		drag_lbl.add_theme_font_size_override("font_size", 9)
+		drag_lbl.add_theme_font_size_override("font_size", Global.fs(9))
 		drag_lbl.add_theme_color_override("font_color", Color(0.30, 0.35, 0.40))
 		drag_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(drag_lbl)
+
+	func _gui_input(event: InputEvent) -> void:
+		if event is InputEventMouseButton \
+				and event.button_index == MOUSE_BUTTON_LEFT \
+				and event.double_click \
+				and event.pressed \
+				and _on_equip.is_valid():
+			_on_equip.call(_item)
+			accept_event()
 
 	func _get_drag_data(at_position: Vector2) -> Variant:
 		# Build a tidy drag preview.
@@ -650,7 +744,7 @@ class _DraggableItem extends Control:
 
 		var plbl := Label.new()
 		plbl.text = " %s " % _item.get("name", "?")
-		plbl.add_theme_font_size_override("font_size", 9)
+		plbl.add_theme_font_size_override("font_size", Global.fs(9))
 		plbl.add_theme_color_override("font_color", Color(0.20, 0.90, 0.90))
 		inner.add_child(plbl)
 
@@ -689,7 +783,7 @@ func _make_tab_btn(label: String) -> Button:
 	var btn := Button.new()
 	btn.text = label
 	btn.flat = true
-	btn.add_theme_font_size_override("font_size", 10)
+	btn.add_theme_font_size_override("font_size", Global.fs(10))
 	btn.add_theme_color_override("font_color",        COLOR_LIGHT)
 	btn.add_theme_color_override("font_hover_color",  COLOR_CYAN)
 	btn.add_theme_color_override("font_focus_color",  COLOR_CYAN)

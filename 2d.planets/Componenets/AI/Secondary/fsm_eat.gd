@@ -16,6 +16,9 @@ extends Node
 
 var name_state = "eat"
 
+var _no_machine_until_msec: int = 0
+const NO_MACHINE_RETRY_MS := 20_000
+
 
 func _ready() -> void:
 	pass
@@ -26,9 +29,16 @@ var _target_machine: Machine = null
 
 
 func action_state() -> void:
+	if Time.get_ticks_msec() < _no_machine_until_msec:
+		if actor != null:
+			actor.velocity = Vector2.ZERO
+		return
+
 	var eat_machine: Machine = _find_eat_machine()
 	if eat_machine == null:
-		get_parent().change_state()
+		_no_machine_until_msec = Time.get_ticks_msec() + NO_MACHINE_RETRY_MS
+		if actor != null:
+			actor.velocity = Vector2.ZERO
 		return
 
 	# Reserve the seat before navigating so another NPC doesn't steal it.

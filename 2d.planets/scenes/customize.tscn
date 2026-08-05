@@ -83,6 +83,14 @@ offset_bottom = 497.0
 theme_override_font_sizes/font_size = 42
 text = "Start"
 
+[node name="BackButton" type="Button" parent="." unique_id=2034716281]
+offset_left = 204.0
+offset_top = 431.0
+offset_right = 311.0
+offset_bottom = 497.0
+theme_override_font_sizes/font_size = 42
+text = "Back"
+
 [connection signal="pressed" from="HBoxContainer/GridContainer/Male" to="." method="_on_male_pressed"]
 [connection signal="pressed" from="HBoxContainer/GridContainer/Female" to="." method="_on_female_pressed"]
 [connection signal="pressed" from="HBoxContainer/GridContainer/HairPrevious" to="." method="_on_hair_previous_pressed"]
@@ -97,3 +105,4 @@ text = "Start"
 [connection signal="pressed" from="HBoxContainer/GridContainer/BottomNext" to="." method="_on_bottom_next_pressed"]
 [connection signal="color_changed" from="HBoxContainer/ColorPickerButton" to="." method="_on_color_picker_button_color_changed"]
 [connection signal="pressed" from="Button" to="." method="_on_button_pressed"]
+[connection signal="pressed" from="BackButton" to="." method="_on_back_pressed"]

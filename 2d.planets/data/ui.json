@@ -1,0 +1,7 @@
+{
+  "text_size_options": [
+	{ "label": "Normal",  "scale": 1.0  },
+	{ "label": "Large",   "scale": 2.0 },
+	{ "label": "X-Large", "scale": 3.0  }
+  ]
+}

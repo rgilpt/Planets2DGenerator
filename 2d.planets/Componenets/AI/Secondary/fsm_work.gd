@@ -11,19 +11,29 @@ var name_state = "work"
 ## Machine currently reserved by this NPC (released at the start of the next work cycle).
 var _reserved_machine: Machine = null
 
+var _no_machine_until_msec: int = 0
+const NO_MACHINE_RETRY_MS := 20_000
+
 
 func _ready() -> void:
 	pass
 
 
 func action_state() -> void:
+	if Time.get_ticks_msec() < _no_machine_until_msec:
+		if actor != null:
+			actor.velocity = Vector2.ZERO
+		return
+
 	# Safety net: release any slot that wasn't cleared by _on_arrived_at_work
 	# (e.g. if the NPC got stuck and the callback never fired).
 	_release_reserved()
 
 	var work_target := _find_work_target()
 	if work_target == null:
-		get_parent().change_state()
+		_no_machine_until_msec = Time.get_ticks_msec() + NO_MACHINE_RETRY_MS
+		if actor != null:
+			actor.velocity = Vector2.ZERO
 		return
 
 	# Reserve a slot before navigating so other NPCs see it as occupied.
@@ -64,7 +74,7 @@ func _find_work_target() -> Machine:
 	if memory_locations != null:
 		target = memory_locations.get_work_location()
 
-	if target == null and spacecraft_main != null:
+	if target == null and spacecraft_main != null and spacecraft_main.has_method("get_random_work_machine"):
 		target = spacecraft_main.get_random_work_machine()
 		if target != null and memory_locations != null:
 			memory_locations.add_memory(

@@ -1,0 +1,137 @@
+{
+	"name": "Standard Shuttle Manifest",
+	"description": "Default loadout for a planetary survey mission.",
+	"capacity": 800,
+	"items": [
+		{
+			"name": "Geological Scanner",
+			"category": "EQUIPMENT",
+			"quantity": 2,
+			"unit": "units",
+			"weight": 10,
+			"slot_size": [1, 1]
+		},
+		{
+			"name": "Sample Container",
+			"category": "EQUIPMENT",
+			"id": "sample_container",
+			"quantity": 1,
+			"unit": "units",
+			"weight": 0.5,
+			"slot_size": [1, 1]
+		},
+		{
+			"name": "EVA Suit",
+			"category": "EQUIPMENT",
+			"quantity": 4,
+			"unit": "units",
+			"weight": 12,
+			"slot_size": [1, 2]
+		},
+		{
+			"name": "Repair Kit",
+			"category": "EQUIPMENT",
+			"quantity": 3,
+			"unit": "units",
+			"weight": 5,
+			"slot_size": [1, 1]
+		},
+		{
+			"name": "Personal Oxygen Tank",
+			"category": "EQUIPMENT",
+			"id": "personal_oxygen_tank",
+			"quantity": 3,
+			"unit": "units",
+			"weight": 6,
+			"slot_size": [1, 1]
+		},
+		
+		{
+			"name": "Atmospheric Sampler",
+			"category": "EQUIPMENT",
+			"quantity": 1,
+			"unit": "units",
+			"weight": 8,
+			"slot_size": [1, 1]
+		},
+		{
+			"name": "Large Batteries",
+			"category": "EQUIPMENT",
+			"id": "large_batteries",
+			"quantity": 2,
+			"unit": "units",
+			"weight": 40,
+			"slot_size": [1, 2]
+		},
+		{
+			"name": "Portable Solar Panel",
+			"category": "EQUIPMENT",
+			"id": "portable_solar_panel",
+			"quantity": 5,
+			"unit": "units",
+			"weight": 14,
+			"slot_size": [2, 1]
+		},
+		{
+			"name": "Portable Miner",
+			"category": "EQUIPMENT",
+			"id": "portable_miner",
+			"quantity": 1,
+			"unit": "units",
+			"weight": 50,
+			"slot_size": [3, 3]
+		},
+		{
+			"name": "Scientist",
+			"category": "PERSONNEL",
+			"quantity": 1,
+			"unit": "crew",
+			"weight": 1,
+			"stackable": true
+		},
+		{
+			"name": "Engineer",
+			"category": "PERSONNEL",
+			"quantity": 1,
+			"unit": "crew",
+			"weight": 1,
+			"stackable": true
+		},
+		{
+			"name": "Xenon Propellant",
+			"category": "RESOURCES",
+			"quantity": 120,
+			"unit": "L",
+			"weight": 1,
+			"container_type": "liquid",
+			"stackable": false
+		},
+		{
+			"name": "Water",
+			"category": "RESOURCES",
+			"quantity": 80,
+			"unit": "L",
+			"weight": 1,
+			"container_type": "liquid",
+			"stackable": false
+		},
+		{
+			"name": "Oxygen Tanks",
+			"category": "RESOURCES",
+			"quantity": 60,
+			"unit": "L",
+			"weight": 1,
+			"container_type": "gas",
+			"stackable": false
+		},
+		{
+			"name": "Food Rations",
+			"category": "RESOURCES",
+			"quantity": 24,
+			"unit": "packs",
+			"weight": 2,
+			"container_type": "solid",
+			"stackable": true
+		}
+	]
+}

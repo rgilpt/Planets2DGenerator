@@ -48,6 +48,8 @@ var _tw_timer:      Timer
 var _chars_shown:   int  = 0
 var _tw_finished:   bool = false
 
+var _skill_select_layer: CanvasLayer = null
+
 
 func _ready() -> void:
 	# Set a decorative planet/seed so SpacecraftBackground has something to draw.
@@ -121,10 +123,10 @@ func _build_ui() -> void:
 	margin.add_child(vbox)
 
 	_add_title_block(vbox)
-	_add_separator(vbox, 14, 10)
-	_add_intro_block(vbox)
-	_add_separator(vbox, 10, 14)
+	_add_separator(vbox, 10, 8)
 	_add_button_row(vbox)
+	_add_separator(vbox, 8, 10)
+	_add_intro_block(vbox)
 
 
 func _add_title_block(parent: VBoxContainer) -> void:
@@ -132,7 +134,7 @@ func _add_title_block(parent: VBoxContainer) -> void:
 	var title := Label.new()
 	title.text = "ECHOES OF SILENCE"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 28)
+	title.add_theme_font_size_override("font_size", Global.fs(28))
 	title.add_theme_color_override("font_color", COLOR_CYAN)
 	parent.add_child(title)
 
@@ -142,7 +144,7 @@ func _add_title_block(parent: VBoxContainer) -> void:
 	var tagline := Label.new()
 	tagline.text = "A SPACE EXPLORATION STORY"
 	tagline.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	tagline.add_theme_font_size_override("font_size", 11)
+	tagline.add_theme_font_size_override("font_size", Global.fs(11))
 	tagline.add_theme_color_override("font_color", COLOR_KEY)
 	parent.add_child(tagline)
 
@@ -152,7 +154,7 @@ func _add_title_block(parent: VBoxContainer) -> void:
 	var ver := Label.new()
 	ver.text = "EARLY ACCESS  —  BUILD 0.1"
 	ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ver.add_theme_font_size_override("font_size", 9)
+	ver.add_theme_font_size_override("font_size", Global.fs(9))
 	ver.add_theme_color_override("font_color", COLOR_DIM)
 	parent.add_child(ver)
 
@@ -161,7 +163,7 @@ func _add_intro_block(parent: VBoxContainer) -> void:
 	# Section header
 	var hdr := Label.new()
 	hdr.text = "MISSION BRIEFING"
-	hdr.add_theme_font_size_override("font_size", 9)
+	hdr.add_theme_font_size_override("font_size", Global.fs(9))
 	hdr.add_theme_color_override("font_color", COLOR_KEY)
 	parent.add_child(hdr)
 
@@ -178,7 +180,7 @@ func _add_intro_block(parent: VBoxContainer) -> void:
 	_intro_label.text = INTRO_TEXT
 	_intro_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_intro_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_intro_label.add_theme_font_size_override("font_size", 11)
+	_intro_label.add_theme_font_size_override("font_size", Global.fs(11))
 	_intro_label.add_theme_color_override("font_color", COLOR_LIGHT)
 	_intro_label.visible_characters = 0
 	scroll.add_child(_intro_label)
@@ -189,31 +191,58 @@ func _add_intro_block(parent: VBoxContainer) -> void:
 	_skip_hint = Label.new()
 	_skip_hint.text = "[ PRESS ANY KEY TO SKIP ]"
 	_skip_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_skip_hint.add_theme_font_size_override("font_size", 8)
+	_skip_hint.add_theme_font_size_override("font_size", Global.fs(8))
 	_skip_hint.add_theme_color_override("font_color", COLOR_DIM)
 	parent.add_child(_skip_hint)
 
 
 func _add_button_row(parent: VBoxContainer) -> void:
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 20)
-	parent.add_child(row)
+	# Primary actions
+	var row1 := HBoxContainer.new()
+	row1.alignment = BoxContainer.ALIGNMENT_CENTER
+	row1.add_theme_constant_override("separation", 20)
+	parent.add_child(row1)
 
 	var new_game_btn := _make_button("NEW GAME", COLOR_CYAN)
 	new_game_btn.custom_minimum_size = Vector2(180, 36)
 	new_game_btn.pressed.connect(_on_new_game)
-	row.add_child(new_game_btn)
+	row1.add_child(new_game_btn)
 
-	var customize_btn := _make_button("CUSTOMIZE", COLOR_CAUTION)
-	customize_btn.custom_minimum_size = Vector2(150, 36)
-	customize_btn.pressed.connect(_on_customize)
-	row.add_child(customize_btn)
+	var load_btn := _make_button("LOAD GAME", COLOR_KEY)
+	load_btn.custom_minimum_size = Vector2(160, 36)
+	load_btn.disabled = not (SaveManager.slot_exists(0) or
+							 SaveManager.slot_exists(1) or
+							 SaveManager.slot_exists(2))
+	load_btn.pressed.connect(_on_load_game)
+	row1.add_child(load_btn)
 
 	var exit_btn := _make_button("EXIT", COLOR_DANGER)
 	exit_btn.custom_minimum_size = Vector2(120, 36)
 	exit_btn.pressed.connect(_on_exit)
-	row.add_child(exit_btn)
+	row1.add_child(exit_btn)
+
+	_add_spacer(parent, 10)
+
+	# Setup / regeneration actions
+	var row2 := HBoxContainer.new()
+	row2.alignment = BoxContainer.ALIGNMENT_CENTER
+	row2.add_theme_constant_override("separation", 12)
+	parent.add_child(row2)
+
+	var customize_btn := _make_button("CUSTOMIZE", COLOR_CAUTION)
+	customize_btn.custom_minimum_size = Vector2(140, 30)
+	customize_btn.pressed.connect(_on_customize)
+	row2.add_child(customize_btn)
+
+	var remake_universe_btn := _make_button("NEW UNIVERSE", COLOR_CAUTION)
+	remake_universe_btn.custom_minimum_size = Vector2(160, 30)
+	remake_universe_btn.pressed.connect(_on_remake_universe)
+	row2.add_child(remake_universe_btn)
+
+	var remake_crew_btn := _make_button("NEW CREW", COLOR_KEY)
+	remake_crew_btn.custom_minimum_size = Vector2(140, 30)
+	remake_crew_btn.pressed.connect(_on_remake_crew)
+	row2.add_child(remake_crew_btn)
 
 
 # ── Typewriter ────────────────────────────────────────────────────────────────
@@ -248,11 +277,51 @@ func _finish_typewriter() -> void:
 # ── Button actions ────────────────────────────────────────────────────────────
 
 func _on_new_game() -> void:
+	_skill_select_layer = CanvasLayer.new()
+	_skill_select_layer.layer = 20
+	add_child(_skill_select_layer)
+	var panel := SkillSelectPanel.new()
+	_skill_select_layer.add_child(panel)
+	panel.start_requested.connect(_on_skill_select_start)
+	panel.back_requested.connect(_on_skill_select_back)
+
+
+func _on_skill_select_start(skill_levels: Dictionary) -> void:
+	Global.player_start_skills = skill_levels
 	get_tree().change_scene_to_file("res://scenes/spacecraft_base.tscn")
+
+
+func _on_skill_select_back() -> void:
+	if is_instance_valid(_skill_select_layer):
+		_skill_select_layer.queue_free()
+	_skill_select_layer = null
 
 
 func _on_customize() -> void:
 	get_tree().change_scene_to_file("res://scenes/customize.tscn")
+
+
+func _on_remake_universe() -> void:
+	Global.system_seed = -1
+	Global.planet_map_cache.clear()
+	Global.planet_landing_positions.clear()
+	Global.surveyed_planets.clear()
+	Global.surface_equipment_cache.clear()
+	Global.completed_research.clear()
+	Global.profile_signature = 0.0
+	Global._action_counts.clear()
+	get_tree().change_scene_to_file("res://scenes/spacecraft_base.tscn")
+
+
+func _on_remake_crew() -> void:
+	Global._load_npcs()
+	Global.mission_tasks.clear()
+	get_tree().change_scene_to_file("res://scenes/spacecraft_base.tscn")
+
+
+func _on_load_game() -> void:
+	var panel := SaveLoadPanel.new("load")
+	add_child(panel)
 
 
 func _on_exit() -> void:
@@ -278,7 +347,7 @@ func _add_spacer(parent: VBoxContainer, height: int) -> void:
 func _make_button(label_text: String, accent: Color) -> Button:
 	var btn := Button.new()
 	btn.text = label_text
-	btn.add_theme_font_size_override("font_size", 12)
+	btn.add_theme_font_size_override("font_size", Global.fs(12))
 	btn.add_theme_color_override("font_color",          accent)
 	btn.add_theme_color_override("font_hover_color",    COLOR_LIGHT)
 	btn.add_theme_color_override("font_pressed_color",  COLOR_LIGHT)

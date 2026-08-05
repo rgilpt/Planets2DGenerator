@@ -107,14 +107,14 @@ func _build_ui() -> void:
 	var title := Label.new()
 	title.text                 = "FIELD SCULPTING"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 13)
+	title.add_theme_font_size_override("font_size", Global.fs(13))
 	title.add_theme_color_override("font_color", COLOR_AMBER)
 	outer.add_child(title)
 
 	# Skill progress line
 	_skill_lbl = Label.new()
 	_skill_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_skill_lbl.add_theme_font_size_override("font_size", 8)
+	_skill_lbl.add_theme_font_size_override("font_size", Global.fs(8))
 	_skill_lbl.add_theme_color_override("font_color", COLOR_DIM)
 	outer.add_child(_skill_lbl)
 
@@ -138,7 +138,7 @@ func _build_ui() -> void:
 	var hint := Label.new()
 	hint.text                 = "Collect Mineral Samples with the Sample Container  ·  Crystal Fragments are rare finds"
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint.add_theme_font_size_override("font_size", 7)
+	hint.add_theme_font_size_override("font_size", Global.fs(7))
 	hint.add_theme_color_override("font_color", COLOR_DIM)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	outer.add_child(hint)
@@ -181,7 +181,7 @@ func _make_recipe_row(recipe: Dictionary, sculpt_lv: int) -> Control:
 	var name_lbl := Label.new()
 	name_lbl.text                  = recipe.get("name", "?")
 	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	name_lbl.add_theme_font_size_override("font_size", 10)
+	name_lbl.add_theme_font_size_override("font_size", Global.fs(10))
 	name_lbl.add_theme_color_override("font_color", COLOR_LIGHT if unlocked else COLOR_LOCKED)
 	top.add_child(name_lbl)
 
@@ -189,7 +189,7 @@ func _make_recipe_row(recipe: Dictionary, sculpt_lv: int) -> Control:
 		var req_lbl := Label.new()
 		req_lbl.text = "Lv %d" % min_lv
 		req_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		req_lbl.add_theme_font_size_override("font_size", 8)
+		req_lbl.add_theme_font_size_override("font_size", Global.fs(8))
 		req_lbl.add_theme_color_override("font_color",
 			COLOR_AMBER if unlocked else COLOR_LOCKED)
 		top.add_child(req_lbl)
@@ -198,7 +198,7 @@ func _make_recipe_row(recipe: Dictionary, sculpt_lv: int) -> Control:
 	craft_btn.text                = "CRAFT"
 	craft_btn.custom_minimum_size = Vector2(68, 22)
 	craft_btn.disabled            = not can_craft
-	craft_btn.add_theme_font_size_override("font_size", 8)
+	craft_btn.add_theme_font_size_override("font_size", Global.fs(8))
 	craft_btn.pressed.connect(_on_craft_pressed.bind(recipe))
 	top.add_child(craft_btn)
 
@@ -209,7 +209,7 @@ func _make_recipe_row(recipe: Dictionary, sculpt_lv: int) -> Control:
 
 	var prefix := Label.new()
 	prefix.text = "  Needs:"
-	prefix.add_theme_font_size_override("font_size", 8)
+	prefix.add_theme_font_size_override("font_size", Global.fs(8))
 	prefix.add_theme_color_override("font_color", COLOR_DIM)
 	ing_row.add_child(prefix)
 
@@ -219,8 +219,8 @@ func _make_recipe_row(recipe: Dictionary, sculpt_lv: int) -> Control:
 		var have:     bool   = _inventory_ref.has_item(ing_name, ing_qty)
 
 		var ing_lbl := Label.new()
-		ing_lbl.text = "%s ×%d" % [ing_name, ing_qty]
-		ing_lbl.add_theme_font_size_override("font_size", 8)
+		ing_lbl.text = "%s x%d" % [ing_name, ing_qty]
+		ing_lbl.add_theme_font_size_override("font_size", Global.fs(8))
 		ing_lbl.add_theme_color_override("font_color", COLOR_OK if have else COLOR_MISS)
 		ing_row.add_child(ing_lbl)
 
@@ -230,7 +230,7 @@ func _make_recipe_row(recipe: Dictionary, sculpt_lv: int) -> Control:
 		var desc_lbl := Label.new()
 		desc_lbl.text          = "  " + desc
 		desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		desc_lbl.add_theme_font_size_override("font_size", 7)
+		desc_lbl.add_theme_font_size_override("font_size", Global.fs(7))
 		desc_lbl.add_theme_color_override("font_color", COLOR_DIM)
 		box.add_child(desc_lbl)
 

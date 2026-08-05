@@ -6,13 +6,18 @@ extends CharacterBody2D
 
 var movement = Vector2()
 var speed = 50
+const ACCELERATION := 22.0
+const FRICTION     := 18.0
 @onready var sprite_2d: Sprite2D = $Sprite2D
 @onready var camera_2d: Camera2D = $Camera2D
 
 @export var parent_interaction: Node2D = null
-var area_interactlable = null
+var _nearby_interactables: Array = []
+var _selection_layer: CanvasLayer = null
+var _selection_open: bool = false
 var zoom = 1.0
-var near_shuttle: bool = false
+var near_shuttle: bool   = false
+var _pause_menu:  PauseMenu = null
 
 ## Skill progression — shared component with NPCs.
 var skills: SkillComponent
@@ -76,6 +81,11 @@ func _ready() -> void:
 	skills = SkillComponent.new()
 	skills.name = "SkillComponent"
 	add_child(skills)
+
+	if not Global.player_start_skills.is_empty():
+		for _skill_name: String in Global.player_start_skills:
+			skills.set_level(_skill_name, Global.player_start_skills[_skill_name])
+		Global.player_start_skills.clear()
 
 	inventory = InventoryComponent.new()
 	inventory.name       = "InventoryComponent"
@@ -162,25 +172,50 @@ func _unhandled_input(event: InputEvent) -> void:
 		_select_hand(1)
 		get_viewport().set_input_as_handled()
 	elif event.is_action_released("ui_action"):
+		# Selection popup: Escape closes it.
+		if _selection_open:
+			_close_selection_popup()
+			get_viewport().set_input_as_handled()
+			return
 		# If a spacecraft/world panel is already open, E closes it instead.
 		if parent_interaction != null and parent_interaction.has_method("close_active_panel"):
 			var closed: bool = parent_interaction.call("close_active_panel")
 			if closed:
 				get_viewport().set_input_as_handled()
 				return
-		if area_interactlable != null:
-			if area_interactlable is NPC:
-				_open_trade(area_interactlable as NPC)
-			elif area_interactlable.has_method("on_player_interact"):
-				area_interactlable.on_player_interact(self)
-			elif parent_interaction != null and parent_interaction.has_method(area_interactlable.action):
-				# Defer so the panel opens on the next frame — after this input
-				# event is fully consumed — preventing the E release from
-				# reaching buttons in the newly opened panel.
-				parent_interaction.call_deferred(area_interactlable.action)
+		var valid := _nearby_interactables.filter(func(n): return is_instance_valid(n))
+		if valid.size() == 1:
+			_trigger_interact(valid[0])
+		elif valid.size() > 1:
+			_show_selection_popup(valid)
 		else:
 			_use_active_hand()
 		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("ui_cancel") and _selection_open:
+		_close_selection_popup()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("ui_cancel"):
+		_toggle_pause_menu()
+		get_viewport().set_input_as_handled()
+
+
+func _toggle_pause_menu() -> void:
+	# If our own reference is gone (freed externally), clear it.
+	if _pause_menu != null and not is_instance_valid(_pause_menu):
+		_pause_menu = null
+
+	if _pause_menu != null:
+		# Already open — close it.
+		get_tree().paused = false
+		_pause_menu.queue_free()
+		_pause_menu = null
+	else:
+		_pause_menu = PauseMenu.new()
+		# Clean up the reference when the menu closes itself (Resume / scene change).
+		_pause_menu.tree_exiting.connect(func() -> void:
+			_pause_menu = null)
+		get_tree().current_scene.add_child(_pause_menu)
+		get_tree().paused = true
 
 
 ## Health drained per second when the EVA suit is active and oxygen is depleted.
@@ -233,30 +268,130 @@ func _physics_process(delta: float) -> void:
 	else:
 		vitals.end_sprint()
 
-	velocity = movement.normalized() \
+	var target_vel = movement.normalized() \
 		* speed \
 		* move_modifiers.get_modifier(global_position) \
 		* vitals.get_sprint_modifier()
+	var blend := ACCELERATION if movement != Vector2.ZERO else FRICTION
+	velocity = velocity.lerp(target_vel, blend * delta)
 	move_and_slide()
-	
+
 	var _panel_open: bool = parent_interaction != null \
 		and parent_interaction.has_method("is_panel_open") \
 		and parent_interaction.call("is_panel_open")
 	if not _panel_open:
 		if Input.is_action_just_released("ui_zoom_in"):
-			zoom = 1.2 * camera_2d.zoom.x
+			zoom = camera_2d.zoom.x + 1.0
 			camera_2d.zoom = Vector2(zoom, zoom)
 		elif Input.is_action_just_released("ui_zoom_out"):
-			zoom = 0.8 * camera_2d.zoom.x
+			zoom = maxf(1.0, camera_2d.zoom.x - 1.0)
 			camera_2d.zoom = Vector2(zoom, zoom)
 
 func _on_area_2d_area_entered(area: Area2D) -> void:
 	if area.is_in_group("Interactable"):
-		area_interactlable = area.get_parent()
+		var target := area.get_parent()
+		if not _nearby_interactables.has(target):
+			_nearby_interactables.append(target)
 
 func _on_area_2d_area_exited(area: Area2D) -> void:
-	if area.is_in_group("Interactable") and area_interactlable == area.get_parent():
-		area_interactlable = null
+	if area.is_in_group("Interactable"):
+		_nearby_interactables.erase(area.get_parent())
+		if _nearby_interactables.is_empty():
+			_close_selection_popup()
+
+
+func _trigger_interact(target: Node) -> void:
+	if target is NPC:
+		_open_trade(target as NPC)
+	elif target.has_method("on_player_interact"):
+		target.on_player_interact(self)
+	elif parent_interaction != null:
+		var action: String = target.get("action") if target.get("action") != null else ""
+		if action != "" and parent_interaction.has_method(action):
+			parent_interaction.call_deferred(action)
+
+
+func _interactable_label(target: Node) -> String:
+	if target is NPC:
+		return (target as NPC).npc_name
+	var mn: String = target.get("machine_name") if target.get("machine_name") != null else ""
+	return mn if mn != "" else target.name
+
+
+func _show_selection_popup(targets: Array) -> void:
+	if _selection_open:
+		_close_selection_popup()
+	_selection_open = true
+	if _selection_layer == null:
+		_selection_layer = CanvasLayer.new()
+		_selection_layer.layer = 20
+		add_child(_selection_layer)
+
+	var card := PanelContainer.new()
+	card.name = "_sel_card"
+	var sty := StyleBoxFlat.new()
+	sty.bg_color     = Color(0.03, 0.05, 0.10, 0.96)
+	sty.border_color = Color(0.20, 0.90, 0.90, 0.60)
+	sty.set_border_width_all(1)
+	sty.set_corner_radius_all(4)
+	card.add_theme_stylebox_override("panel", sty)
+	card.set_anchors_preset(Control.PRESET_CENTER)
+	_selection_layer.add_child(card)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 4)
+	card.add_child(vbox)
+
+	var title := Label.new()
+	title.text = "INTERACT WITH:"
+	title.add_theme_font_size_override("font_size", Global.fs(9))
+	title.add_theme_color_override("font_color", Color(0.20, 0.90, 0.90))
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vbox.add_child(title)
+
+	var sep := ColorRect.new()
+	sep.color = Color(0.20, 0.90, 0.90, 0.25)
+	sep.custom_minimum_size = Vector2(0, 1)
+	vbox.add_child(sep)
+
+	for t in targets:
+		var btn := Button.new()
+		btn.text = _interactable_label(t)
+		btn.add_theme_font_size_override("font_size", Global.fs(10))
+		btn.add_theme_color_override("font_color",         Color(0.85, 0.88, 0.90))
+		btn.add_theme_color_override("font_hover_color",   Color(1.00, 1.00, 1.00))
+		btn.add_theme_color_override("font_pressed_color", Color(1.00, 1.00, 1.00))
+		var btn_sty := StyleBoxFlat.new()
+		btn_sty.bg_color = Color(0.06, 0.10, 0.16)
+		btn_sty.border_color = Color(0.20, 0.90, 0.90, 0.20)
+		btn_sty.set_border_width_all(1)
+		btn_sty.set_corner_radius_all(3)
+		btn_sty.content_margin_left  = 14.0
+		btn_sty.content_margin_right = 14.0
+		btn_sty.content_margin_top   = 6.0
+		btn_sty.content_margin_bottom = 6.0
+		var hover_sty := btn_sty.duplicate() as StyleBoxFlat
+		hover_sty.bg_color = Color(0.10, 0.20, 0.28)
+		hover_sty.border_color = Color(0.20, 0.90, 0.90, 0.70)
+		btn.add_theme_stylebox_override("normal", btn_sty)
+		btn.add_theme_stylebox_override("hover",  hover_sty)
+		btn.add_theme_stylebox_override("pressed", hover_sty)
+		btn.add_theme_stylebox_override("focus",   btn_sty)
+		var captured_target = t
+		btn.pressed.connect(func() -> void:
+			_close_selection_popup()
+			_trigger_interact(captured_target)
+		)
+		vbox.add_child(btn)
+
+
+func _close_selection_popup() -> void:
+	_selection_open = false
+	if _selection_layer == null:
+		return
+	var card := _selection_layer.get_node_or_null("_sel_card")
+	if card != null:
+		card.queue_free()
 
 
 func _on_skill_leveled_up(skill_name: String, new_level: int) -> void:
@@ -311,7 +446,7 @@ func _build_vitals_hud(layer: CanvasLayer) -> void:
 		var lbl := Label.new()
 		lbl.text = d[0] as String
 		lbl.custom_minimum_size = Vector2(34, 0)
-		lbl.add_theme_font_size_override("font_size", 8)
+		lbl.add_theme_font_size_override("font_size", Global.fs(8))
 		lbl.add_theme_color_override("font_color", Color(0.55, 0.60, 0.65))
 		lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		row.add_child(lbl)
@@ -492,7 +627,7 @@ func _show_revival_overlay(medic_name: String) -> void:
 	var title := Label.new()
 	title.text = "CRITICAL CONDITION"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 18)
+	title.add_theme_font_size_override("font_size", Global.fs(18))
 	title.add_theme_color_override("font_color", Color(0.85, 0.18, 0.18))
 	vbox.add_child(title)
 
@@ -500,14 +635,14 @@ func _show_revival_overlay(medic_name: String) -> void:
 	msg.text = "%s stabilised you.\nYou are alive — barely." % medic_name
 	msg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	msg.add_theme_font_size_override("font_size", 11)
+	msg.add_theme_font_size_override("font_size", Global.fs(11))
 	msg.add_theme_color_override("font_color", Color(0.88, 0.88, 0.88))
 	vbox.add_child(msg)
 
 	var hp_lbl := Label.new()
 	hp_lbl.text = "HP: 10 / 100"
 	hp_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hp_lbl.add_theme_font_size_override("font_size", 9)
+	hp_lbl.add_theme_font_size_override("font_size", Global.fs(9))
 	hp_lbl.add_theme_color_override("font_color", Color(0.55, 0.60, 0.65))
 	vbox.add_child(hp_lbl)
 
@@ -618,7 +753,7 @@ class _HandSlot extends Control:
 		# [1] / [2] key label
 		var key_lbl := Label.new()
 		key_lbl.text = key_text
-		key_lbl.add_theme_font_size_override("font_size", 7)
+		key_lbl.add_theme_font_size_override("font_size", Global.fs(7))
 		key_lbl.add_theme_color_override("font_color", Color(0.55, 0.65, 0.60))
 		key_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		key_lbl.mouse_filter         = Control.MOUSE_FILTER_IGNORE
@@ -636,7 +771,7 @@ class _HandSlot extends Control:
 		# Item name (truncated)
 		_name_lbl = Label.new()
 		_name_lbl.text                   = "—"
-		_name_lbl.add_theme_font_size_override("font_size", 7)
+		_name_lbl.add_theme_font_size_override("font_size", Global.fs(7))
 		_name_lbl.add_theme_color_override("font_color", Color(0.55, 0.65, 0.60))
 		_name_lbl.horizontal_alignment   = HORIZONTAL_ALIGNMENT_CENTER
 		_name_lbl.clip_text              = true
@@ -736,7 +871,7 @@ class _HandSlot extends Control:
 			inner.add_child(picon)
 		var plbl := Label.new()
 		plbl.text = " %s " % _item_data.get("name", "?")
-		plbl.add_theme_font_size_override("font_size", 9)
+		plbl.add_theme_font_size_override("font_size", Global.fs(9))
 		plbl.add_theme_color_override("font_color", Color(0.20, 0.90, 0.90))
 		inner.add_child(plbl)
 		set_drag_preview(preview)

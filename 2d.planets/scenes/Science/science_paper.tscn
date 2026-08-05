@@ -1,0 +1,136 @@
+[gd_scene format=3 uid="uid://dw2abcpvva5gu"]
+
+[ext_resource type="Script" uid="uid://c38ic57gj8y4f" path="res://scenes/Science/science_element.gd" id="1_xrjni"]
+[ext_resource type="Texture2D" uid="uid://5khywl5iaulr" path="res://assets/Research.png" id="2_e4rd4"]
+
+[node name="SciencePaper" type="Node2D" unique_id=946728858]
+script = ExtResource("1_xrjni")
+
+[node name="Central" type="Sprite2D" parent="." unique_id=1651328672]
+texture_filter = 1
+texture = ExtResource("2_e4rd4")
+hframes = 6
+vframes = 6
+frame = 20
+
+[node name="EastIn" type="Sprite2D" parent="." unique_id=121678208]
+texture_filter = 1
+position = Vector2(16, 0)
+texture = ExtResource("2_e4rd4")
+hframes = 6
+vframes = 6
+frame = 18
+
+[node name="EastOut" type="Sprite2D" parent="." unique_id=1658343852]
+texture_filter = 1
+position = Vector2(32, 0)
+texture = ExtResource("2_e4rd4")
+hframes = 6
+vframes = 6
+frame = 22
+
+[node name="SouthEast" type="Sprite2D" parent="." unique_id=247310530]
+texture_filter = 1
+position = Vector2(16, 16)
+texture = ExtResource("2_e4rd4")
+hframes = 6
+vframes = 6
+frame = 19
+
+[node name="SouthIn" type="Sprite2D" parent="." unique_id=1900042587]
+texture_filter = 1
+position = Vector2(0, 16)
+rotation = 1.5707964
+texture = ExtResource("2_e4rd4")
+hframes = 6
+vframes = 6
+frame = 18
+
+[node name="SouthOut" type="Sprite2D" parent="." unique_id=1851135604]
+texture_filter = 1
+position = Vector2(0, 32)
+rotation = 1.5707964
+texture = ExtResource("2_e4rd4")
+hframes = 6
+vframes = 6
+frame = 22
+
+[node name="SouthWest" type="Sprite2D" parent="." unique_id=1100230564]
+texture_filter = 1
+position = Vector2(-16, 16)
+rotation = 1.5707964
+texture = ExtResource("2_e4rd4")
+hframes = 6
+vframes = 6
+frame = 19
+
+[node name="WestIn" type="Sprite2D" parent="." unique_id=565090561]
+texture_filter = 1
+position = Vector2(-16, 0)
+rotation = 3.1415927
+texture = ExtResource("2_e4rd4")
+hframes = 6
+vframes = 6
+frame = 17
+
+[node name="WestOut" type="Sprite2D" parent="." unique_id=1158718436]
+texture_filter = 1
+position = Vector2(-32, 0)
+rotation = 3.1415927
+texture = ExtResource("2_e4rd4")
+hframes = 6
+vframes = 6
+frame = 22
+
+[node name="NorthWest" type="Sprite2D" parent="." unique_id=469974512]
+texture_filter = 1
+position = Vector2(-16, -16)
+rotation = 3.1415927
+texture = ExtResource("2_e4rd4")
+hframes = 6
+vframes = 6
+frame = 19
+
+[node name="NorthIn" type="Sprite2D" parent="." unique_id=1176079290]
+texture_filter = 1
+position = Vector2(0, -16)
+rotation = 4.712389
+texture = ExtResource("2_e4rd4")
+hframes = 6
+vframes = 6
+frame = 18
+
+[node name="NorthOut" type="Sprite2D" parent="." unique_id=1967015628]
+texture_filter = 1
+position = Vector2(0, -32)
+rotation = 4.712389
+texture = ExtResource("2_e4rd4")
+hframes = 6
+vframes = 6
+frame = 22
+
+[node name="NorthEast" type="Sprite2D" parent="." unique_id=1406615585]
+texture_filter = 1
+position = Vector2(16, -16)
+rotation = 4.712389
+texture = ExtResource("2_e4rd4")
+hframes = 6
+vframes = 6
+frame = 19
+
+[node name="PaperType" type="Sprite2D" parent="." unique_id=1396371979]
+texture_filter = 1
+position = Vector2(15, -15)
+texture = ExtResource("2_e4rd4")
+hframes = 6
+vframes = 6
+
+[node name="LabelValue" type="Label" parent="." unique_id=1917588330]
+texture_filter = 1
+offset_left = -10.0
+offset_top = -9.0
+offset_right = 12.0
+offset_bottom = 14.0
+theme_override_colors/font_color = Color(0, 0, 0, 1)
+theme_override_font_sizes/font_size = 12
+text = "0"

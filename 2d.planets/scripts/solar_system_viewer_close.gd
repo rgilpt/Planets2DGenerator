@@ -27,6 +27,7 @@ func _ready() -> void:
 	solar_system_generator.target_selected.connect(_on_target_selected)
 	solar_system_generator.target_cleared.connect(_on_target_cleared)
 	solar_system_generator.navigation_blocked.connect(_on_nav_blocked)
+	travel_button.visible = false
 	_refresh_fuel_display()
 
 
@@ -59,10 +60,16 @@ func _update_bar(bar: ProgressBar, val: float, max_val: float) -> void:
 
 
 func _on_target_selected(index: int, cost: Dictionary, affordable: bool) -> void:
+	if not Global.shuttle_on_board:
+		cost_label.text = "SHUTTLE NOT IN BAY"
+		cost_label.add_theme_color_override("font_color", Color(1.0, 0.25, 0.2))
+		travel_button.visible = false
+		return
 	cost_label.text = "TRAVEL  CHEM:%.0f  XE:%.0f" % [
 		cost.get("chemical", 0.0), cost.get("xenon", 0.0)]
 	cost_label.add_theme_color_override("font_color",
 		Color(0.2, 1.0, 0.4) if affordable else Color(1.0, 0.25, 0.2))
+	travel_button.visible = true
 	travel_button.disabled = not affordable
 	travel_button.add_theme_color_override("font_color",
 		Color(0.2, 1.0, 0.4) if affordable else Color(0.5, 0.5, 0.5))
@@ -70,7 +77,7 @@ func _on_target_selected(index: int, cost: Dictionary, affordable: bool) -> void
 
 func _on_target_cleared() -> void:
 	cost_label.text = ""
-	travel_button.disabled = true
+	travel_button.visible = false
 
 
 func _on_TravelButton_pressed() -> void:
@@ -90,7 +97,8 @@ func _on_TravelButton_pressed() -> void:
 
 
 func _on_nav_blocked() -> void:
-	warn_label.text = "INSUFFICIENT FUEL"
+	warn_label.text = "SHUTTLE NOT IN BAY" if not Global.shuttle_on_board \
+		else "INSUFFICIENT FUEL"
 	warn_label.visible = true
 	await get_tree().create_timer(1.5).timeout
 	warn_label.visible = false

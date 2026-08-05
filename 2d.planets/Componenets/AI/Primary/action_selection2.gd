@@ -21,7 +21,7 @@ extends Node
 
 
 var model_action_selection: NeuralNetwork3
-const EPOCHS = 100000
+const EPOCHS = 300000
 
 @export var verbose_level = 2
 
@@ -42,7 +42,8 @@ enum actions{
 	rest,
 	refill_eva_oxygen_station,
 	meeting,
-	work
+	work,
+	cryogenics
 }
 
 func get_action_input(action):
@@ -133,7 +134,7 @@ func get_next_action(set_inputs=null, current_success=false, temperature=0.5):
 	elif verbose_level > 1:
 		var result_print = ""
 		for r in result:
-			result_print += "%0.2f" % r +", "
+			result_print += "%0.4f" % r +", "
 		print("All outputs: {result}".format({'result': result_print}))
 	var result_action = get_action_temperature(temperature, result)
 	if verbose_level > 1:
@@ -240,6 +241,8 @@ func inputs_builder():
 	inputs.append(mapping_value_linear(ai.vitals_component.mood,0, 100, 0, 1))
 	inputs.append(mapping_value_linear(ai.vitals_component.instant_stamina,0, 100, 0, 1))
 	inputs.append(mapping_value_linear(ai.vitals_component.daily_stamina,0, 100, 0, 1))
+	inputs.append(1.0 if Global.go_to_cryogenics else 0.0)
+	inputs.append(1.0 if Global.player_on_surface else 0.0)
 	
 	#skills
 	#inputs.append(mapping_value_linear(actor.skills.get_level("strength"),1, 10, 0, 1))

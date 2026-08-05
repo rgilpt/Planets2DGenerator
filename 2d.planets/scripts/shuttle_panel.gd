@@ -44,6 +44,7 @@ var _player_weight_lbl: Label          = null
 var _o2_btn:            Button         = null
 var _tank_lbl:          Label          = null
 var _board_tank_lbl:    Label          = null
+var _status_lbl:        Label          = null
 
 
 func setup(inv: InventoryComponent, player: Node = null) -> void:
@@ -68,7 +69,7 @@ func _build_ui() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	var backdrop := ColorRect.new()
-	backdrop.color = Color(0, 0, 0, 0.50)
+	backdrop.color = Color(0, 0, 0, 0.72)
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(backdrop)
 
@@ -79,7 +80,7 @@ func _build_ui() -> void:
 	var card := PanelContainer.new()
 	card.custom_minimum_size = Vector2(560, 440)
 	var sty := StyleBoxFlat.new()
-	sty.bg_color     = Color(0.06, 0.08, 0.11, 0.97)
+	sty.bg_color     = Color(0.06, 0.08, 0.11, 1.0)
 	sty.border_color = Color(0.20, 0.90, 0.90, 0.35)
 	sty.set_border_width_all(1)
 	sty.set_corner_radius_all(4)
@@ -98,11 +99,11 @@ func _build_ui() -> void:
 	title.text = "SHUTTLE"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.add_theme_color_override("font_color", COLOR_CYAN)
-	title.add_theme_font_size_override("font_size", 11)
+	title.add_theme_font_size_override("font_size", Global.fs(11))
 	hdr.add_child(title)
 
 	var close_btn := Button.new()
-	close_btn.text = "✕"
+	close_btn.text = "X"
 	close_btn.flat = true
 	close_btn.add_theme_color_override("font_color", COLOR_DIM)
 	close_btn.pressed.connect(func() -> void: close_requested.emit())
@@ -150,10 +151,10 @@ func _build_board_view() -> Control:
 	root.add_child(spacer)
 
 	var board_btn := Button.new()
-	board_btn.text = "BOARD SHUTTLE  ↑"
+	board_btn.text = "BOARD SHUTTLE  ^"
 	board_btn.custom_minimum_size = Vector2(260, 56)
 	board_btn.add_theme_color_override("font_color", COLOR_WARM)
-	board_btn.add_theme_font_size_override("font_size", 14)
+	board_btn.add_theme_font_size_override("font_size", Global.fs(14))
 	board_btn.pressed.connect(func() -> void: board_requested.emit())
 	root.add_child(board_btn)
 
@@ -161,7 +162,7 @@ func _build_board_view() -> Control:
 	hint.text = "Ascend to spacecraft"
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.add_theme_color_override("font_color", COLOR_DIM)
-	hint.add_theme_font_size_override("font_size", 9)
+	hint.add_theme_font_size_override("font_size", Global.fs(9))
 	root.add_child(hint)
 
 	var status_box := VBoxContainer.new()
@@ -172,14 +173,14 @@ func _build_board_view() -> Control:
 	status_hdr.text = "SHUTTLE TANKS"
 	status_hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	status_hdr.add_theme_color_override("font_color", COLOR_KEY)
-	status_hdr.add_theme_font_size_override("font_size", 8)
+	status_hdr.add_theme_font_size_override("font_size", Global.fs(8))
 	status_box.add_child(status_hdr)
 
 	_board_tank_lbl = Label.new()
 	_board_tank_lbl.text = "O2: %.0f / %.0f" % [Global.shuttle_o2, Global.MAX_SHUTTLE_O2]
 	_board_tank_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_board_tank_lbl.add_theme_color_override("font_color", Color(0.20, 1.00, 0.40))
-	_board_tank_lbl.add_theme_font_size_override("font_size", 9)
+	_board_tank_lbl.add_theme_font_size_override("font_size", Global.fs(9))
 	status_box.add_child(_board_tank_lbl)
 
 	return root
@@ -191,10 +192,17 @@ func _build_cargo_view() -> Control:
 	root.size_flags_vertical = Control.SIZE_EXPAND_FILL
 
 	var hint := Label.new()
-	hint.text = "Drag equipment between shuttle hold and your pack"
+	hint.text = "Click [>] to carry an item  |  Click [<] to store it back"
 	hint.add_theme_color_override("font_color", COLOR_DIM)
-	hint.add_theme_font_size_override("font_size", 8)
+	hint.add_theme_font_size_override("font_size", Global.fs(8))
 	root.add_child(hint)
+
+	_status_lbl = Label.new()
+	_status_lbl.text = ""
+	_status_lbl.add_theme_color_override("font_color", Color(1.0, 0.40, 0.30))
+	_status_lbl.add_theme_font_size_override("font_size", Global.fs(9))
+	_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	root.add_child(_status_lbl)
 
 	# ── Quick actions ─────────────────────────────────────────────────────────
 	var actions_row := HBoxContainer.new()
@@ -203,7 +211,7 @@ func _build_cargo_view() -> Control:
 
 	var svc_lbl := Label.new()
 	svc_lbl.text = "SERVICES"
-	svc_lbl.add_theme_font_size_override("font_size", 8)
+	svc_lbl.add_theme_font_size_override("font_size", Global.fs(8))
 	svc_lbl.add_theme_color_override("font_color", COLOR_KEY)
 	svc_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	actions_row.add_child(svc_lbl)
@@ -211,14 +219,14 @@ func _build_cargo_view() -> Control:
 	_o2_btn = Button.new()
 	_o2_btn.text                = "REFILL O2"
 	_o2_btn.custom_minimum_size = Vector2(90, 22)
-	_o2_btn.add_theme_font_size_override("font_size", 9)
+	_o2_btn.add_theme_font_size_override("font_size", Global.fs(9))
 	_o2_btn.add_theme_color_override("font_color", Color(0.25, 0.65, 1.0))
 	_o2_btn.pressed.connect(_on_o2_refill_pressed)
 	actions_row.add_child(_o2_btn)
 
 	_tank_lbl = Label.new()
 	_tank_lbl.text = "Tank: %.0f / %.0f" % [Global.shuttle_o2, Global.MAX_SHUTTLE_O2]
-	_tank_lbl.add_theme_font_size_override("font_size", 8)
+	_tank_lbl.add_theme_font_size_override("font_size", Global.fs(8))
 	_tank_lbl.add_theme_color_override("font_color", Color(0.20, 1.00, 0.40))
 	_tank_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	actions_row.add_child(_tank_lbl)
@@ -238,7 +246,7 @@ func _build_cargo_view() -> Control:
 	var sh_hdr := Label.new()
 	sh_hdr.text = "SHUTTLE HOLD"
 	sh_hdr.add_theme_color_override("font_color", COLOR_KEY)
-	sh_hdr.add_theme_font_size_override("font_size", 9)
+	sh_hdr.add_theme_font_size_override("font_size", Global.fs(9))
 	sh_col.add_child(sh_hdr)
 
 	var sh_sep := ColorRect.new()
@@ -246,20 +254,15 @@ func _build_cargo_view() -> Control:
 	sh_sep.custom_minimum_size = Vector2(0, 1)
 	sh_col.add_child(sh_sep)
 
-	var sh_drop := _DropZone.new()
-	sh_drop.accept_source = "player"
-	sh_drop.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	sh_drop.on_drop = _transfer_to_shuttle
-	sh_col.add_child(sh_drop)
-
 	_shuttle_rows_box = VBoxContainer.new()
 	_shuttle_rows_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_shuttle_rows_box.size_flags_vertical   = Control.SIZE_EXPAND_FILL
 	_shuttle_rows_box.add_theme_constant_override("separation", 2)
-	sh_drop.add_child(_shuttle_rows_box)
+	sh_col.add_child(_shuttle_rows_box)
 
 	_shuttle_weight_lbl = Label.new()
 	_shuttle_weight_lbl.add_theme_color_override("font_color", COLOR_DIM)
-	_shuttle_weight_lbl.add_theme_font_size_override("font_size", 8)
+	_shuttle_weight_lbl.add_theme_font_size_override("font_size", Global.fs(8))
 	sh_col.add_child(_shuttle_weight_lbl)
 
 	# Divider
@@ -278,7 +281,7 @@ func _build_cargo_view() -> Control:
 	var pl_hdr := Label.new()
 	pl_hdr.text = "CARRIED"
 	pl_hdr.add_theme_color_override("font_color", COLOR_KEY)
-	pl_hdr.add_theme_font_size_override("font_size", 9)
+	pl_hdr.add_theme_font_size_override("font_size", Global.fs(9))
 	pl_col.add_child(pl_hdr)
 
 	var pl_sep := ColorRect.new()
@@ -286,20 +289,15 @@ func _build_cargo_view() -> Control:
 	pl_sep.custom_minimum_size = Vector2(0, 1)
 	pl_col.add_child(pl_sep)
 
-	var pl_drop := _DropZone.new()
-	pl_drop.accept_source = "shuttle"
-	pl_drop.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	pl_drop.on_drop = _transfer_to_player
-	pl_col.add_child(pl_drop)
-
 	_player_rows_box = VBoxContainer.new()
 	_player_rows_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_player_rows_box.size_flags_vertical   = Control.SIZE_EXPAND_FILL
 	_player_rows_box.add_theme_constant_override("separation", 2)
-	pl_drop.add_child(_player_rows_box)
+	pl_col.add_child(_player_rows_box)
 
 	_player_weight_lbl = Label.new()
 	_player_weight_lbl.add_theme_color_override("font_color", COLOR_DIM)
-	_player_weight_lbl.add_theme_font_size_override("font_size", 8)
+	_player_weight_lbl.add_theme_font_size_override("font_size", Global.fs(8))
 	pl_col.add_child(_player_weight_lbl)
 
 	return root
@@ -309,7 +307,7 @@ func _make_tab_btn(label: String) -> Button:
 	var btn := Button.new()
 	btn.text = label
 	btn.flat = true
-	btn.add_theme_font_size_override("font_size", 10)
+	btn.add_theme_font_size_override("font_size", Global.fs(10))
 	btn.add_theme_color_override("font_color",       COLOR_LIGHT)
 	btn.add_theme_color_override("font_hover_color", COLOR_CYAN)
 	btn.add_theme_color_override("font_focus_color", COLOR_CYAN)
@@ -324,19 +322,20 @@ func _rebuild_shuttle_column() -> void:
 	for c in _shuttle_rows_box.get_children():
 		c.queue_free()
 
-	var equipment: Array = Global.shuttle_inventory.filter(
+	var visible_items: Array = Global.shuttle_inventory.filter(
 		func(i: Dictionary) -> bool:
-			return i.get("category", "") == "EQUIPMENT" and int(i.get("quantity", 0)) > 0
+			return int(i.get("quantity", 0)) > 0
 	)
-	if equipment.is_empty():
+	if visible_items.is_empty():
 		var lbl := Label.new()
 		lbl.text = "Shuttle hold is empty."
 		lbl.add_theme_color_override("font_color", COLOR_DIM)
-		lbl.add_theme_font_size_override("font_size", 9)
+		lbl.add_theme_font_size_override("font_size", Global.fs(9))
+		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_shuttle_rows_box.add_child(lbl)
 	else:
-		for item: Dictionary in equipment:
-			_shuttle_rows_box.add_child(_make_draggable(item, "shuttle"))
+		for item: Dictionary in visible_items:
+			_shuttle_rows_box.add_child(_make_item_row(item, "shuttle"))
 
 	var used := _shuttle_total_weight()
 	if _shuttle_weight_lbl != null:
@@ -354,11 +353,12 @@ func _rebuild_player_column() -> void:
 		var lbl := Label.new()
 		lbl.text = "Nothing carried."
 		lbl.add_theme_color_override("font_color", COLOR_DIM)
-		lbl.add_theme_font_size_override("font_size", 9)
+		lbl.add_theme_font_size_override("font_size", Global.fs(9))
+		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_player_rows_box.add_child(lbl)
 	else:
 		for item: Dictionary in items:
-			_player_rows_box.add_child(_make_draggable(item, "player"))
+			_player_rows_box.add_child(_make_item_row(item, "player"))
 
 	if _player_weight_lbl != null and _inventory_ref != null:
 		_player_weight_lbl.text = "Weight: %.0f / %.0f" % [
@@ -367,7 +367,7 @@ func _rebuild_player_column() -> void:
 		]
 
 
-func _make_draggable(item: Dictionary, source: String) -> Control:
+func _make_item_row(item: Dictionary, source: String) -> Control:
 	var db_entry: Variant = Global.get_item(item.get("id", ""))
 	if db_entry == null:
 		for e: Dictionary in Global.items_db:
@@ -375,14 +375,66 @@ func _make_draggable(item: Dictionary, source: String) -> Control:
 				db_entry = e
 				break
 	var tex: Texture2D = Global.get_item_texture(db_entry) if db_entry != null else null
-	var slot := _DraggableItem.new()
-	slot.init(item, source, tex)
-	return slot
+
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 4)
+	row.custom_minimum_size = Vector2(0, 22)
+
+	if source == "player":
+		var store_btn := Button.new()
+		store_btn.text = "<"
+		store_btn.flat = false
+		store_btn.custom_minimum_size = Vector2(24, 20)
+		store_btn.add_theme_font_size_override("font_size", Global.fs(10))
+		store_btn.add_theme_color_override("font_color", Color(0.55, 0.85, 1.0))
+		store_btn.pressed.connect(func() -> void: _transfer_to_shuttle(item))
+		row.add_child(store_btn)
+
+	var icon := TextureRect.new()
+	icon.custom_minimum_size = Vector2(16, 16)
+	icon.stretch_mode        = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	if tex != null:
+		icon.texture = tex
+	row.add_child(icon)
+
+	var name_lbl := Label.new()
+	name_lbl.text = item.get("name", "?")
+	name_lbl.add_theme_font_size_override("font_size", Global.fs(9))
+	name_lbl.add_theme_color_override("font_color", Color(0.88, 0.88, 0.88))
+	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(name_lbl)
+
+	var qty_lbl := Label.new()
+	qty_lbl.text = "x%d" % item.get("quantity", 1)
+	qty_lbl.add_theme_font_size_override("font_size", Global.fs(9))
+	qty_lbl.add_theme_color_override("font_color", Color(0.20, 1.00, 0.40))
+	row.add_child(qty_lbl)
+
+	var w_lbl := Label.new()
+	w_lbl.text = "%dkg" % (int(item.get("weight", 1)) * int(item.get("quantity", 1)))
+	w_lbl.add_theme_font_size_override("font_size", Global.fs(8))
+	w_lbl.add_theme_color_override("font_color", Color(0.55, 0.65, 0.60))
+	row.add_child(w_lbl)
+
+	if source == "shuttle":
+		var take_btn := Button.new()
+		take_btn.text = ">"
+		take_btn.flat = false
+		take_btn.custom_minimum_size = Vector2(24, 20)
+		take_btn.add_theme_font_size_override("font_size", Global.fs(10))
+		take_btn.add_theme_color_override("font_color", Color(0.20, 1.00, 0.40))
+		take_btn.pressed.connect(func() -> void: _transfer_to_player(item))
+		row.add_child(take_btn)
+
+	return row
 
 
 # ── Transfer logic ────────────────────────────────────────────────────────────
 
 func _transfer_to_player(item_data: Dictionary) -> void:
+	if item_data.get("category", "") == "PERSONNEL":
+		_show_status("Personnel cannot be carried — they travel independently.")
+		return
 	var iname: String = item_data.get("name", "")
 	for i: int in range(Global.shuttle_inventory.size()):
 		if Global.shuttle_inventory[i].get("name") == iname:
@@ -398,6 +450,13 @@ func _transfer_to_player(item_data: Dictionary) -> void:
 					Global.shuttle_inventory[i]["quantity"] = available - 1
 				_rebuild_shuttle_column()
 				_rebuild_player_column()
+				_show_status("")
+			else:
+				var item_w: int  = int(item_data.get("weight", 1))
+				var cap: float   = _inventory_ref.get_effective_capacity() if _inventory_ref != null else 0.0
+				var used: float  = _inventory_ref.get_total_weight()       if _inventory_ref != null else 0.0
+				var free: float  = cap - used
+				_show_status("Too heavy! %d kg item, only %.0f kg free." % [item_w, free])
 			return
 
 
@@ -473,6 +532,17 @@ func _refresh_tank_lbl() -> void:
 		_board_tank_lbl.text = "O2: %.0f / %.0f" % [Global.shuttle_o2, Global.MAX_SHUTTLE_O2]
 
 
+func _show_status(msg: String) -> void:
+	if _status_lbl == null:
+		return
+	_status_lbl.text = msg
+	if msg.is_empty():
+		return
+	get_tree().create_timer(3.0).timeout.connect(func() -> void:
+		if is_instance_valid(_status_lbl):
+			_status_lbl.text = "")
+
+
 # ── Tab switching ─────────────────────────────────────────────────────────────
 
 func _set_tab(tab: Tab) -> void:
@@ -485,104 +555,3 @@ func _set_tab(tab: Tab) -> void:
 		_tab_board_btn.modulate = TINT_ACTIVE   if tab == Tab.BOARD else TINT_INACTIVE
 	if _tab_cargo_btn != null:
 		_tab_cargo_btn.modulate = TINT_ACTIVE   if tab == Tab.CARGO else TINT_INACTIVE
-
-
-# ── Inner classes ─────────────────────────────────────────────────────────────
-
-class _DraggableItem extends Control:
-	var _item:   Dictionary = {}
-	var _source: String     = ""
-	var _tex:    Texture2D  = null
-
-	func init(item: Dictionary, source: String, tex: Texture2D) -> void:
-		_item   = item
-		_source = source
-		_tex    = tex
-		mouse_filter          = Control.MOUSE_FILTER_STOP
-		custom_minimum_size   = Vector2(0, 20)
-		size_flags_horizontal = Control.SIZE_EXPAND_FILL
-
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 5)
-		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(row)
-
-		var icon := TextureRect.new()
-		icon.custom_minimum_size = Vector2(16, 16)
-		icon.stretch_mode        = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icon.mouse_filter        = Control.MOUSE_FILTER_IGNORE
-		if tex != null:
-			icon.texture = tex
-		row.add_child(icon)
-
-		var name_lbl := Label.new()
-		name_lbl.text = item.get("name", "?")
-		name_lbl.add_theme_font_size_override("font_size", 9)
-		name_lbl.add_theme_color_override("font_color", Color(0.88, 0.88, 0.88))
-		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		name_lbl.mouse_filter          = Control.MOUSE_FILTER_IGNORE
-		row.add_child(name_lbl)
-
-		var qty_lbl := Label.new()
-		qty_lbl.text = "×%d" % item.get("quantity", 1)
-		qty_lbl.add_theme_font_size_override("font_size", 9)
-		qty_lbl.add_theme_color_override("font_color", Color(0.20, 1.00, 0.40))
-		qty_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.add_child(qty_lbl)
-
-		var w_lbl := Label.new()
-		w_lbl.text = "%dkg" % (int(item.get("weight", 1)) * int(item.get("quantity", 1)))
-		w_lbl.add_theme_font_size_override("font_size", 8)
-		w_lbl.add_theme_color_override("font_color", Color(0.55, 0.65, 0.60))
-		w_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.add_child(w_lbl)
-
-		var drag_lbl := Label.new()
-		drag_lbl.text = "⠿"
-		drag_lbl.add_theme_font_size_override("font_size", 9)
-		drag_lbl.add_theme_color_override("font_color", Color(0.30, 0.35, 0.40))
-		drag_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.add_child(drag_lbl)
-
-	func _get_drag_data(_at_position: Vector2) -> Variant:
-		var preview := PanelContainer.new()
-		var sty := StyleBoxFlat.new()
-		sty.bg_color     = Color(0.08, 0.12, 0.16, 0.96)
-		sty.border_color = Color(0.20, 0.90, 0.90, 0.60)
-		sty.set_border_width_all(1)
-		sty.set_corner_radius_all(3)
-		preview.add_theme_stylebox_override("panel", sty)
-
-		var inner := HBoxContainer.new()
-		inner.add_theme_constant_override("separation", 5)
-		preview.add_child(inner)
-
-		if _tex != null:
-			var picon := TextureRect.new()
-			picon.texture             = _tex
-			picon.custom_minimum_size = Vector2(14, 14)
-			picon.stretch_mode        = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			inner.add_child(picon)
-
-		var plbl := Label.new()
-		plbl.text = " %s " % _item.get("name", "?")
-		plbl.add_theme_font_size_override("font_size", 9)
-		plbl.add_theme_color_override("font_color", Color(0.20, 0.90, 0.90))
-		inner.add_child(plbl)
-
-		set_drag_preview(preview)
-		return {"item": _item.duplicate(), "source": _source}
-
-
-class _DropZone extends ScrollContainer:
-	var accept_source: String   = ""
-	var on_drop:       Callable = Callable()
-
-	func _can_drop_data(_at_pos: Vector2, data: Variant) -> bool:
-		return (data is Dictionary
-			and data.get("source", "") == accept_source
-			and data.get("item", {}).get("category", "") == "EQUIPMENT")
-
-	func _drop_data(_at_pos: Vector2, data: Variant) -> void:
-		if on_drop.is_valid():
-			on_drop.call(data["item"])

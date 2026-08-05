@@ -168,7 +168,7 @@ func _build_overlay() -> void:
 	_clock_label.offset_right       =  -6.0
 	_clock_label.offset_bottom      =  22.0
 	_clock_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_clock_label.add_theme_font_size_override("font_size", 11)
+	_clock_label.add_theme_font_size_override("font_size", Global.fs(11))
 	_clock_label.mouse_filter       = Control.MOUSE_FILTER_IGNORE
 	_overlay_layer.add_child(_clock_label)
 

@@ -150,7 +150,7 @@ func _build_ui() -> void:
 	_zzz_lbl = Label.new()
 	_zzz_lbl.text = "z"
 	_zzz_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_zzz_lbl.add_theme_font_size_override("font_size", 28)
+	_zzz_lbl.add_theme_font_size_override("font_size", Global.fs(28))
 	_zzz_lbl.add_theme_color_override("font_color", Color(0.45, 0.65, 0.85, 0.80))
 	vbox.add_child(_zzz_lbl)
 
@@ -158,14 +158,14 @@ func _build_ui() -> void:
 	var title := Label.new()
 	title.text = "SLEEPING"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 13)
+	title.add_theme_font_size_override("font_size", Global.fs(13))
 	title.add_theme_color_override("font_color", COLOR_CYAN)
 	vbox.add_child(title)
 
 	var subtitle := Label.new()
 	subtitle.text = _bed_label
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	subtitle.add_theme_font_size_override("font_size", 8)
+	subtitle.add_theme_font_size_override("font_size", Global.fs(8))
 	subtitle.add_theme_color_override("font_color", COLOR_DIM)
 	vbox.add_child(subtitle)
 
@@ -173,7 +173,7 @@ func _build_ui() -> void:
 	var sleep_lbl := Label.new()
 	sleep_lbl.text = "Sleep duration  (8 hours)"
 	sleep_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sleep_lbl.add_theme_font_size_override("font_size", 8)
+	sleep_lbl.add_theme_font_size_override("font_size", Global.fs(8))
 	sleep_lbl.add_theme_color_override("font_color", COLOR_DIM)
 	vbox.add_child(sleep_lbl)
 
@@ -189,7 +189,7 @@ func _build_ui() -> void:
 	_stamina_lbl = Label.new()
 	_stamina_lbl.text = "Daily Stamina  0 / 100"
 	_stamina_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_stamina_lbl.add_theme_font_size_override("font_size", 8)
+	_stamina_lbl.add_theme_font_size_override("font_size", Global.fs(8))
 	_stamina_lbl.add_theme_color_override("font_color", COLOR_STAMINA)
 	vbox.add_child(_stamina_lbl)
 
@@ -209,7 +209,7 @@ func _build_ui() -> void:
 	var hp_init := _vitals.health if _vitals != null else 0.0
 	_hp_lbl.text = "Health  %.0f / 100  (+%.0f HP)" % [hp_init, _hp_to_restore]
 	_hp_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_hp_lbl.add_theme_font_size_override("font_size", 8)
+	_hp_lbl.add_theme_font_size_override("font_size", Global.fs(8))
 	_hp_lbl.add_theme_color_override("font_color", COLOR_HP)
 	vbox.add_child(_hp_lbl)
 
@@ -223,7 +223,7 @@ func _build_ui() -> void:
 	_status_lbl = Label.new()
 	_status_lbl.text = "Cannot interrupt sleep."
 	_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_status_lbl.add_theme_font_size_override("font_size", 8)
+	_status_lbl.add_theme_font_size_override("font_size", Global.fs(8))
 	_status_lbl.add_theme_color_override("font_color", COLOR_WARN)
 	vbox.add_child(_status_lbl)
 

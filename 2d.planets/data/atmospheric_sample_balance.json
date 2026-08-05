@@ -1,0 +1,86 @@
+{
+	"_comment": "Atmospheric sampler tier balance. All weights must sum to 1.0 for score to be in [0,1].",
+
+	"tier_score": {
+		"_comment_weights": "Each weight is the maximum contribution that factor can add to the tier score.",
+		"weights": {
+			"random":         0.28,
+			"skills":         0.34,
+			"planet_danger":  0.22,
+			"anomaly":        0.16
+		},
+
+		"_comment_skill_cap": "Skill levels are normalised: (bio + eng + sci) / (3 * skill_cap).",
+		"skill_cap": 10,
+
+		"_comment_danger": "Maps hazard_level string to a 0–1 normalised value before applying planet_danger weight.",
+		"planet_danger_values": {
+			"LOW":      0.00,
+			"MODERATE": 0.28,
+			"HIGH":     0.62,
+			"EXTREME":  1.00,
+			"UNKNOWN":  0.00
+		},
+
+		"_comment_life": "Flat bonus added when life_detected is true (on top of weighted score).",
+		"life_detected_bonus": 0.05
+	},
+
+	"_comment_max": "Hard cap on total samples collectible per planet visit. One tier may be collected at most once.",
+	"max_samples_per_planet": 3,
+
+	"_comment_anomaly": "anomaly_detected probability per planet type — see solar_system_generator.gd.",
+	"anomaly_probability": {
+		"ARID":        0.06,
+		"DESERT":      0.08,
+		"OCEANIC":     0.12,
+		"VOLCANIC":    0.20,
+		"TERRESTRIAL": 0.10,
+		"FROZEN":      0.14,
+		"GAS GIANT":   0.18,
+		"MOON":        0.05,
+		"DWARF PLANET":0.04
+	},
+
+	"tiers": [
+		{
+			"id": 1,
+			"name": "Standard",
+			"label": "T1",
+			"score_min": 0.00,
+			"score_max": 0.38,
+			"item_name": "Atmo Sample [T1]",
+			"value": 90,
+			"xp_biology":    5,
+			"xp_science":    3,
+			"xp_engineering": 2,
+			"description": "Basic atmospheric grab-sample. Bulk pressure and composition preserved. Suitable for routine lab survey."
+		},
+		{
+			"id": 2,
+			"name": "Advanced",
+			"label": "T2",
+			"score_min": 0.38,
+			"score_max": 0.72,
+			"item_name": "Atmo Sample [T2]",
+			"value": 280,
+			"xp_biology":    10,
+			"xp_science":    8,
+			"xp_engineering": 5,
+			"description": "Detailed sample with trace chemistry, noble gas ratios, and isotopic markers captured. Yields meaningful research data."
+		},
+		{
+			"id": 3,
+			"name": "Exotic",
+			"label": "T3",
+			"score_min": 0.72,
+			"score_max": 1.01,
+			"item_name": "Atmo Sample [T3 — Exotic]",
+			"value": 680,
+			"xp_biology":    18,
+			"xp_science":    15,
+			"xp_engineering": 9,
+			"description": "Exotic atmospheric chemistry — unknown compounds, extreme isotope ratios, or biogenic signatures. High research and trade value."
+		}
+	]
+}

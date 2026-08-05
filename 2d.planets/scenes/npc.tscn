@@ -17,11 +17,13 @@
 [ext_resource type="Script" uid="uid://cd7l4urivhvtp" path="res://Componenets/AI/Secondary/fsm_sleep_in_bed.gd" id="14_sleep"]
 [ext_resource type="Script" uid="uid://dq4lpnea5shtt" path="res://Componenets/AI/Secondary/fsm_idle.gd" id="14_yf2ql"]
 [ext_resource type="Script" uid="uid://yuagft4cb8b8" path="res://Componenets/AI/Secondary/fsm_sleep_in_medical_bed.gd" id="15_pvipr"]
+[ext_resource type="Script" uid="uid://cxnnhcvgmdmqa" path="res://Componenets/AI/Secondary/fsm_cryogenics.gd" id="16_cryo"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_npc1"]
 size = Vector2(3, 1)
 
 [node name="NPC" type="CharacterBody2D" unique_id=1521143680]
+y_sort_enabled = true
 collision_layer = 4
 script = ExtResource("1_npc")
 
@@ -39,7 +41,6 @@ target_desired_distance = 2.0
 radius = 25.0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=959070780]
-position = Vector2(0.5, 0.5)
 shape = SubResource("RectangleShape2D_npc1")
 
 [node name="AI" type="Node2D" parent="." unique_id=923654709 node_paths=PackedStringArray("navigation_agent", "memory")]
@@ -56,9 +57,9 @@ actor = NodePath("../../..")
 finite_state_machine = NodePath("../../Secondary/FiniteStateMachine")
 memory_locations = NodePath("../../MemoryLocations")
 is_on = true
-input_neurons = 5
-output_neurons = 9
-hidden_layers_neurons = [6, 10]
+input_neurons = 7
+output_neurons = 10
+hidden_layers_neurons = [12, 16]
 ai = NodePath("../..")
 metadata/_custom_type_script = "uid://bd3xw53ts53ly"
 
@@ -124,6 +125,11 @@ script = ExtResource("15_pvipr")
 actor = NodePath("../../../..")
 navigation_agent = NodePath("../../../../NavigationAgent2D")
 memory_locations = NodePath("../../../MemoryLocations")
+
+[node name="FSMCryogenics" type="Node" parent="AI/Secondary/FiniteStateMachine" unique_id=1621597671 node_paths=PackedStringArray("actor", "navigation_agent")]
+script = ExtResource("16_cryo")
+actor = NodePath("../../../..")
+navigation_agent = NodePath("../../../../NavigationAgent2D")
 
 [node name="FSMIdle" type="Node" parent="AI/Secondary/FiniteStateMachine" unique_id=1521597670 node_paths=PackedStringArray("actor")]
 script = ExtResource("14_yf2ql")

@@ -18,16 +18,15 @@ const COLOR_LIQUID  := Color(0.25, 0.65, 1.0,  1.0)
 const COLOR_SOLID   := Color(0.85, 0.60, 0.25, 1.0)
 const COLOR_GAS     := Color(0.45, 0.90, 0.55, 1.0)
 
-const SLOT_W  := 80.0
-const SLOT_H  := 80.0
-const SLOT_H2 := 168.0   # 1×2 tall item (e.g. EVA Suit)
+const SLOT_SIZE := 96.0
 
 var _godot_icon: Texture2D = null
 
 # Runtime node refs (created in _ready)
 var _capacity_bar:   ProgressBar
 var _capacity_label: Label
-var _content_root:   Control   # rebuilt by populate()
+var _equip_root:     Control   # rebuilt by populate()
+var _cargo_root:     Control   # rebuilt by populate()
 
 
 func _ready() -> void:
@@ -85,16 +84,16 @@ func _build_ui() -> void:
 	var title_lbl := Label.new()
 	title_lbl.text = "SHIP STORAGE"
 	title_lbl.add_theme_color_override("font_color", COLOR_CYAN)
-	title_lbl.add_theme_font_size_override("font_size", 14)
+	title_lbl.add_theme_font_size_override("font_size", Global.fs(14))
 	title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title_row.add_child(title_lbl)
 
 	var close_btn := Button.new()
-	close_btn.text = "  ×  "
+	close_btn.text = "  X  "
 	close_btn.flat = true
 	close_btn.add_theme_color_override("font_color",         Color(0.6, 0.6, 0.6))
 	close_btn.add_theme_color_override("font_hover_color",   COLOR_LIGHT)
-	close_btn.add_theme_font_size_override("font_size", 16)
+	close_btn.add_theme_font_size_override("font_size", Global.fs(16))
 	close_btn.pressed.connect(_on_close_pressed)
 	title_row.add_child(close_btn)
 
@@ -104,15 +103,72 @@ func _build_ui() -> void:
 	sep_line.custom_minimum_size = Vector2(0, 1)
 	root_vbox.add_child(sep_line)
 
-	# ── Scrollable content area ────────────────────────────────────────────────
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	root_vbox.add_child(scroll)
+	# ── Tab container ──────────────────────────────────────────────────────────
+	var tabs := TabContainer.new()
+	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	tabs.tab_alignment       = TabBar.ALIGNMENT_LEFT
+	root_vbox.add_child(tabs)
 
-	# Placeholder control replaced by populate()
-	_content_root = Control.new()
-	_content_root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(_content_root)
+	# Style the tab bar
+	var tab_sel := StyleBoxFlat.new()
+	tab_sel.bg_color     = Color(0.06, 0.10, 0.14, 1.0)
+	tab_sel.border_color = COLOR_CYAN
+	tab_sel.set_border_width_all(1)
+	tab_sel.border_width_bottom = 0
+	tab_sel.corner_radius_top_left  = 4
+	tab_sel.corner_radius_top_right = 4
+	tab_sel.content_margin_left   = 10.0
+	tab_sel.content_margin_right  = 10.0
+	tab_sel.content_margin_top    =  5.0
+	tab_sel.content_margin_bottom =  5.0
+
+	var tab_unsel := StyleBoxFlat.new()
+	tab_unsel.bg_color     = Color(0.04, 0.05, 0.07, 1.0)
+	tab_unsel.border_color = Color(0.2, 0.9, 0.9, 0.20)
+	tab_unsel.set_border_width_all(1)
+	tab_unsel.corner_radius_top_left  = 4
+	tab_unsel.corner_radius_top_right = 4
+	tab_unsel.content_margin_left   = 10.0
+	tab_unsel.content_margin_right  = 10.0
+	tab_unsel.content_margin_top    =  5.0
+	tab_unsel.content_margin_bottom =  5.0
+
+	var tab_panel := StyleBoxFlat.new()
+	tab_panel.bg_color     = Color(0.04, 0.06, 0.09, 1.0)
+	tab_panel.border_color = Color(0.2, 0.9, 0.9, 0.20)
+	tab_panel.set_border_width_all(1)
+	tab_panel.content_margin_left   = 8.0
+	tab_panel.content_margin_right  = 8.0
+	tab_panel.content_margin_top    = 8.0
+	tab_panel.content_margin_bottom = 8.0
+
+	tabs.add_theme_stylebox_override("tab_selected",      tab_sel)
+	tabs.add_theme_stylebox_override("tab_unselected",    tab_unsel)
+	tabs.add_theme_stylebox_override("tab_hovered",       tab_unsel)
+	tabs.add_theme_stylebox_override("panel",             tab_panel)
+	tabs.add_theme_color_override("font_selected_color",   COLOR_CYAN)
+	tabs.add_theme_color_override("font_unselected_color", Color(0.55, 0.65, 0.60))
+	tabs.add_theme_font_size_override("font_size",         Global.fs(10))
+
+	# Equipment tab
+	var equip_scroll := ScrollContainer.new()
+	equip_scroll.name = "EQUIPMENT"
+	equip_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	tabs.add_child(equip_scroll)
+
+	_equip_root = Control.new()
+	_equip_root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	equip_scroll.add_child(_equip_root)
+
+	# Cargo containers tab
+	var cargo_scroll := ScrollContainer.new()
+	cargo_scroll.name = "CARGO"
+	cargo_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	tabs.add_child(cargo_scroll)
+
+	_cargo_root = Control.new()
+	_cargo_root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cargo_scroll.add_child(_cargo_root)
 
 	# ── Footer: capacity ───────────────────────────────────────────────────────
 	var footer_sep := ColorRect.new()
@@ -122,7 +178,7 @@ func _build_ui() -> void:
 
 	_capacity_label = Label.new()
 	_capacity_label.add_theme_color_override("font_color", COLOR_KEY)
-	_capacity_label.add_theme_font_size_override("font_size", 10)
+	_capacity_label.add_theme_font_size_override("font_size", Global.fs(10))
 	root_vbox.add_child(_capacity_label)
 
 	_capacity_bar = ProgressBar.new()
@@ -134,29 +190,20 @@ func _build_ui() -> void:
 # ── Content population ─────────────────────────────────────────────────────────
 
 func populate() -> void:
-	# Swap content root for a fresh VBoxContainer
-	var parent: Control = _content_root.get_parent()
-	_content_root.queue_free()
-
-	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 16)
-	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	parent.add_child(vbox)
-	_content_root = vbox
-
-	# Equipment section
-	vbox.add_child(_make_equip_section())
-
-	# Separator
-	var hr := ColorRect.new()
-	hr.color = Color(0.3, 0.35, 0.4, 0.5)
-	hr.custom_minimum_size = Vector2(0, 1)
-	vbox.add_child(hr)
-
-	# Cargo containers
-	vbox.add_child(_make_cargo_section())
-
+	_equip_root = _rebuild_tab(_equip_root, _make_equip_section())
+	_cargo_root = _rebuild_tab(_cargo_root, _make_cargo_section())
 	_update_capacity()
+
+
+func _rebuild_tab(old_root: Control, content: Control) -> Control:
+	var parent: Control = old_root.get_parent()
+	old_root.queue_free()
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 12)
+	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vbox.add_child(content)
+	parent.add_child(vbox)
+	return vbox
 
 
 # ── Equipment section ──────────────────────────────────────────────────────────
@@ -164,16 +211,24 @@ func populate() -> void:
 func _make_equip_section() -> Control:
 	var vbox := VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 8)
-	vbox.add_child(_section_header("EQUIPMENT", COLOR_CYAN))
 
 	var flow := HFlowContainer.new()
-	flow.add_theme_constant_override("h_separation", 6)
-	flow.add_theme_constant_override("v_separation", 6)
+	flow.add_theme_constant_override("h_separation", 8)
+	flow.add_theme_constant_override("v_separation", 8)
 	vbox.add_child(flow)
 
+	var found := false
 	for item: Dictionary in Global.ship_storage:
 		if item.category == "EQUIPMENT":
 			flow.add_child(_make_item_slot(item, COLOR_CYAN))
+			found = true
+
+	if not found:
+		var lbl := Label.new()
+		lbl.text = "No equipment in storage."
+		lbl.add_theme_color_override("font_color", Color(0.4, 0.5, 0.5))
+		lbl.add_theme_font_size_override("font_size", Global.fs(9))
+		vbox.add_child(lbl)
 
 	return vbox
 
@@ -183,7 +238,6 @@ func _make_equip_section() -> Control:
 func _make_cargo_section() -> Control:
 	var vbox := VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 8)
-	vbox.add_child(_section_header("CARGO CONTAINERS", COLOR_VALUE))
 
 	var hbox := HBoxContainer.new()
 	hbox.add_theme_constant_override("separation", 12)
@@ -220,7 +274,7 @@ func _make_container_bucket(ctype: String) -> Control:
 	var type_lbl := Label.new()
 	type_lbl.text = ctype.to_upper()
 	type_lbl.add_theme_color_override("font_color", color)
-	type_lbl.add_theme_font_size_override("font_size", 9)
+	type_lbl.add_theme_font_size_override("font_size", Global.fs(9))
 	type_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vbox.add_child(type_lbl)
 
@@ -239,13 +293,13 @@ func _make_container_bucket(ctype: String) -> Control:
 		var empty_lbl := Label.new()
 		empty_lbl.text = "EMPTY"
 		empty_lbl.add_theme_color_override("font_color", Color(color.r, color.g, color.b, 0.25))
-		empty_lbl.add_theme_font_size_override("font_size", 8)
+		empty_lbl.add_theme_font_size_override("font_size", Global.fs(8))
 		empty_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		vbox.add_child(empty_lbl)
 	else:
 		var flow := HFlowContainer.new()
-		flow.add_theme_constant_override("h_separation", 4)
-		flow.add_theme_constant_override("v_separation", 4)
+		flow.add_theme_constant_override("h_separation", 6)
+		flow.add_theme_constant_override("v_separation", 6)
 		vbox.add_child(flow)
 		for item: Dictionary in items:
 			flow.add_child(_make_item_slot(item, color))
@@ -253,43 +307,24 @@ func _make_container_bucket(ctype: String) -> Control:
 	return outer
 
 
-# ── Item slot card ─────────────────────────────────────────────────────────────
+# ── Item slot card (square tile) ───────────────────────────────────────────────
 
 func _make_item_slot(item: Dictionary, accent: Color) -> Control:
-	var is_tall:   bool  = item.get("slot_size", [1, 1])[1] >= 2
-	var stackable: bool  = item.get("stackable", false)
-	var slot_h:    float = SLOT_H2 if is_tall else SLOT_H
+	var stackable: bool = item.get("stackable", false)
 
 	var root := Panel.new()
-	root.custom_minimum_size = Vector2(SLOT_W, slot_h)
+	root.custom_minimum_size = Vector2(SLOT_SIZE, SLOT_SIZE)
+	root.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	root.clip_contents = true
 
 	var style := StyleBoxFlat.new()
-	style.bg_color     = Color(0.08, 0.10, 0.14, 1.0)
+	style.bg_color     = Color(0.06, 0.08, 0.12, 1.0)
 	style.border_color = accent
 	style.set_border_width_all(2)
 	style.set_corner_radius_all(3)
 	root.add_theme_stylebox_override("panel", style)
 
-	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 0)
-	vbox.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root.add_child(vbox)
-
-	# Top accent strip
-	var strip := ColorRect.new()
-	strip.color = Color(accent.r, accent.g, accent.b, 0.25)
-	strip.custom_minimum_size = Vector2(0, 4)
-	vbox.add_child(strip)
-
-	# Icon — use the atlas texture from items.json, fall back to Godot icon.
-	var icon_margin := MarginContainer.new()
-	icon_margin.add_theme_constant_override("margin_left",   6)
-	icon_margin.add_theme_constant_override("margin_right",  6)
-	icon_margin.add_theme_constant_override("margin_top",    6)
-	icon_margin.add_theme_constant_override("margin_bottom", 3)
-	icon_margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	vbox.add_child(icon_margin)
-
+	# Resolve texture
 	var db_entry: Variant = Global.get_item(item.get("id", ""))
 	if db_entry == null:
 		for e in Global.items_db:
@@ -298,83 +333,83 @@ func _make_item_slot(item: Dictionary, accent: Color) -> Control:
 				break
 	var item_tex: Texture2D = Global.get_item_texture(db_entry) if db_entry != null else null
 
+	# Icon fills the full square
 	var tex_rect := TextureRect.new()
-	tex_rect.expand_mode          = TextureRect.EXPAND_FIT_WIDTH_PROPORTIONAL
-	tex_rect.stretch_mode         = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	tex_rect.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tex_rect.size_flags_vertical   = Control.SIZE_EXPAND_FILL
+	tex_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	tex_rect.expand_mode  = TextureRect.EXPAND_FIT_WIDTH_PROPORTIONAL
+	tex_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	if item_tex != null:
 		tex_rect.texture = item_tex
 	elif _godot_icon != null:
 		tex_rect.texture  = _godot_icon
-		tex_rect.modulate = Color(accent.r, accent.g, accent.b, 0.55)
+		tex_rect.modulate = Color(accent.r, accent.g, accent.b, 0.45)
 	else:
 		var ph := Label.new()
 		ph.text = "◈"
 		ph.add_theme_color_override("font_color", Color(accent.r, accent.g, accent.b, 0.5))
-		ph.add_theme_font_size_override("font_size", 26)
-		ph.horizontal_alignment  = HORIZONTAL_ALIGNMENT_CENTER
-		ph.vertical_alignment    = VERTICAL_ALIGNMENT_CENTER
-		ph.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		ph.size_flags_vertical   = Control.SIZE_EXPAND_FILL
-		icon_margin.add_child(ph)
-		return root
-	icon_margin.add_child(tex_rect)
+		ph.add_theme_font_size_override("font_size", Global.fs(28))
+		ph.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		ph.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		ph.vertical_alignment   = VERTICAL_ALIGNMENT_CENTER
+		root.add_child(ph)
+	root.add_child(tex_rect)
 
-	# Footer: name + quantity
-	var footer := MarginContainer.new()
-	footer.add_theme_constant_override("margin_left",   4)
-	footer.add_theme_constant_override("margin_right",  4)
-	footer.add_theme_constant_override("margin_top",    0)
-	footer.add_theme_constant_override("margin_bottom", 4)
-	vbox.add_child(footer)
-
-	var footer_vbox := VBoxContainer.new()
-	footer_vbox.add_theme_constant_override("separation", 1)
-	footer.add_child(footer_vbox)
+	# Bottom overlay: semi-transparent bar with name
+	var overlay := ColorRect.new()
+	overlay.color = Color(0.0, 0.02, 0.05, 0.72)
+	overlay.anchor_left   = 0.0
+	overlay.anchor_right  = 1.0
+	overlay.anchor_top    = 1.0
+	overlay.anchor_bottom = 1.0
+	overlay.offset_top    = -28.0
+	overlay.offset_bottom = 0.0
+	root.add_child(overlay)
 
 	var name_lbl := Label.new()
 	name_lbl.text = item.name.to_upper()
 	name_lbl.add_theme_color_override("font_color", COLOR_LIGHT)
-	name_lbl.add_theme_font_size_override("font_size", 8)
-	name_lbl.autowrap_mode        = TextServer.AUTOWRAP_WORD_SMART
+	name_lbl.add_theme_font_size_override("font_size", Global.fs(7))
+	name_lbl.clip_text            = true
 	name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	footer_vbox.add_child(name_lbl)
+	name_lbl.vertical_alignment   = VERTICAL_ALIGNMENT_CENTER
+	name_lbl.anchor_left   = 0.0
+	name_lbl.anchor_right  = 1.0
+	name_lbl.anchor_top    = 1.0
+	name_lbl.anchor_bottom = 1.0
+	name_lbl.offset_left   = 2.0
+	name_lbl.offset_right  = -2.0
+	name_lbl.offset_top    = -28.0
+	name_lbl.offset_bottom = 0.0
+	root.add_child(name_lbl)
 
-	var qty_lbl := Label.new()
+	# Quantity badge — top-right corner
+	var qty_text: String
 	if stackable:
-		qty_lbl.text = "×%d" % item.quantity
-		qty_lbl.add_theme_color_override("font_color", COLOR_CAUTION)
-		qty_lbl.add_theme_font_size_override("font_size", 11)
+		qty_text = "x%d" % item.quantity
 	else:
-		qty_lbl.text = "%d %s" % [item.quantity, item.unit]
-		qty_lbl.add_theme_color_override("font_color", accent)
-		qty_lbl.add_theme_font_size_override("font_size", 9)
-	qty_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	footer_vbox.add_child(qty_lbl)
+		qty_text = "%d %s" % [item.quantity, item.get("unit", "")]
 
-	# Stack-count badge (top-right corner, stackable items only)
-	if stackable and item.quantity > 1:
+	if item.quantity > 1 or not stackable:
 		var badge_bg := Panel.new()
-		badge_bg.size     = Vector2(28, 18)
-		badge_bg.position = Vector2(SLOT_W - 30, 6)
+		badge_bg.size     = Vector2(36, 16)
+		badge_bg.position = Vector2(SLOT_SIZE - 38, 4)
 
 		var badge_style := StyleBoxFlat.new()
-		badge_style.bg_color     = Color(0.12, 0.10, 0.02, 0.9)
-		badge_style.border_color = COLOR_CAUTION
+		badge_style.bg_color     = Color(0.0, 0.04, 0.10, 0.88)
+		badge_style.border_color = accent
 		badge_style.set_border_width_all(1)
 		badge_style.set_corner_radius_all(2)
 		badge_bg.add_theme_stylebox_override("panel", badge_style)
 
 		var badge_lbl := Label.new()
-		badge_lbl.text = "×%d" % item.quantity
-		badge_lbl.add_theme_color_override("font_color", COLOR_CAUTION)
-		badge_lbl.add_theme_font_size_override("font_size", 9)
+		badge_lbl.text = qty_text
+		badge_lbl.add_theme_color_override("font_color", accent)
+		badge_lbl.add_theme_font_size_override("font_size", Global.fs(7))
 		badge_lbl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		badge_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		badge_lbl.vertical_alignment   = VERTICAL_ALIGNMENT_CENTER
+		badge_lbl.clip_text = true
 		badge_bg.add_child(badge_lbl)
-
 		root.add_child(badge_bg)
 
 	return root
@@ -405,7 +440,7 @@ func _section_header(title: String, color: Color) -> Label:
 	var lbl := Label.new()
 	lbl.text = title
 	lbl.add_theme_color_override("font_color", color)
-	lbl.add_theme_font_size_override("font_size", 10)
+	lbl.add_theme_font_size_override("font_size", Global.fs(10))
 	return lbl
 
 

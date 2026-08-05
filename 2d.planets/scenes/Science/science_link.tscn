@@ -1,0 +1,14 @@
+[gd_scene format=3 uid="uid://d377yxqe4kwpv"]
+
+[ext_resource type="Script" uid="uid://cxeym21tuv52g" path="res://scripts/science_link.gd" id="1_4tl3i"]
+[ext_resource type="Texture2D" uid="uid://5khywl5iaulr" path="res://assets/Research.png" id="2_xx5sb"]
+
+[node name="ScienceLink" type="Node2D" unique_id=1215005655]
+script = ExtResource("1_4tl3i")
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=2140049037]
+texture_filter = 1
+texture = ExtResource("2_xx5sb")
+hframes = 6
+vframes = 6
+frame = 6
