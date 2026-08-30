@@ -7,14 +7,12 @@ extends Control
 
 signal close_requested
 signal repair_requested(room_id: String)
-signal mission_requested(crew: Array)
+signal mission_requested(crew: Array, goal_id: String, goal_target: String)
 
-const COLOR_CYAN  := Color(0.20, 0.90, 0.90)
-const COLOR_LIGHT := Color(0.88, 0.88, 0.88)
-const COLOR_DIM   := Color(0.40, 0.45, 0.50)
-const COLOR_RED   := Color(1.00, 0.25, 0.10)
-const COLOR_GREEN := Color(0.20, 1.00, 0.40)
-const COLOR_WARN  := Color(1.00, 0.70, 0.20)
+## Colors and card chrome now live in UITheme (scripts/ui_theme.gd), shared
+## with every other spacecraft overlay panel — use UITheme.COLOR_* directly.
+## This file's former local COLOR_RED/COLOR_GREEN are now
+## UITheme.COLOR_DANGER/UITheme.COLOR_VALUE below.
 
 const ROOM_DISPLAY_NAMES: Dictionary = {
 	"corridor_bay":    "Corridor",
@@ -41,6 +39,12 @@ var _mission_box:  VBoxContainer = null
 var _send_btn:     Button       = null
 var _timer_lbls:   Array        = []
 
+var _goal_option:      OptionButton = null
+var _ore_option:       OptionButton = null
+var _goal_ids:         Array[String] = []
+var _ore_names:        Array[String] = []
+var _mission_goals_cfg: Dictionary   = {}
+
 
 func _ready() -> void:
 	_build_ui()
@@ -66,13 +70,14 @@ func _build_ui() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
+	add_child(UITheme.make_backdrop())
+
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(center)
 
-	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(550, 0)
+	var card := UITheme.make_card(Vector2(550, 0))
 	center.add_child(card)
 
 	var margin := MarginContainer.new()
@@ -92,13 +97,13 @@ func _build_ui() -> void:
 	title.text = "OFFICER COMPUTER"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.add_theme_font_size_override("font_size", Global.fs(13))
-	title.add_theme_color_override("font_color", COLOR_CYAN)
+	title.add_theme_color_override("font_color", UITheme.COLOR_CYAN)
 	hdr.add_child(title)
 
 	var close_btn := Button.new()
 	close_btn.text = "X"
 	close_btn.flat = true
-	close_btn.add_theme_color_override("font_color", COLOR_DIM)
+	close_btn.add_theme_color_override("font_color", UITheme.COLOR_DIM)
 	close_btn.pressed.connect(func() -> void: close_requested.emit())
 	hdr.add_child(close_btn)
 
@@ -127,7 +132,7 @@ func _build_damage_tab() -> void:
 	_dmg_status_lbl = Label.new()
 	_dmg_status_lbl.text = "Scanning ship systems…"
 	_dmg_status_lbl.add_theme_font_size_override("font_size", Global.fs(10))
-	_dmg_status_lbl.add_theme_color_override("font_color", COLOR_DIM)
+	_dmg_status_lbl.add_theme_color_override("font_color", UITheme.COLOR_DIM)
 	_dmg_status_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_dmg_status_lbl.custom_minimum_size = Vector2(0, 28)
 	tab.add_child(_dmg_status_lbl)
@@ -139,10 +144,32 @@ func _build_mission_tab() -> void:
 	tab.add_theme_constant_override("separation", 8)
 	_tabs.add_child(tab)
 
+	var goal_hdr := Label.new()
+	goal_hdr.text = "MISSION GOAL"
+	goal_hdr.add_theme_font_size_override("font_size", Global.fs(9))
+	goal_hdr.add_theme_color_override("font_color", UITheme.COLOR_DIM)
+	tab.add_child(goal_hdr)
+
+	var goal_row := HBoxContainer.new()
+	goal_row.add_theme_constant_override("separation", 8)
+	tab.add_child(goal_row)
+
+	_goal_option = OptionButton.new()
+	_goal_option.custom_minimum_size = Vector2(160, 0)
+	_goal_option.item_selected.connect(_on_goal_selected)
+	goal_row.add_child(_goal_option)
+
+	_ore_option = OptionButton.new()
+	_ore_option.custom_minimum_size = Vector2(160, 0)
+	_ore_option.visible = false
+	goal_row.add_child(_ore_option)
+
+	tab.add_child(_hsep())
+
 	var crew_hdr := Label.new()
 	crew_hdr.text = "SELECT CREW"
 	crew_hdr.add_theme_font_size_override("font_size", Global.fs(9))
-	crew_hdr.add_theme_color_override("font_color", COLOR_DIM)
+	crew_hdr.add_theme_color_override("font_color", UITheme.COLOR_DIM)
 	tab.add_child(crew_hdr)
 
 	_crew_box = VBoxContainer.new()
@@ -154,7 +181,7 @@ func _build_mission_tab() -> void:
 	var mis_hdr := Label.new()
 	mis_hdr.text = "ACTIVE MISSIONS"
 	mis_hdr.add_theme_font_size_override("font_size", Global.fs(9))
-	mis_hdr.add_theme_color_override("font_color", COLOR_DIM)
+	mis_hdr.add_theme_color_override("font_color", UITheme.COLOR_DIM)
 	tab.add_child(mis_hdr)
 
 	_mission_box = VBoxContainer.new()
@@ -174,7 +201,7 @@ func _build_mission_tab() -> void:
 	_send_btn = Button.new()
 	_send_btn.text = "Send Team"
 	_send_btn.custom_minimum_size = Vector2(120, 0)
-	_send_btn.add_theme_color_override("font_color", COLOR_CYAN)
+	_send_btn.add_theme_color_override("font_color", UITheme.COLOR_CYAN)
 	_send_btn.pressed.connect(_on_send)
 	footer.add_child(_send_btn)
 
@@ -201,10 +228,10 @@ func _rebuild_damage_list() -> void:
 		var ok_lbl := Label.new()
 		ok_lbl.text = "All systems nominal. No structural damage detected."
 		ok_lbl.add_theme_font_size_override("font_size", Global.fs(11))
-		ok_lbl.add_theme_color_override("font_color", COLOR_GREEN)
+		ok_lbl.add_theme_color_override("font_color", UITheme.COLOR_VALUE)
 		ok_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_dmg_list_box.add_child(ok_lbl)
-		_set_dmg_status("All systems nominal.", COLOR_GREEN)
+		_set_dmg_status("All systems nominal.", UITheme.COLOR_VALUE)
 		return
 
 	var col_hdr := HBoxContainer.new()
@@ -214,7 +241,7 @@ func _rebuild_damage_list() -> void:
 		var h := Label.new()
 		h.text = col_text
 		h.add_theme_font_size_override("font_size", Global.fs(9))
-		h.add_theme_color_override("font_color", COLOR_DIM)
+		h.add_theme_color_override("font_color", UITheme.COLOR_DIM)
 		match col_text:
 			"Room":   h.custom_minimum_size = Vector2(140, 0)
 			"Damage": h.custom_minimum_size = Vector2(44, 0); h.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -230,7 +257,7 @@ func _rebuild_damage_list() -> void:
 	var count := damaged.size()
 	_set_dmg_status(
 		"%d room%s damaged — assign engineers to repair." % [count, "s" if count != 1 else ""],
-		COLOR_WARN)
+		UITheme.COLOR_WARN)
 
 
 func _add_room_row(room_id: String) -> void:
@@ -248,7 +275,7 @@ func _add_room_row(room_id: String) -> void:
 	name_lbl.text = room_name
 	name_lbl.custom_minimum_size = Vector2(140, 0)
 	name_lbl.add_theme_font_size_override("font_size", Global.fs(11))
-	name_lbl.add_theme_color_override("font_color", COLOR_LIGHT)
+	name_lbl.add_theme_color_override("font_color", UITheme.COLOR_LIGHT)
 	row.add_child(name_lbl)
 
 	var pct_lbl := Label.new()
@@ -256,7 +283,7 @@ func _add_room_row(room_id: String) -> void:
 	pct_lbl.custom_minimum_size = Vector2(44, 0)
 	pct_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	pct_lbl.add_theme_font_size_override("font_size", Global.fs(10))
-	pct_lbl.add_theme_color_override("font_color", COLOR_RED if hp >= 0.6 else COLOR_WARN)
+	pct_lbl.add_theme_color_override("font_color", UITheme.COLOR_DANGER if hp >= 0.6 else UITheme.COLOR_WARN)
 	row.add_child(pct_lbl)
 
 	var bar_wrap := PanelContainer.new()
@@ -281,7 +308,7 @@ func _add_room_row(room_id: String) -> void:
 	btn.add_theme_font_size_override("font_size", Global.fs(10))
 	if repairing:
 		btn.text = "↺ Repairing…"; btn.disabled = true
-		btn.add_theme_color_override("font_color", COLOR_GREEN)
+		btn.add_theme_color_override("font_color", UITheme.COLOR_VALUE)
 	else:
 		btn.text = "Assign Engineer"; btn.disabled = false
 		var _rid := room_id
@@ -302,6 +329,40 @@ func populate_missions(crew_all: Array, missions: Array) -> void:
 	_missions_ref = missions
 	_rebuild_crew(crew_all)
 	_rebuild_missions()
+
+
+## goals_cfg: the "mission_goals" balance dict (id → {display_name, base_risk, ...}).
+## ore_choices: surveyed resource names available on the current planet ([] if not surveyed).
+func set_mission_goals(goals_cfg: Dictionary, ore_choices: Array) -> void:
+	_mission_goals_cfg = goals_cfg
+	_ore_names.clear()
+	for entry: Variant in ore_choices:
+		_ore_names.append(String(entry))
+
+	if _goal_option == null:
+		return
+	_goal_option.clear()
+	_goal_ids.clear()
+	for goal_id: String in goals_cfg.keys():
+		if goal_id == "ore" and _ore_names.is_empty():
+			continue   # nothing to mine — hide until the planet is surveyed
+		var display: String = goals_cfg[goal_id].get("display_name", goal_id)
+		_goal_option.add_item(display)
+		_goal_ids.append(goal_id)
+	_on_goal_selected(_goal_option.selected)
+
+
+func _on_goal_selected(idx: int) -> void:
+	if _ore_option == null:
+		return
+	var goal_id: String = _goal_ids[idx] if idx >= 0 and idx < _goal_ids.size() else ""
+	if goal_id != "ore":
+		_ore_option.visible = false
+		return
+	_ore_option.visible = true
+	_ore_option.clear()
+	for ore_name: String in _ore_names:
+		_ore_option.add_item(ore_name)
 
 
 func _rebuild_crew(crew_all: Array) -> void:
@@ -340,7 +401,7 @@ func _rebuild_crew(crew_all: Array) -> void:
 		name_lbl.text = npc.npc_name
 		name_lbl.custom_minimum_size = Vector2(100, 0)
 		name_lbl.add_theme_font_size_override("font_size", Global.fs(11))
-		name_lbl.add_theme_color_override("font_color", COLOR_DIM if busy else COLOR_LIGHT)
+		name_lbl.add_theme_color_override("font_color", UITheme.COLOR_DIM if busy else UITheme.COLOR_LIGHT)
 		row.add_child(name_lbl)
 
 		if npc.get("skills") != null:
@@ -352,14 +413,14 @@ func _rebuild_crew(crew_all: Array) -> void:
 				var lbl := Label.new()
 				lbl.text = "%s:%d" % [pair[0], npc.skills.get_level(pair[1])]
 				lbl.add_theme_font_size_override("font_size", Global.fs(10))
-				lbl.add_theme_color_override("font_color", COLOR_DIM)
+				lbl.add_theme_color_override("font_color", UITheme.COLOR_DIM)
 				row.add_child(lbl)
 
 		if busy:
 			var status_lbl := Label.new()
 			status_lbl.text = "ON MISSION"
 			status_lbl.add_theme_font_size_override("font_size", Global.fs(9))
-			status_lbl.add_theme_color_override("font_color", COLOR_WARN)
+			status_lbl.add_theme_color_override("font_color", UITheme.COLOR_WARN)
 			row.add_child(status_lbl)
 
 	_refresh_send_btn()
@@ -376,7 +437,7 @@ func _rebuild_missions() -> void:
 		var none_lbl := Label.new()
 		none_lbl.text = "No active missions."
 		none_lbl.add_theme_font_size_override("font_size", Global.fs(10))
-		none_lbl.add_theme_color_override("font_color", COLOR_DIM)
+		none_lbl.add_theme_color_override("font_color", UITheme.COLOR_DIM)
 		_mission_box.add_child(none_lbl)
 		return
 
@@ -396,14 +457,14 @@ func _rebuild_missions() -> void:
 		crew_lbl.text = ", ".join(names)
 		crew_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		crew_lbl.add_theme_font_size_override("font_size", Global.fs(10))
-		crew_lbl.add_theme_color_override("font_color", COLOR_LIGHT)
+		crew_lbl.add_theme_color_override("font_color", UITheme.COLOR_LIGHT)
 		row.add_child(crew_lbl)
 
 		var timer_lbl := Label.new()
 		timer_lbl.custom_minimum_size = Vector2(70, 0)
 		timer_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		timer_lbl.add_theme_font_size_override("font_size", Global.fs(10))
-		timer_lbl.add_theme_color_override("font_color", COLOR_CYAN)
+		timer_lbl.add_theme_color_override("font_color", UITheme.COLOR_CYAN)
 		row.add_child(timer_lbl)
 		_timer_lbls.append({ "lbl": timer_lbl, "idx": idx })
 
@@ -430,8 +491,14 @@ func _on_send() -> void:
 	for npc in _selected:
 		if _selected[npc]:
 			crew.append(npc)
-	if not crew.is_empty():
-		mission_requested.emit(crew)
+	if crew.is_empty():
+		return
+	var sel: int = _goal_option.selected if _goal_option != null else -1
+	var goal_id: String = _goal_ids[sel] if sel >= 0 and sel < _goal_ids.size() else "samples"
+	var goal_target: String = ""
+	if goal_id == "ore" and _ore_option != null and _ore_option.selected >= 0:
+		goal_target = _ore_option.get_item_text(_ore_option.selected)
+	mission_requested.emit(crew, goal_id, goal_target)
 
 
 func _refresh_send_btn() -> void:

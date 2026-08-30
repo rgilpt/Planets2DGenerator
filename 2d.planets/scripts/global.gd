@@ -8,6 +8,9 @@ const TASKS_PATH             := "res://data/tasks.json"
 const PLANET_RESOURCES_PATH  := "res://data/planet_resources.json"
 const PLANET_INFO_PATH       := "res://data/planets_information.json"
 const TECH_TREE_PATH         := "res://data/tech_tree.json"
+const PRINTER_RECIPES_PATH   := "res://data/printer_recipes.json"
+const SMELTER_RECIPES_PATH   := "res://data/smelter_recipes.json"
+const ELECTRONICS_RECIPES_PATH := "res://data/electronics_recipes.json"
 const PLAYER_DATA_PATH       := "user://player.json"
 const BALANCE_PATH           := "res://data/balance.json"
 const UI_PATH                := "res://data/ui.json"
@@ -40,6 +43,32 @@ var ui_options: Array = []
 ## Active scale multiplier; set by the player in the Customize screen.
 var ui_scale: float = 1.0
 
+## Music volume (0.0 = muted, 1.0 = full), set from the pause menu. Applied
+## via a dedicated "Music" audio bus (see _ensure_music_bus()) so it never
+## affects sound effects, even after those are added later.
+var music_volume: float = 0.8
+
+## Creates the "Music" audio bus if it doesn't exist yet (fresh project audio
+## config has only "Master") and applies the current music_volume to it.
+## spacecraft_base.gd's AudioStreamPlayer2D routes to this bus.
+func _ensure_music_bus() -> void:
+	if AudioServer.get_bus_index("Music") == -1:
+		var idx := AudioServer.bus_count
+		AudioServer.add_bus(idx)
+		AudioServer.set_bus_name(idx, "Music")
+		AudioServer.set_bus_send(idx, "Master")
+	apply_music_volume()
+
+
+## Applies music_volume to the "Music" bus. Call after changing music_volume.
+func apply_music_volume() -> void:
+	var idx := AudioServer.get_bus_index("Music")
+	if idx == -1:
+		return
+	AudioServer.set_bus_mute(idx, music_volume <= 0.0)
+	if music_volume > 0.0:
+		AudioServer.set_bus_volume_db(idx, linear_to_db(clampf(music_volume, 0.0, 1.0)))
+
 
 ## Personal items carried by the player (picked up during exploration).
 ## Each entry: { name, quantity, unit, weight, category, description }
@@ -55,6 +84,16 @@ var mission_tasks: Dictionary = {}
 ## Each entry mirrors the JSON schema: id, name, role, skills, personality, …
 ## Spawners (spacecraft_base, world) and NPC._init_skills() read from here.
 var crew: Array = []
+
+## Permanently removes a crew member from the master roster after they die
+## (health hit 0 — see npc.gd's _on_stat_depleted() and
+## spacecraft_base.gd/world.gd's on_npc_died()). Idempotent — a second call
+## with the same npc_id is a no-op, since they're already gone.
+func remove_crew_member(npc_id: int) -> void:
+	for i in range(crew.size()):
+		if int(crew[i].get("id", -1)) == npc_id:
+			crew.remove_at(i)
+			return
 
 # ── Item database ─────────────────────────────────────────────────────────────
 ## Loaded from res://data/items.json at startup.
@@ -84,6 +123,15 @@ var tech_tree: Array = []
 
 ## Category→personality affinity map from data/tech_tree.json "category_affinities".
 var tech_category_affinities: Dictionary = {}
+
+## 3D Printer manufacturing recipes from data/printer_recipes.json "recipes".
+var printer_recipes: Array = []
+
+## Smelter refining recipes from data/smelter_recipes.json "recipes".
+var smelter_recipes: Array = []
+
+## Electronics Station fabrication recipes from data/electronics_recipes.json "recipes".
+var electronics_recipes: Array = []
 
 ## Tech ids that have been fully researched this session.
 var completed_research: Array[String] = []
@@ -122,10 +170,15 @@ func _ready() -> void:
 	_load_planet_resources()
 	_load_planet_info()
 	_load_tech_tree()
+	_load_printer_recipes()
+	_load_smelter_recipes()
+	_load_electronics_recipes()
 	_load_shuttle_manifest()
+	_load_ship_storage()
 	_load_ui()
 	load_player_data()
 	apply_ui_scale()
+	_ensure_music_bus()
 
 
 func _load_ui() -> void:
@@ -260,6 +313,48 @@ func _load_tech_tree() -> void:
 	print("Global: loaded %d tech nodes from %s" % [tech_tree.size(), TECH_TREE_PATH])
 
 
+func _load_printer_recipes() -> void:
+	var file := FileAccess.open(PRINTER_RECIPES_PATH, FileAccess.READ)
+	if file == null:
+		push_error("Global: cannot open %s (error %d)" % [PRINTER_RECIPES_PATH, FileAccess.get_open_error()])
+		return
+	var parsed = JSON.parse_string(file.get_as_text())
+	file.close()
+	if typeof(parsed) != TYPE_DICTIONARY:
+		push_error("Global: printer_recipes.json root must be a dictionary")
+		return
+	printer_recipes = (parsed.get("recipes", []) as Array).filter(func(e): return e.has("item_id"))
+	print("Global: loaded %d printer recipes from %s" % [printer_recipes.size(), PRINTER_RECIPES_PATH])
+
+
+func _load_smelter_recipes() -> void:
+	var file := FileAccess.open(SMELTER_RECIPES_PATH, FileAccess.READ)
+	if file == null:
+		push_error("Global: cannot open %s (error %d)" % [SMELTER_RECIPES_PATH, FileAccess.get_open_error()])
+		return
+	var parsed = JSON.parse_string(file.get_as_text())
+	file.close()
+	if typeof(parsed) != TYPE_DICTIONARY:
+		push_error("Global: smelter_recipes.json root must be a dictionary")
+		return
+	smelter_recipes = (parsed.get("recipes", []) as Array).filter(func(e): return e.has("item_id"))
+	print("Global: loaded %d smelter recipes from %s" % [smelter_recipes.size(), SMELTER_RECIPES_PATH])
+
+
+func _load_electronics_recipes() -> void:
+	var file := FileAccess.open(ELECTRONICS_RECIPES_PATH, FileAccess.READ)
+	if file == null:
+		push_error("Global: cannot open %s (error %d)" % [ELECTRONICS_RECIPES_PATH, FileAccess.get_open_error()])
+		return
+	var parsed = JSON.parse_string(file.get_as_text())
+	file.close()
+	if typeof(parsed) != TYPE_DICTIONARY:
+		push_error("Global: electronics_recipes.json root must be a dictionary")
+		return
+	electronics_recipes = (parsed.get("recipes", []) as Array).filter(func(e): return e.has("item_id"))
+	print("Global: loaded %d electronics recipes from %s" % [electronics_recipes.size(), ELECTRONICS_RECIPES_PATH])
+
+
 ## Returns true if ship_storage contains at least count of the named item.
 ## Matches by the item's "id" field if present, otherwise by "name" (case-insensitive).
 func storage_has_item(item_id: String, count: int) -> bool:
@@ -292,8 +387,22 @@ func add_research_xp(npc_id: int, amount: int) -> void:
 			return
 
 
+## Seeded Fisher-Yates shuffle, used by survey_planet() to pick deposits
+## deterministically from the planet seed.
+static func _seeded_shuffle(rng: RandomNumberGenerator, arr: Array) -> Array:
+	var shuffled := arr.duplicate()
+	for i: int in range(shuffled.size() - 1, 0, -1):
+		var j: int = rng.randi() % (i + 1)
+		var tmp: Variant = shuffled[i]
+		shuffled[i] = shuffled[j]
+		shuffled[j] = tmp
+	return shuffled
+
+
 ## Deterministically generate and cache the resource map for this planet.
-## Returns an Array of { "name": String, "level": int } sorted by level.
+## Always picks 2 ores + 2 minerals per level (or fewer if a pool doesn't
+## have enough entries) — up to 12 deposits per planet across 3 levels.
+## Returns an Array of { "name": String, "level": int, "type": "ores"|"minerals" }.
 func survey_planet(planet_index: int, planet_type_name: String, sys_seed: int) -> Array:
 	var cache_key := "%d:%d" % [sys_seed, planet_index]
 	if surveyed_planets.has(cache_key):
@@ -305,18 +414,12 @@ func survey_planet(planet_index: int, planet_type_name: String, sys_seed: int) -
 
 	var result: Array = []
 	for level in [1, 2, 3]:
-		var candidates: Array = (pool.get("level_%d" % level, []) as Array).duplicate()
-		if candidates.is_empty():
-			continue
-		# Seeded Fisher-Yates shuffle
-		for i: int in range(candidates.size() - 1, 0, -1):
-			var j: int = rng.randi() % (i + 1)
-			var tmp: Variant = candidates[i]
-			candidates[i] = candidates[j]
-			candidates[j] = tmp
-		var count: int = mini(rng.randi_range(2, 3), candidates.size())
-		for i: int in count:
-			result.append({"name": candidates[i], "level": level})
+		var level_pool: Dictionary = pool.get("level_%d" % level, {})
+		for bucket: String in ["ores", "minerals"]:
+			var candidates: Array = _seeded_shuffle(rng, level_pool.get(bucket, []) as Array)
+			var count: int = mini(2, candidates.size())
+			for i: int in count:
+				result.append({"name": candidates[i], "level": level, "type": bucket})
 
 	surveyed_planets[cache_key] = result
 	return result
@@ -330,6 +433,115 @@ func get_planet_resources(planet_index: int) -> Array:
 ## True if a geological survey has been run on this planet this session.
 func is_planet_surveyed(planet_index: int) -> bool:
 	return surveyed_planets.has("%d:%d" % [system_seed, planet_index])
+
+
+## Resolves a RESOURCES-category items_db entry by exact display name (used
+## to map a survey deposit name, e.g. "Iron Ore", onto its crafting item).
+## Returns null when the deposit has no matching items.json entry.
+func find_resource_item_by_name(item_name: String) -> Variant:
+	for e in items_db:
+		if e.get("category", "") == "RESOURCES" and e.get("name", "") == item_name:
+			return e
+	return null
+
+
+## Finds a bespoke RESOURCES item whose name appears inside deposit_name
+## (e.g. "Iron Ore" inside "Meteoric Iron Ore") so an unimplemented, themed
+## deposit can still borrow a fitting icon/economy instead of the fully
+## generic placeholder. Prefers the longest contained name. Returns null
+## when nothing matches.
+func find_resource_item_contained_in(deposit_name: String) -> Variant:
+	var best: Variant = null
+	var best_len: int = 0
+	for e in items_db:
+		if e.get("category", "") != "RESOURCES":
+			continue
+		var nm: String = e.get("name", "")
+		if nm.is_empty() or nm == deposit_name:
+			continue
+		if deposit_name.contains(nm) and nm.length() > best_len:
+			best = e
+			best_len = nm.length()
+	return best
+
+
+## Returns { "level": int, "type": "ores"|"minerals" } for a deposit name, by
+## scanning planet_resources_db across all planet types. Defaults to
+## { "level": 1, "type": "minerals" } if not found (shouldn't happen for a
+## name that actually came out of a survey).
+func deposit_info(deposit_name: String) -> Dictionary:
+	for planet_type: String in planet_resources_db:
+		var levels: Dictionary = planet_resources_db[planet_type]
+		for lvl_key: String in levels:
+			var buckets: Dictionary = levels[lvl_key]
+			for bucket: String in ["ores", "minerals"]:
+				if (buckets.get(bucket, []) as Array).has(deposit_name):
+					return {"level": int(lvl_key.trim_prefix("level_")), "type": bucket}
+	return {"level": 1, "type": "minerals"}
+
+
+## Builds a mined-ore inventory dict for a survey deposit name. The item
+## always keeps the deposit's own display name (e.g. "Meteoric Iron Ore"),
+## never a generic placeholder's name. Its icon/economy resolve from, in
+## order: (1) a bespoke items_db entry with the exact same name (e.g. "Iron
+## Ore"); (2) a bespoke item whose name is contained in the deposit name
+## (e.g. "Iron Ore" borrowed for "Meteoric Iron Ore") so themed-but-not-yet-
+## bespoke deposits still look right; (3) one of the six generic "Level N
+## Ore" / "Level N Mineral" placeholders (items.json), picked by the
+## deposit's survey level and whether it's from the ores or minerals pool.
+## Most of data/planet_resources.json's deposit names don't have bespoke
+## items yet — that's planned future content — so mining them still
+## produces a real, stackable item instead of a one-off generated entry.
+## Shared by the Geological Pickaxe (world.gd) and the Portable Miner
+## (deployed_equipment.gd) so both mining methods agree on what a given
+## deposit name produces.
+func mined_ore_item(deposit_name: String, qty: int = 1) -> Dictionary:
+	var db: Variant = find_resource_item_by_name(deposit_name)
+	var alias_name: String = ""
+	if db == null:
+		db = find_resource_item_contained_in(deposit_name)
+		if db != null:
+			alias_name = (db as Dictionary).get("name", "")
+	if db == null:
+		var info: Dictionary = deposit_info(deposit_name)
+		var bucket: String = "Ore" if info.get("type", "minerals") == "ores" else "Mineral"
+		db = find_resource_item_by_name("Level %d %s" % [int(info.get("level", 1)), bucket])
+	if db == null:
+		# Only reachable if the generic placeholders are missing from items.json.
+		return {
+			"id": deposit_name.to_snake_case(), "name": deposit_name, "category": "RESOURCES",
+			"quantity": qty, "unit": "kg", "weight": 3.0, "value": 15, "container_type": "solid",
+			"stackable": true,
+		}
+	var d: Dictionary = db as Dictionary
+	var result: Dictionary = {
+		"id": deposit_name.to_snake_case(), "name": deposit_name,
+		"category": "RESOURCES", "quantity": qty, "unit": d.get("unit", "kg"),
+		"weight": float(d.get("weight", 3.0)), "value": int(d.get("value", 15)),
+		"container_type": "solid", "stackable": true,
+		"file": d.get("file", ""), "x_pos": d.get("x_pos", 0), "y_pos": d.get("y_pos", 0),
+		"width": d.get("width", 32), "height": d.get("height", 32),
+	}
+	if alias_name != "":
+		# So e.g. "Meteoric Iron Ore" (no bespoke item of its own) still
+		# counts as "Iron Ore" feedstock at the Smelter/3D Printer — see
+		# LabPanel._player_item_count()/_remove_one_matching().
+		result["smelts_as"] = alias_name
+	return result
+
+
+## Returns a random level-1 (surface) survey deposit name for the given
+## planet, or "" when the planet hasn't been surveyed yet or has no
+## level-1 deposits. Level 1 is the tier reachable by surface tools (the
+## Geological Pickaxe and Portable Miner) — see data/planet_resources.json.
+func random_surface_deposit_name(planet_index: int) -> String:
+	if not is_planet_surveyed(planet_index):
+		return ""
+	var pool: Array = get_planet_resources(planet_index).filter(
+		func(r: Dictionary) -> bool: return int(r.get("level", 1)) == 1)
+	if pool.is_empty():
+		return ""
+	return (pool[randi() % pool.size()] as Dictionary).get("name", "")
 
 
 func apply_ui_scale() -> void:
@@ -350,6 +562,7 @@ func save_player_data() -> void:
 		"bottom":       bottom,
 		"bottom_color": { "r": bottom_color.r, "g": bottom_color.g, "b": bottom_color.b, "a": bottom_color.a },
 		"ui_scale":     ui_scale,
+		"music_volume": music_volume,
 	}
 	var file := FileAccess.open(PLAYER_DATA_PATH, FileAccess.WRITE)
 	if file == null:
@@ -383,7 +596,24 @@ func load_player_data() -> void:
 	top_color    = Color(float(tc.get("r", 1.0)), float(tc.get("g", 1.0)), float(tc.get("b", 1.0)), float(tc.get("a", 1.0)))
 	bottom_color = Color(float(bc.get("r", 1.0)), float(bc.get("g", 1.0)), float(bc.get("b", 1.0)), float(bc.get("a", 1.0)))
 	ui_scale     = float(parsed.get("ui_scale", 1.0))
+	music_volume = float(parsed.get("music_volume", 0.8))
 	print("Global: player data loaded from %s" % PLAYER_DATA_PATH)
+
+
+## Item display name, appending its seed species when relevant — e.g. a
+## generic "Seeds Container" carrying corn shows as "Seeds Container (Corn)".
+## Per-species seed items ("Corn Seeds") already say the type in their own
+## name, so no redundant suffix is added there. Used everywhere an item's
+## name is rendered (ship storage, player inventory, hand slots) so a
+## container's contents are visible without needing to plant it first.
+func display_name_for_item(item: Dictionary) -> String:
+	var base_name: String = item.get("name", "?")
+	var plant_type: String = item.get("plant_type", "")
+	if plant_type.is_empty():
+		return base_name
+	if base_name.to_lower().contains(plant_type.to_lower()):
+		return base_name
+	return "%s (%s)" % [base_name, plant_type.capitalize()]
 
 
 ## Convenience: look up a single item definition by its id string.
@@ -401,13 +631,29 @@ func get_item(item_id: String) -> Variant:
 # Atlas images are loaded once and cached; subsequent calls are free.
 var _atlas_cache: Dictionary = {}   # file_name → Texture2D
 
+## Godot's own project icon, pre-rendered at 32×32 (see assets/default_item_icon.png) —
+## used as a stand-in whenever an item has no painted icon yet (missing "file", or the
+## referenced sprite sheet doesn't load). Keeps items usable in the UI before their art
+## exists. Pre-rendered rather than loading icon.svg directly: an on-demand SVG load
+## reports its native ~128×128 size as the texture's minimum size, which blows up any
+## TextureRect that sizes itself from the texture (e.g. default expand_mode) instead of
+## a fixed box — capping the source image keeps it inventory-icon-sized everywhere.
+const _DEFAULT_ICON_PATH := "res://assets/default_item_icon.png"
+var _default_icon_tex: Texture2D = null
+
+func _get_default_item_texture() -> Texture2D:
+	if _default_icon_tex == null:
+		_default_icon_tex = load(_DEFAULT_ICON_PATH) as Texture2D
+	return _default_icon_tex
+
+
 ## Return an AtlasTexture for an item dict that has "file", "x_pos", "y_pos",
-## "width" and "height" fields.  Returns null when the file field is absent
-## or the image cannot be loaded.
+## "width" and "height" fields. Falls back to Godot's default icon when the
+## file field is absent or the image cannot be loaded — never returns null.
 func get_item_texture(item_data: Dictionary) -> Texture2D:
 	var file: String = item_data.get("file", "")
 	if file.is_empty():
-		return null
+		return _get_default_item_texture()
 
 	# Load the base image once.
 	if not _atlas_cache.has(file):
@@ -415,7 +661,7 @@ func get_item_texture(item_data: Dictionary) -> Texture2D:
 		var tex := load(path) as Texture2D
 		if tex == null:
 			push_warning("Global.get_item_texture: cannot load '%s'" % path)
-			return null
+			return _get_default_item_texture()
 		_atlas_cache[file] = tex
 
 	var atlas := AtlasTexture.new()
@@ -443,6 +689,13 @@ var planet_type: PlanetType = -1
 ## Populated by world.gd before leaving; consumed on arrival.
 var player_vitals: Dictionary = {}
 
+## Player skill levels/XP persisted across scene changes — same lifecycle as
+## player_vitals above (the player node, SkillComponent included, is fully
+## destroyed and recreated on every ship↔surface transition). Empty means
+## "not yet flushed" (fresh game); SkillComponent.deserialize() with {} is a
+## no-op, so a fresh player just keeps its default lv-1 skills.
+var player_skills: Dictionary = {}
+
 ## EVA suit oxygen level (0–100) persisted across shuttle up/down.
 ## Saved by world.gd on ascent; restored on descent; refilled by shuttle station.
 var eva_oxygen: float = 100.0
@@ -460,6 +713,23 @@ var time_scale: float = 1.0
 # ── Ship systems ──────────────────────────────────────────────────────────────
 ## False while the hydroponics bay is damaged (micro-meteorite events, future).
 var hydroponics_active: bool = true
+## Water system state (on/off in the hydroponics bay).
+var water_active: bool = false
+## Which hydroponics soil cells have been tilled — the HydroponicsSoil
+## TileMapLayer itself is recreated from scratch every time spacecraft_base
+## reloads (e.g. after a trip to the surface), so this is the only thing
+## that actually survives the round trip.
+var hydroponics_tilled: Array[Vector2i] = []
+## Live hydroponics-bay plants — the Plant nodes themselves are destroyed
+## along with HydroponicsSoil on every spacecraft_base reload, same as
+## above. Each entry anchors growth to "planted_at" (a play_time_seconds
+## snapshot — a continuous clock that keeps ticking across scene changes,
+## see player.gd's _process) rather than a locally-ticking timer, so time
+## spent away (e.g. a trip to the surface) is credited automatically on
+## return instead of the plant simply ceasing to exist. See plant.gd's
+## restore_state() / spacecraft_base.gd's _restore_hydroponics_plants().
+## Entry: { cell_x, cell_y, plant_type, planted_at, is_dead, stage }
+var hydroponics_plants: Array = []
 
 # ── Session statistics (reset on new mission) ─────────────────────────────────
 var play_time_seconds:    float  = 0.0
@@ -477,10 +747,15 @@ func reset_session_stats() -> void:
 	cause_of_death      = ""
 	scanner_range_bonus = 0.0
 	player_vitals       = {}
+	player_inventory    = []
+	player_skills       = {}
 	eva_oxygen          = 100.0
 	shuttle_o2          = MAX_SHUTTLE_O2
 	time_scale          = 1.0
 	hydroponics_active  = true
+	water_active        = false
+	hydroponics_tilled  = []
+	hydroponics_plants  = []
 
 # Index of the planet the spacecraft is currently orbiting.
 # Set by solar_system_generator whenever the spacecraft moves.
@@ -501,6 +776,26 @@ var destination_star_type: int = -1
 #       fertility (int %), life_detected, volcanic_activity, hazard_level,
 #       profile_signature (float 0-1), gravity (float g)
 var current_planet_stats: Dictionary = {}
+
+# Substrings that mark an atmosphere string (current_planet_stats.atmosphere)
+# as breathable / hostile. Matched case-insensitively against the whole string.
+const ATMOSPHERE_POISON_MARKERS := ["Toxic", "Sulfur", "Chlorine", "Methane"]
+
+## True if the current planet's atmosphere contains free oxygen.
+func atmosphere_has_oxygen() -> bool:
+	return current_planet_stats.get("atmosphere", "").to_lower().contains("oxygen")
+
+## True if the current planet's atmosphere is toxic to breathe.
+func atmosphere_is_poisonous() -> bool:
+	var atmo: String = current_planet_stats.get("atmosphere", "").to_lower()
+	for marker in ATMOSPHERE_POISON_MARKERS:
+		if atmo.contains(marker.to_lower()):
+			return true
+	return false
+
+## True if the current planet's air can be breathed suitless without health risk.
+func atmosphere_is_safe_to_breathe() -> bool:
+	return atmosphere_has_oxygen() and not atmosphere_is_poisonous()
 
 # ── Planet map cache ──────────────────────────────────────────────────────────
 # Stores the tile state of every visited planet so returning to it restores the
@@ -652,23 +947,9 @@ func spend_jump() -> void:
 # Permanent cargo hold on the spacecraft. Larger capacity than the shuttle.
 # Same item schema as shuttle_inventory (+ slot_size / container_type / stackable).
 const SHIP_MAX_CAPACITY := 2000
+const SHIP_STORAGE_PATH := "res://data/standard_ship_storage.json"
 
-var ship_storage: Array = [
-	# ── Equipment ──
-	{ "name": "Geological Scanner",  "category": "EQUIPMENT", "quantity": 5,  "unit": "units", "weight": 10, "slot_size": [1, 1] },
-	{ "name": "Sculpting Tools",     "category": "EQUIPMENT", "quantity": 2,  "unit": "units", "weight":  4, "slot_size": [1, 1], "id": "sculpting_tools" },
-	{ "name": "EVA Suit",            "category": "EQUIPMENT", "quantity": 8,  "unit": "units", "weight": 12, "slot_size": [1, 2] },
-	{ "name": "Repair Kit",          "category": "EQUIPMENT", "quantity": 10, "unit": "units", "weight": 5,  "slot_size": [1, 1] },
-	{ "name": "Atmospheric Sampler", "category": "EQUIPMENT", "quantity": 3,  "unit": "units", "weight": 8,  "slot_size": [1, 1] },
-	{ "name": "Portable Miner",      "category": "EQUIPMENT", "quantity": 1,  "unit": "units", "weight": 50, "slot_size": [3, 3], "id": "portable_miner"      },
-	{ "name": "Large Batteries",     "category": "EQUIPMENT", "quantity": 4,  "unit": "units", "weight": 40, "slot_size": [1, 2], "id": "large_batteries"     },
-	{ "name": "Portable Solar Panel","category": "EQUIPMENT", "quantity": 10, "unit": "units", "weight": 14, "slot_size": [2, 1], "id": "portable_solar_panel" },
-	# ── Resources ──
-	{ "name": "Xenon Propellant",    "category": "RESOURCES", "quantity": 500, "unit": "L",    "weight": 1,  "container_type": "liquid", "stackable": false },
-	{ "name": "Water",               "category": "RESOURCES", "quantity": 300, "unit": "L",    "weight": 1,  "container_type": "liquid", "stackable": false },
-	{ "name": "Oxygen Tanks",        "category": "RESOURCES", "quantity": 200, "unit": "L",    "weight": 1,  "container_type": "gas",    "stackable": false },
-	{ "name": "Food Rations",        "category": "RESOURCES", "quantity": 96,  "unit": "packs","weight": 2,  "container_type": "solid",  "stackable": true  },
-]
+var ship_storage: Array = []
 
 # ── Shuttle inventory ─────────────────────────────────────────────────────────
 # Each entry: { name, category, quantity, unit, weight }
@@ -702,3 +983,16 @@ func _load_shuttle_manifest() -> void:
 		push_error("Global: shuttle manifest JSON must have an 'items' array")
 		return
 	shuttle_inventory = parsed["items"]
+
+
+func _load_ship_storage() -> void:
+	var file := FileAccess.open(SHIP_STORAGE_PATH, FileAccess.READ)
+	if file == null:
+		push_error("Global: cannot open ship storage: " + SHIP_STORAGE_PATH)
+		return
+	var parsed = JSON.parse_string(file.get_as_text())
+	file.close()
+	if not parsed is Dictionary or not parsed.has("items"):
+		push_error("Global: ship storage JSON must have an 'items' array")
+		return
+	ship_storage = parsed["items"]

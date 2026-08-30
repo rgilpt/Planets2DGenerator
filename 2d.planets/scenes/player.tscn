@@ -14,6 +14,7 @@ radius = 4.0
 y_sort_enabled = true
 collision_layer = 2
 script = ExtResource("1_sc")
+speed = 30
 
 [node name="Camera2D" type="Camera2D" parent="." unique_id=103]
 zoom = Vector2(5, 5)

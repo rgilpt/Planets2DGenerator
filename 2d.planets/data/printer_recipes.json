@@ -1,0 +1,113 @@
+{
+	"_readme": "3D Printer manufacturing recipes — the top of the ore→metal→component chain (Smelter refines ore into metal; Electronics Station fabricates metal into components; the Printer assembles metal and components into finished EQUIPMENT). Fields: id (recipe key), item_id (items.json id to produce), tech_required (tech_tree.json id, or \"\" for no gate — see tech_tree.json's \"unlocks\": [{\"type\":\"item\",...}] entries for the tech-gated ones, which name this printer explicitly in their effects text), materials (array of {item: items.json id, qty}), print_time (base seconds at 1x time scale, scaled down by engineering skill same as the Cooking Station), xp ({skill: amount} awarded on completion). Materials are consumed from the player's carried inventory or ship storage (see LabPanel._remove_one_matching()).",
+
+	"recipes": [
+		{ "id": "print_hoe", "item_id": "hoe", "tech_required": "",
+		  "materials": [ { "item": "iron", "qty": 2 } ],
+		  "print_time": 25.0, "xp": { "engineering": 5 } },
+
+		{ "id": "print_repair_kit", "item_id": "repair_kit", "tech_required": "",
+		  "materials": [ { "item": "iron", "qty": 1 }, { "item": "copper", "qty": 1 } ],
+		  "print_time": 30.0, "xp": { "engineering": 6 } },
+
+		{ "id": "print_sculpting_tools", "item_id": "sculpting_tools", "tech_required": "",
+		  "materials": [ { "item": "titanium", "qty": 2 } ],
+		  "print_time": 35.0, "xp": { "engineering": 5 } },
+
+		{ "id": "print_atmospheric_sampler", "item_id": "atmospheric_sampler", "tech_required": "",
+		  "materials": [ { "item": "silicon", "qty": 2 }, { "item": "copper", "qty": 1 } ],
+		  "print_time": 40.0, "xp": { "engineering": 6, "science": 3 } },
+
+		{ "id": "print_bio_scanner", "item_id": "bio_scanner", "tech_required": "",
+		  "materials": [ { "item": "copper", "qty": 2 }, { "item": "silicon", "qty": 1 } ],
+		  "print_time": 40.0, "xp": { "engineering": 6, "biology": 3 } },
+
+		{ "id": "print_radiation_detector", "item_id": "radiation_detector", "tech_required": "",
+		  "materials": [ { "item": "iron", "qty": 1 }, { "item": "silicon", "qty": 1 } ],
+		  "print_time": 25.0, "xp": { "engineering": 4, "science": 2 } },
+
+		{ "id": "print_scanner_module", "item_id": "scanner_module", "tech_required": "advanced_mineralogy",
+		  "materials": [ { "item": "sensor_coil", "qty": 1 }, { "item": "circuit_board", "qty": 1 } ],
+		  "print_time": 60.0, "xp": { "engineering": 10, "science": 5 } },
+
+		{ "id": "print_quantum_scanner", "item_id": "quantum_scanner", "tech_required": "quantum_detection",
+		  "materials": [ { "item": "titanium", "qty": 2 }, { "item": "circuit_board", "qty": 1 }, { "item": "microchip", "qty": 1 } ],
+		  "print_time": 90.0, "xp": { "engineering": 16, "science": 8 } },
+
+		{ "id": "print_helium3_canister", "item_id": "helium3_canister", "tech_required": "gas_giant_science",
+		  "materials": [ { "item": "titanium", "qty": 2 } ],
+		  "print_time": 45.0, "xp": { "engineering": 8 } },
+
+		{ "id": "print_geological_scanner", "item_id": "geological_scanner", "tech_required": "",
+		  "materials": [ { "item": "sensor_coil", "qty": 1 }, { "item": "circuit_board", "qty": 1 }, { "item": "iron", "qty": 1 } ],
+		  "print_time": 45.0, "xp": { "engineering": 8, "science": 3 } },
+
+		{ "id": "print_geological_pickaxe", "item_id": "geological_pickaxe", "tech_required": "",
+		  "materials": [ { "item": "titanium", "qty": 2 }, { "item": "iron", "qty": 1 } ],
+		  "print_time": 35.0, "xp": { "engineering": 6 } },
+
+		{ "id": "print_seeds_container", "item_id": "seeds_container", "tech_required": "",
+		  "materials": [ { "item": "aluminium", "qty": 2 } ],
+		  "print_time": 20.0, "xp": { "engineering": 3 } },
+
+		{ "id": "print_sample_container", "item_id": "sample_container", "tech_required": "",
+		  "materials": [ { "item": "aluminium", "qty": 1 } ],
+		  "print_time": 15.0, "xp": { "engineering": 2 } },
+
+		{ "id": "print_personal_oxygen_tank", "item_id": "personal_oxygen_tank", "tech_required": "",
+		  "materials": [ { "item": "titanium", "qty": 1 }, { "item": "aluminium", "qty": 1 } ],
+		  "print_time": 25.0, "xp": { "engineering": 5 } },
+
+		{ "id": "print_emergency_beacon", "item_id": "emergency_beacon", "tech_required": "",
+		  "materials": [ { "item": "copper_wire", "qty": 1 }, { "item": "battery_cell", "qty": 1 } ],
+		  "print_time": 25.0, "xp": { "engineering": 5 } },
+
+		{ "id": "print_data_uplink_device", "item_id": "data_uplink_device", "tech_required": "",
+		  "materials": [ { "item": "circuit_board", "qty": 1 }, { "item": "copper_wire", "qty": 1 } ],
+		  "print_time": 35.0, "xp": { "engineering": 7 } },
+
+		{ "id": "print_night_vision_goggles", "item_id": "night_vision_goggles", "tech_required": "",
+		  "materials": [ { "item": "sensor_coil", "qty": 1 }, { "item": "circuit_board", "qty": 1 } ],
+		  "print_time": 40.0, "xp": { "engineering": 7 } },
+
+		{ "id": "print_grappling_hook", "item_id": "grappling_hook", "tech_required": "",
+		  "materials": [ { "item": "titanium", "qty": 1 }, { "item": "copper_wire", "qty": 1 } ],
+		  "print_time": 30.0, "xp": { "engineering": 5 } },
+
+		{ "id": "print_portable_solar_panel", "item_id": "portable_solar_panel", "tech_required": "",
+		  "materials": [ { "item": "silicon_wafer", "qty": 2 }, { "item": "copper_wire", "qty": 1 }, { "item": "aluminium", "qty": 1 } ],
+		  "print_time": 50.0, "xp": { "engineering": 9 } },
+
+		{ "id": "print_large_batteries", "item_id": "large_batteries", "tech_required": "",
+		  "materials": [ { "item": "battery_cell", "qty": 2 }, { "item": "aluminium", "qty": 1 } ],
+		  "print_time": 45.0, "xp": { "engineering": 8 } },
+
+		{ "id": "print_portable_generator", "item_id": "portable_generator", "tech_required": "",
+		  "materials": [ { "item": "battery_cell", "qty": 1 }, { "item": "circuit_board", "qty": 1 }, { "item": "titanium", "qty": 1 } ],
+		  "print_time": 55.0, "xp": { "engineering": 10 } },
+
+		{ "id": "print_portable_o2_refill", "item_id": "portable_o2_refill", "tech_required": "",
+		  "materials": [ { "item": "titanium", "qty": 1 }, { "item": "aluminium", "qty": 1 }, { "item": "circuit_board", "qty": 1 } ],
+		  "print_time": 50.0, "xp": { "engineering": 9 } },
+
+		{ "id": "print_plasma_cutter", "item_id": "plasma_cutter", "tech_required": "advanced_mineralogy",
+		  "materials": [ { "item": "tungsten", "qty": 1 }, { "item": "circuit_board", "qty": 1 }, { "item": "battery_cell", "qty": 1 } ],
+		  "print_time": 65.0, "xp": { "engineering": 12 } },
+
+		{ "id": "print_field_lab_kit", "item_id": "field_lab_kit", "tech_required": "advanced_mineralogy",
+		  "materials": [ { "item": "microchip", "qty": 1 }, { "item": "circuit_board", "qty": 1 }, { "item": "titanium", "qty": 1 } ],
+		  "print_time": 70.0, "xp": { "engineering": 11, "science": 8 } },
+
+		{ "id": "print_eva_suit", "item_id": "eva_suit", "tech_required": "",
+		  "materials": [ { "item": "aluminium", "qty": 2 }, { "item": "circuit_board", "qty": 1 }, { "item": "battery_cell", "qty": 1 } ],
+		  "print_time": 60.0, "xp": { "engineering": 10 } },
+
+		{ "id": "print_portable_miner", "item_id": "portable_miner", "tech_required": "advanced_mineralogy",
+		  "materials": [ { "item": "titanium", "qty": 3 }, { "item": "iron", "qty": 2 }, { "item": "circuit_board", "qty": 1 }, { "item": "battery_cell", "qty": 1 } ],
+		  "print_time": 100.0, "xp": { "engineering": 16 } },
+
+		{ "id": "print_shield_generator", "item_id": "shield_generator", "tech_required": "quantum_detection",
+		  "materials": [ { "item": "microchip", "qty": 2 }, { "item": "beryllium", "qty": 1 }, { "item": "battery_cell", "qty": 2 }, { "item": "circuit_board", "qty": 1 } ],
+		  "print_time": 120.0, "xp": { "engineering": 20, "science": 12 } }
+	]
+}

@@ -9,11 +9,11 @@ extends Control
 signal sleep_finished
 
 var SLEEP_DURATION: float = 8.0   # real-time seconds; loaded from balance.json
-const COLOR_CYAN     := Color(0.20, 0.90, 0.90, 1.0)
-const COLOR_DIM      := Color(0.30, 0.35, 0.40, 1.0)
+# Shared semantic colors and card chrome live in UITheme (scripts/ui_theme.gd)
+# — use UITheme.COLOR_*. These two are sleep-specific accents and stay local.
 const COLOR_STAMINA  := Color(0.20, 0.90, 0.55, 1.0)
 const COLOR_HP       := Color(0.85, 0.20, 0.20, 1.0)
-const COLOR_WARN     := Color(1.00, 0.70, 0.20, 1.0)
+const COLOR_NIGHT    := Color(0.15, 0.40, 0.60, 1.0)
 
 var _vitals:         VitalsComponent = null
 var _hp_to_restore:  float = 10.0   # total HP gained over the full sleep
@@ -120,25 +120,14 @@ func _build_ui() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP   # block all input during sleep
 
-	var backdrop := ColorRect.new()
-	backdrop.color = Color(0.0, 0.02, 0.05, 0.88)
-	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(backdrop)
+	add_child(UITheme.make_backdrop())
 
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(center)
 
-	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(360, 260)
-	var sty := StyleBoxFlat.new()
-	sty.bg_color     = Color(0.04, 0.06, 0.10, 0.97)
-	sty.border_color = Color(0.15, 0.40, 0.60, 0.50)
-	sty.set_border_width_all(1)
-	sty.set_corner_radius_all(6)
-	card.add_theme_stylebox_override("panel", sty)
+	var card := UITheme.make_card(Vector2(360, 260), COLOR_NIGHT)
 	center.add_child(card)
 
 	var vbox := VBoxContainer.new()
@@ -159,14 +148,14 @@ func _build_ui() -> void:
 	title.text = "SLEEPING"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", Global.fs(13))
-	title.add_theme_color_override("font_color", COLOR_CYAN)
+	title.add_theme_color_override("font_color", UITheme.COLOR_CYAN)
 	vbox.add_child(title)
 
 	var subtitle := Label.new()
 	subtitle.text = _bed_label
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	subtitle.add_theme_font_size_override("font_size", Global.fs(8))
-	subtitle.add_theme_color_override("font_color", COLOR_DIM)
+	subtitle.add_theme_color_override("font_color", UITheme.COLOR_DIM)
 	vbox.add_child(subtitle)
 
 	# ── Sleep progress ────────────────────────────────────────────────────────
@@ -174,7 +163,7 @@ func _build_ui() -> void:
 	sleep_lbl.text = "Sleep duration  (8 hours)"
 	sleep_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sleep_lbl.add_theme_font_size_override("font_size", Global.fs(8))
-	sleep_lbl.add_theme_color_override("font_color", COLOR_DIM)
+	sleep_lbl.add_theme_color_override("font_color", UITheme.COLOR_DIM)
 	vbox.add_child(sleep_lbl)
 
 	_progress_bar = _make_bar(Color(0.25, 0.50, 0.80, 0.80))
@@ -224,7 +213,7 @@ func _build_ui() -> void:
 	_status_lbl.text = "Cannot interrupt sleep."
 	_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_status_lbl.add_theme_font_size_override("font_size", Global.fs(8))
-	_status_lbl.add_theme_color_override("font_color", COLOR_WARN)
+	_status_lbl.add_theme_color_override("font_color", UITheme.COLOR_WARN)
 	vbox.add_child(_status_lbl)
 
 

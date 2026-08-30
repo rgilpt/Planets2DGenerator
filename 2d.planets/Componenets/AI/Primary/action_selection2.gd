@@ -65,6 +65,7 @@ func init():
 	if not is_on:
 		return
 	create_nn()
+	
 	model_action_selection.load(nn_filename)
 	
 	#train()
@@ -108,6 +109,8 @@ func train():
 	for i in range(EPOCHS):
 		var input = inputs[randi() % inputs.size()]
 		model_action_selection.train(input[0], input[1])
+		if i % 1000 == 0:
+			print("ite %s / %s" % [str(i), str(EPOCHS)])
 
 func check_change_level_requirements():
 	if change_level != null:

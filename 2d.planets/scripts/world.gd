@@ -159,6 +159,7 @@ func _register_item_handlers() -> void:
 	player_node.actions.register_handler("scanner_module",      _use_scanner_module)
 	player_node.actions.register_handler("sculpting_tools",     _use_sculpting_tools)
 	player_node.actions.register_handler("portable_miner",      _use_portable_miner)
+	player_node.actions.register_handler("geological_pickaxe",  _use_geological_pickaxe)
 	player_node.actions.register_handler("atmospheric_sampler", _use_atmospheric_sampler)
 	player_node.actions.register_handler("bio_scanner",         _use_bio_scanner)
 	player_node.actions.register_handler("radiation_detector",  _use_radiation_detector)
@@ -254,6 +255,29 @@ func _show_survey_panel(resources: Array, planet_type_name: String, scan_range: 
 
 func _use_portable_miner(_item: Dictionary) -> void:
 	print("[Portable Miner] Drag the miner from your inventory or hand slot to place it on the surface.")
+
+
+## Manual hand-tool mining. Requires the planet to have been surveyed
+## (Geological Scanner) so we know what's here; extracts one unit of a
+## random level-1 (surface) deposit into the player's carried inventory
+## (weight-limited, same as any other pickup — ascend_shuttle() flushes it
+## to Global.shuttle_inventory like the rest of the backpack).
+func _use_geological_pickaxe(_item: Dictionary) -> void:
+	var deposit_name: String = Global.random_surface_deposit_name(Global.current_planet_index)
+	if deposit_name.is_empty():
+		if not Global.is_planet_surveyed(Global.current_planet_index):
+			_show_surface_notice("Survey this area with a Geological Scanner first.", Color(1.0, 0.5, 0.2))
+		else:
+			_show_surface_notice("No surface-level minerals detected here.", Color(1.0, 0.5, 0.2))
+		return
+
+	var mined_item := Global.mined_ore_item(deposit_name, 1)
+	if not player_node.inventory.add_item(mined_item):
+		_show_surface_notice("Can't carry any more — inventory full.", Color(1.0, 0.5, 0.2))
+		return
+
+	player_node.skills.add_xp(SkillComponent.SCIENCE, 4)
+	_show_surface_notice("Mined 1 %s of %s." % [mined_item.get("unit", "kg"), deposit_name], Color(0.6, 0.9, 0.6))
 
 
 func _use_atmospheric_sampler(_item: Dictionary) -> void:
@@ -515,11 +539,19 @@ func _on_item_placed_on_world(item: Dictionary, world_pos: Vector2) -> void:
 	# Merge: DB entry supplies equipment config; inventory item supplies quantity/weight.
 	var full: Dictionary = db.duplicate()
 	full.merge(item)   # adds keys absent from DB without overwriting DB fields
+
+	if (full.get("tags", []) as Array).has("seed"):
+		if not _plant_seed(full, world_pos):
+			return
+		print("[%s] Sown at (%.0f, %.0f)" % [full.get("name", "?"), world_pos.x, world_pos.y])
+		return
+
 	_place_equipment(full, world_pos)
 	print("[%s] Placed at (%.0f, %.0f)" % [full.get("name", "?"), world_pos.x, world_pos.y])
 
 
 const _DEPLOYED_SCENE := preload("res://scenes/deployed_equipment.tscn")
+const _PLANT_SCENE := preload("res://scenes/plant.tscn")
 
 func _place_equipment(item: Dictionary, world_pos: Vector2) -> void:
 	var eq := _DEPLOYED_SCENE.instantiate() as DeployedEquipment
@@ -527,6 +559,31 @@ func _place_equipment(item: Dictionary, world_pos: Vector2) -> void:
 	eq.placer_skills = player_node.skills
 	eq.position      = world_pos
 	add_child(eq)
+
+
+## Snaps the drop position to the nearest tile center and sows a Plant there.
+## Returns false if the tile can't support a crop (mirrors the existing
+## placeable-item behaviour: the seed packet is already spent by the time
+## this runs — player.gd removes it from inventory before emitting the drop
+## signal — so an infertile tile still costs the seed).
+func _plant_seed(item: Dictionary, world_pos: Vector2) -> bool:
+	var cell := tile_map.local_to_map(world_pos)
+	var tile := tile_map.get_cell_tile_data(cell)
+	if tile == null or not Plant.TERRAIN_FERTILITY.has(tile.terrain):
+		print("[Plant Seeds] That ground can't support a crop.")
+		return false
+
+	var snapped_pos := tile_map.map_to_local(cell)
+	if Plant.too_close_to_existing(snapped_pos, get_tree()):
+		print("[Plant Seeds] Something's already growing there.")
+		return false
+
+	var plant := _PLANT_SCENE.instantiate()
+	var requested_type: String = item.get("plant_type", "")
+	plant.plant_type = requested_type if not requested_type.is_empty() else Plant.random_starter_type()
+	plant.position = snapped_pos
+	add_child(plant)
+	return true
 
 
 # ── Cloud shadows ─────────────────────────────────────────────────────────────
@@ -694,6 +751,7 @@ func _restore_surface_equipment() -> void:
 		eq.position      = Vector2(float(pos_d.get("x", 0.0)), float(pos_d.get("y", 0.0)))
 		add_child(eq)
 		eq.restore_equipment_state(entry.get("equipment", {}))
+		eq.restore_miner_state(entry)
 
 func _enter_landing_selection() -> void:
 	_selecting_landing = true
@@ -963,9 +1021,14 @@ func cache_map_to_global() -> void:
 func ascend_shuttle() -> void:
 	Global.player_on_surface = false
 	Global.player_vitals = player_node.vitals.serialize()
+	Global.player_skills = player_node.skills.serialize()
 	Global.eva_oxygen    = player_node.player_composition.eva_suit.oxygen
 	Global.save_landing_pos(Global.current_planet_index, player_node.position)
 	_flush_player_inventory_to_shuttle()
+	# Personal bag is empty at this point (everything just got dumped into
+	# shuttle_inventory above) — capture that so the ship scene doesn't
+	# resurrect stale contents from the last time we left it.
+	Global.player_inventory = player_node.inventory.serialize()
 	cache_map_to_global()
 	get_tree().change_scene_to_file("res://scenes/spacecraft_base.tscn")
 
@@ -997,11 +1060,16 @@ func _collect_surface_equipment() -> Array:
 	return result
 
 
-## Restore previously saved vitals into the (freshly instantiated) player node.
-## Does nothing on first launch when no vitals have been saved yet.
+## Restore previously saved vitals, personal inventory and skills into the
+## (freshly instantiated) player node. Vitals/skills do nothing on first
+## launch when none have been saved yet; inventory always deserializes (an
+## empty array on first launch is the correct starting state anyway).
 func _restore_player_vitals() -> void:
 	if not Global.player_vitals.is_empty():
 		player_node.vitals.deserialize(Global.player_vitals)
+	if not Global.player_skills.is_empty():
+		player_node.skills.deserialize(Global.player_skills)
+	player_node.inventory.deserialize(Global.player_inventory)
 
 func create_map():
 	make_initial_map(map_width, map_height, offset)
@@ -1448,13 +1516,13 @@ func _equip_surface_gear() -> void:
 
 # ── Multi-chunk planet map generation ────────────────────────────────────────
 
+## Multi-chunk generation (MEDIUM/LARGE) is disabled — generating the extra
+## N/S/E/W(/NW/NE/SW/SE) chunks took too long even in the background. Every
+## planet now generates a single "C" chunk; the shuttle landing-selection
+## flyover (_enter_landing_selection / _generate_planet_async) still plays
+## in full so the descent-through-atmosphere feel is unchanged.
 func _get_planet_size() -> PlanetSize:
-	var gravity := float(Global.current_planet_stats.get("gravity", 0.5))
-	if gravity <= float(Global.bget("planet_map", "small_gravity_max", 0.35)):
-		return PlanetSize.SMALL
-	if gravity < float(Global.bget("planet_map", "large_gravity_min", 0.70)):
-		return PlanetSize.MEDIUM
-	return PlanetSize.LARGE
+	return PlanetSize.SMALL
 
 
 ## Deterministic per-chunk RNG seed derived from world seed + planet + chunk index.
@@ -1808,6 +1876,33 @@ func _spawn_crew(land_pos: Vector2) -> void:
 		crew_npcs.append(npc)
 
 	player_node.set_team_crew(crew_npcs)
+
+
+## Called by an NPC's own death handler (npc.gd's _on_stat_depleted) when
+## its health reaches 0 while landed on a planet surface. Mirrors
+## spacecraft_base.gd's on_npc_died() for the ship — removes the dead NPC
+## from this scene's crew roster, the master Global.crew manifest and the
+## player's carry-team, shows the red alert banner disasters use, then
+## frees the body after a short pause.
+func on_npc_died(npc: NPC) -> void:
+	if npc == null or not is_instance_valid(npc):
+		return
+	var died_name: String = npc.npc_name
+
+	crew_npcs.erase(npc)
+	Global.remove_crew_member(npc.npc_id)
+
+	if player_node != null and player_node.has_method("remove_from_team"):
+		player_node.remove_from_team(npc)
+
+	if _disaster_manager != null:
+		_disaster_manager._show_alert("%s has died." % died_name, UITheme.COLOR_DANGER)
+
+	await get_tree().create_timer(1.5).timeout
+	if is_instance_valid(npc):
+		npc.queue_free()
+	if player_node != null:
+		player_node.set_team_crew(crew_npcs)
 
 
 # Legacy aliases kept so any external references still compile

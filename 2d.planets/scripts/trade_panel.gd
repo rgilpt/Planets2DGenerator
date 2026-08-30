@@ -19,14 +19,8 @@ signal team_carry_requested(npc: NPC)
 ## with the current NPC.  Emits team_carry_requested(npc) so player.gd
 ## can add/remove the team member without the panel needing a back-reference.
 
-# ── Palette (matches PlayerHudPanel) ─────────────────────────────────────────
-
-const COLOR_CYAN    := Color(0.20, 0.90, 0.90, 1.0)
-const COLOR_LIGHT   := Color(0.88, 0.88, 0.88, 1.0)
-const COLOR_KEY     := Color(0.55, 0.65, 0.60, 1.0)
-const COLOR_DIM     := Color(0.30, 0.35, 0.40, 1.0)
-const COLOR_VALUE   := Color(0.20, 1.00, 0.40, 1.0)
-const COLOR_DANGER  := Color(1.00, 0.25, 0.20, 1.0)
+# Shared semantic colors and card chrome live in UITheme (scripts/ui_theme.gd)
+# — use UITheme.COLOR_*. This selection-highlight stays local to this panel.
 const COLOR_SELECT  := Color(0.15, 0.55, 0.55, 0.40)
 
 # ── State ─────────────────────────────────────────────────────────────────────
@@ -122,30 +116,15 @@ func _build_ui() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
-	# Dim backdrop
-	var bg := ColorRect.new()
-	bg.color = Color(0, 0, 0, 0.50)
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(bg)
+	# Dim backdrop + card chrome shared with every other overlay — see UITheme.
+	add_child(UITheme.make_backdrop())
 
 	# Centred card
 	var wrap := CenterContainer.new()
 	wrap.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(wrap)
 
-	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(540, 420)
-	var sty := StyleBoxFlat.new()
-	sty.bg_color = Color(0.05, 0.07, 0.10, 0.97)
-	sty.border_color = Color(0.20, 0.90, 0.90, 0.30)
-	sty.set_border_width_all(1)
-	sty.set_corner_radius_all(5)
-	sty.content_margin_left   = 0
-	sty.content_margin_right  = 0
-	sty.content_margin_top    = 0
-	sty.content_margin_bottom = 0
-	card.add_theme_stylebox_override("panel", sty)
+	var card := UITheme.make_card(Vector2(540, 420))
 	wrap.add_child(card)
 
 	var outer := MarginContainer.new()
@@ -166,13 +145,13 @@ func _build_ui() -> void:
 
 	var title := Label.new()
 	title.text = "TRADE  ·"
-	title.add_theme_color_override("font_color", COLOR_KEY)
+	title.add_theme_color_override("font_color", UITheme.COLOR_KEY)
 	title.add_theme_font_size_override("font_size", Global.fs(11))
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	hdr.add_child(title)
 
 	_npc_name_lbl = Label.new()
-	_npc_name_lbl.add_theme_color_override("font_color", COLOR_CYAN)
+	_npc_name_lbl.add_theme_color_override("font_color", UITheme.COLOR_CYAN)
 	_npc_name_lbl.add_theme_font_size_override("font_size", Global.fs(12))
 	_npc_name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_npc_name_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -182,8 +161,8 @@ func _build_ui() -> void:
 	close.text = "  ×  "
 	close.flat = true
 	close.add_theme_font_size_override("font_size", Global.fs(16))
-	close.add_theme_color_override("font_color", COLOR_DIM)
-	close.add_theme_color_override("font_hover_color", COLOR_LIGHT)
+	close.add_theme_color_override("font_color", UITheme.COLOR_DIM)
+	close.add_theme_color_override("font_hover_color", UITheme.COLOR_LIGHT)
 	close.pressed.connect(func(): _disconnect_vitals(); _disconnect_talk(); visible = false)
 	hdr.add_child(close)
 
@@ -267,12 +246,12 @@ func _build_ui() -> void:
 
 	_offer_lbl = Label.new()
 	_offer_lbl.add_theme_font_size_override("font_size", Global.fs(9))
-	_offer_lbl.add_theme_color_override("font_color", COLOR_KEY)
+	_offer_lbl.add_theme_color_override("font_color", UITheme.COLOR_KEY)
 	footer.add_child(_offer_lbl)
 
 	_receive_lbl = Label.new()
 	_receive_lbl.add_theme_font_size_override("font_size", Global.fs(9))
-	_receive_lbl.add_theme_color_override("font_color", COLOR_KEY)
+	_receive_lbl.add_theme_color_override("font_color", UITheme.COLOR_KEY)
 	footer.add_child(_receive_lbl)
 
 	var btn_row := HBoxContainer.new()
@@ -282,7 +261,7 @@ func _build_ui() -> void:
 	_status_lbl = Label.new()
 	_status_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_status_lbl.add_theme_font_size_override("font_size", Global.fs(9))
-	_status_lbl.add_theme_color_override("font_color", COLOR_VALUE)
+	_status_lbl.add_theme_color_override("font_color", UITheme.COLOR_VALUE)
 	btn_row.add_child(_status_lbl)
 
 	_team_btn = Button.new()
@@ -316,12 +295,12 @@ func _build_column(parent: HBoxContainer, heading: String) -> VBoxContainer:
 
 	var lbl := Label.new()
 	lbl.text = heading
-	lbl.add_theme_color_override("font_color", COLOR_KEY)
+	lbl.add_theme_color_override("font_color", UITheme.COLOR_KEY)
 	lbl.add_theme_font_size_override("font_size", Global.fs(9))
 	col.add_child(lbl)
 
 	var sep := ColorRect.new()
-	sep.color = COLOR_DIM
+	sep.color = UITheme.COLOR_DIM
 	sep.custom_minimum_size = Vector2(0, 1)
 	col.add_child(sep)
 
@@ -365,7 +344,7 @@ func _clear_rows(box: VBoxContainer) -> void:
 func _placeholder(box: VBoxContainer, msg: String) -> void:
 	var lbl := Label.new()
 	lbl.text = msg
-	lbl.add_theme_color_override("font_color", COLOR_DIM)
+	lbl.add_theme_color_override("font_color", UITheme.COLOR_DIM)
 	lbl.add_theme_font_size_override("font_size", Global.fs(9))
 	box.add_child(lbl)
 
@@ -384,7 +363,7 @@ func _add_row(box: VBoxContainer, item: Dictionary, is_player_side: bool) -> voi
 			if entry.get("name", "") == item.get("name", ""):
 				db_entry = entry
 				break
-	var icon_tex: Texture2D = Global.get_item_texture(db_entry) if db_entry != null else null
+	var icon_tex: Texture2D = Global.get_item_texture(db_entry if db_entry != null else item)
 	var icon := TextureRect.new()
 	icon.custom_minimum_size = Vector2(14, 14)
 	icon.stretch_mode        = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -399,8 +378,8 @@ func _add_row(box: VBoxContainer, item: Dictionary, is_player_side: bool) -> voi
 	btn.flat = true
 	btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	btn.add_theme_font_size_override("font_size", Global.fs(9))
-	btn.add_theme_color_override("font_color", COLOR_LIGHT)
-	btn.add_theme_color_override("font_hover_color", COLOR_CYAN)
+	btn.add_theme_color_override("font_color", UITheme.COLOR_LIGHT)
+	btn.add_theme_color_override("font_hover_color", UITheme.COLOR_CYAN)
 	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 	if is_player_side:
@@ -432,7 +411,7 @@ func _highlight_selection(box: VBoxContainer, selected: Button) -> void:
 			for child in row.get_children():
 				if child is Button:
 					child.add_theme_color_override("font_color",
-						COLOR_CYAN if child == selected else COLOR_LIGHT)
+						UITheme.COLOR_CYAN if child == selected else UITheme.COLOR_LIGHT)
 
 
 func _refresh_footer() -> void:
@@ -457,7 +436,7 @@ func _on_trade_pressed() -> void:
 	# Remove one unit of the offered item from the player
 	if not _player_inv.remove_item(offer_name, 1):
 		_status_lbl.text = "Trade failed — item no longer available."
-		_status_lbl.add_theme_color_override("font_color", COLOR_DANGER)
+		_status_lbl.add_theme_color_override("font_color", UITheme.COLOR_DANGER)
 		return
 
 	# Give the NPC's offered item to the player
@@ -480,7 +459,7 @@ func _on_trade_pressed() -> void:
 				_npc_offers[i]["quantity"] = q
 			break
 
-	_status_lbl.add_theme_color_override("font_color", COLOR_VALUE)
+	_status_lbl.add_theme_color_override("font_color", UITheme.COLOR_VALUE)
 	_status_lbl.text  = "Trade complete!"
 	_player_offer = {}
 	_npc_offer    = {}
@@ -507,7 +486,7 @@ func _refresh_team_btn() -> void:
 	var is_partner: bool = (_npc != null and _npc in current_team_members)
 	if is_partner:
 		_team_btn.text = "END TEAM CARRY"
-		_team_btn.add_theme_color_override("font_color", COLOR_DANGER)
+		_team_btn.add_theme_color_override("font_color", UITheme.COLOR_DANGER)
 	else:
 		_team_btn.text = "TEAM CARRY"
 		_team_btn.remove_theme_color_override("font_color")
@@ -549,10 +528,10 @@ func _on_npc_talked(_other: CharacterBody2D, mood_delta: float) -> void:
 	if _status_lbl == null:
 		return
 	if mood_delta >= 0.0:
-		_status_lbl.add_theme_color_override("font_color", COLOR_VALUE)
+		_status_lbl.add_theme_color_override("font_color", UITheme.COLOR_VALUE)
 		_status_lbl.text = "+%.0f mood — friendly exchange" % mood_delta
 	else:
-		_status_lbl.add_theme_color_override("font_color", COLOR_DANGER)
+		_status_lbl.add_theme_color_override("font_color", UITheme.COLOR_DANGER)
 		_status_lbl.text = "%.0f mood — tense exchange" % mood_delta
 
 

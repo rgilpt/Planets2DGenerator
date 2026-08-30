@@ -12,7 +12,7 @@
 [ext_resource type="Script" uid="uid://dm8w7fepa5fwc" path="res://Componenets/AI/memory_locations.gd" id="7_hwkja"]
 [ext_resource type="Script" uid="uid://c1e07n5bmx4o0" path="res://Componenets/AI/Secondary/fsm_pathfinding.gd" id="7_v4e37"]
 [ext_resource type="Script" uid="uid://d2tnxa25a044v" path="res://Componenets/AI/Secondary/fsm_work.gd" id="9_v4e37"]
-[ext_resource type="Script" path="res://Componenets/AI/Secondary/fsm_socialize.gd" id="12_soci"]
+[ext_resource type="Script" uid="uid://bk3t7w5xp2mnq" path="res://Componenets/AI/Secondary/fsm_socialize.gd" id="12_soci"]
 [ext_resource type="Script" uid="uid://cmaqii3xesov4" path="res://Componenets/AI/Secondary/fsm_explore.gd" id="13_expl"]
 [ext_resource type="Script" uid="uid://cd7l4urivhvtp" path="res://Componenets/AI/Secondary/fsm_sleep_in_bed.gd" id="14_sleep"]
 [ext_resource type="Script" uid="uid://dq4lpnea5shtt" path="res://Componenets/AI/Secondary/fsm_idle.gd" id="14_yf2ql"]

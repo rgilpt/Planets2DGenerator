@@ -53,6 +53,13 @@ var _o2_refill_btn:      Button        = null
 var _eva_toggle_btn:     Button        = null
 var _eva_o2_bar:         ProgressBar   = null
 
+# Shuttle Hold column + its divider — hidden unless near the shuttle or the
+# ship's Ship Storage machine (see _rebuild_inventory_rows()). Its contents
+# aren't reachable from anywhere else, so showing it unconditionally implied
+# the shuttle hold was always at hand, which it isn't.
+var _shuttle_col:     Control = null
+var _shuttle_col_div: Control = null
+
 
 func _ready() -> void:
 	_build_ui()
@@ -317,7 +324,7 @@ func _build_inventory_view() -> Control:
 
 	# Hint
 	var hint := Label.new()
-	hint.text = "Drag to transfer  ·  Double-click carried item to equip to active hand [1]/[2]"
+	hint.text = "Drag to transfer  ·  Double-click carried item to equip [1]/[2]  ·  Double-click shuttle item to take it"
 	hint.add_theme_color_override("font_color", COLOR_DIM)
 	hint.add_theme_font_size_override("font_size", Global.fs(8))
 	root.add_child(hint)
@@ -355,6 +362,7 @@ func _build_inventory_view() -> Control:
 	sh_col.size_flags_vertical   = Control.SIZE_EXPAND_FILL
 	sh_col.add_theme_constant_override("separation", 4)
 	cols.add_child(sh_col)
+	_shuttle_col = sh_col
 
 	var sh_hdr := Label.new()
 	sh_hdr.text = "SHUTTLE HOLD"
@@ -388,6 +396,7 @@ func _build_inventory_view() -> Control:
 	div.color = Color(0.20, 0.90, 0.90, 0.12)
 	div.custom_minimum_size = Vector2(1, 0)
 	cols.add_child(div)
+	_shuttle_col_div = div
 
 	# Player column
 	var pl_col := VBoxContainer.new()
@@ -444,6 +453,7 @@ func _build_inventory_view() -> Control:
 	pl_drop.accept_source = "shuttle"
 	pl_drop.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	pl_drop.on_drop = _transfer_to_player
+	pl_drop.on_hand_drop = _on_hand_drop_to_inventory
 	pl_col.add_child(pl_drop)
 
 	_player_rows_box = VBoxContainer.new()
@@ -466,16 +476,31 @@ func _rebuild_inventory_rows() -> void:
 	if _o2_refill_btn != null:
 		_o2_refill_btn.text     = "REFILL O2"
 		_o2_refill_btn.disabled = false
+
+	# Shuttle Hold is only reachable when near the shuttle (surface or ship's
+	# shuttle bay) or the ship's Ship Storage machine — see spacecraft_base.gd's
+	# _tick_cargo_proximity() and shuttle.gd's Area2D for where these are set.
+	var can_reach_shuttle: bool = is_near \
+		or (_player_ref != null and bool(_player_ref.get("near_ship_storage")))
+	if _shuttle_col != null:
+		_shuttle_col.visible = can_reach_shuttle
+	if _shuttle_col_div != null:
+		_shuttle_col_div.visible = can_reach_shuttle
+
 	_refresh_eva_slot()
 	_rebuild_shuttle_column()
 	_rebuild_player_column()
 
 
 func _get_eva_suit() -> EvaSuit:
+	var comp := _get_player_composition()
+	return comp.get("eva_suit") if comp != null else null
+
+
+func _get_player_composition() -> PlayerComposition:
 	if _player_ref == null:
 		return null
-	var comp = _player_ref.get("player_composition")
-	return comp.get("eva_suit") if comp != null else null
+	return _player_ref.get("player_composition")
 
 
 func _refresh_eva_slot() -> void:
@@ -502,10 +527,46 @@ func _on_eva_toggle() -> void:
 	if suit == null:
 		return
 	if suit.active:
-		suit.deactivate()
+		var actions = _player_ref.get("actions") if _player_ref != null else null
+		if actions != null and actions.context == ActionComponent.Context.SURFACE:
+			_confirm_suit_removal(suit)
+		else:
+			suit.deactivate()
+			_set_suit_visual(false)
+			_refresh_eva_slot()
 	else:
 		suit.activate()
-	_refresh_eva_slot()
+		_set_suit_visual(true)
+		_refresh_eva_slot()
+
+
+## Swaps the player's sprite between clothes and EVA suit — deactivate()/
+## activate() only touch oxygen tracking, so callers must pair them with
+## this (matches the EVA Station panel's suit.deactivate()+set_suit_mode()
+## pattern in spacecraft_base.gd's _finish_eva_suit_change()).
+func _set_suit_visual(wearing: bool) -> void:
+	var comp := _get_player_composition()
+	if comp != null:
+		comp.set_suit_mode(wearing)
+
+
+func _confirm_suit_removal(suit: EvaSuit) -> void:
+	var warning: String
+	if Global.atmosphere_is_safe_to_breathe():
+		warning = "The air here is breathable, but unfiltered exposure will tire you out. Remove suit anyway?"
+	else:
+		warning = "This atmosphere is NOT safe to breathe. Removing your suit will start damaging your health. Remove suit anyway?"
+	var dialog := ConfirmationDialog.new()
+	dialog.title       = "Remove EVA Suit"
+	dialog.dialog_text = warning
+	dialog.confirmed.connect(func() -> void:
+		suit.deactivate()
+		_set_suit_visual(false)
+		_refresh_eva_slot())
+	dialog.canceled.connect(dialog.queue_free)
+	dialog.confirmed.connect(dialog.queue_free)
+	get_tree().current_scene.add_child(dialog)
+	dialog.popup_centered()
 
 
 func _on_o2_refill_pressed() -> void:
@@ -529,14 +590,17 @@ func _rebuild_shuttle_column() -> void:
 	for c in _shuttle_rows_box.get_children():
 		c.queue_free()
 
-	var equipment := Global.shuttle_inventory.filter(
-		func(i): return i.get("category", "") == "EQUIPMENT" and int(i.get("quantity", 0)) > 0
+	# Crew aren't draggable cargo — everything else in the hold (equipment,
+	# mined resources, etc.) belongs here so this matches what the Shuttle
+	# Cargo Manifest shows.
+	var hold_items := Global.shuttle_inventory.filter(
+		func(i): return i.get("category", "") != "PERSONNEL" and int(i.get("quantity", 0)) > 0
 	)
 
-	if equipment.is_empty():
-		_add_placeholder(_shuttle_rows_box, "No equipment available.")
+	if hold_items.is_empty():
+		_add_placeholder(_shuttle_rows_box, "Shuttle hold is empty.")
 	else:
-		for item in equipment:
+		for item in hold_items:
 			_shuttle_rows_box.add_child(_make_draggable(item, "shuttle"))
 
 	var used := _shuttle_total_weight()
@@ -587,13 +651,19 @@ func _make_draggable(item: Dictionary, source: String) -> Control:
 			if e.get("name", "") == item.get("name", ""):
 				db_entry = e
 				break
-	var tex: Texture2D = Global.get_item_texture(db_entry) if db_entry != null else null
+	var tex: Texture2D = Global.get_item_texture(db_entry if db_entry != null else item)
 
 	var equip_cb := Callable()
 	if source == "player" and _player_ref != null:
 		equip_cb = func(it: Dictionary) -> void:
 			var hand: int = int(_player_ref.get("active_hand"))
 			_player_ref.call("_equip_to_hand", hand, it)
+	elif source == "shuttle":
+		# Same as dragging the item onto the CARRIED column — one unit at a
+		# time, respecting carry weight. Was previously drag-only, which made
+		# items placed in the shuttle hold on the surface unreachable once
+		# back aboard ship without a mouse drag across both columns.
+		equip_cb = _transfer_to_player
 
 	var slot := _DraggableItem.new()
 	slot.init(item, source, tex, equip_cb)
@@ -620,6 +690,16 @@ func _transfer_to_player(item_data: Dictionary) -> void:
 			return
 
 
+## Dragging an equipped item from a hand slot onto this panel unequips it —
+## the item was never removed from inventory when equipped, so there's
+## nothing to "transfer"; just clear the hand slot's reference to it.
+func _on_hand_drop_to_inventory(data: Dictionary) -> void:
+	var hand_idx: int = int(data.get("hand_idx", -1))
+	if hand_idx < 0 or _player_ref == null:
+		return
+	_player_ref.call("_equip_to_hand", hand_idx, {})
+
+
 func _transfer_to_shuttle(item_data: Dictionary) -> void:
 	var iname: String = item_data.get("name", "")
 	if _inventory_ref != null and _inventory_ref.remove_item(iname, 1):
@@ -633,7 +713,21 @@ func _transfer_to_shuttle(item_data: Dictionary) -> void:
 			var to_add := item_data.duplicate()
 			to_add["quantity"] = 1
 			Global.shuttle_inventory.append(to_add)
+		_unequip_hand_if_orphaned(iname)
 		_rebuild_inventory_rows()
+
+
+## Equipping never removes the item from the carried inventory (see
+## player.gd), so storing away the last unit of something that's currently
+## equipped would otherwise leave the hand slot showing a stale icon until
+## the player next tries to use it. Clear it right away instead.
+func _unequip_hand_if_orphaned(iname: String) -> void:
+	if _player_ref == null or _inventory_ref == null or _inventory_ref.has_item(iname):
+		return
+	if String(_player_ref.get("left_hand").get("name", "")) == iname:
+		_player_ref.call("_equip_to_hand", 0, {})
+	if String(_player_ref.get("right_hand").get("name", "")) == iname:
+		_player_ref.call("_equip_to_hand", 1, {})
 
 
 func _shuttle_total_weight() -> int:
@@ -646,7 +740,9 @@ func _shuttle_total_weight() -> int:
 # ── Inner classes ──────────────────────────────────────────────────────────────
 
 ## Draggable item row.  Drag initiates automatically on mouse-button press + move.
-## Double-click equips to the player's active hand via the on_equip callback.
+## Double-click runs the on_equip callback with this item — equips to the
+## active hand for "player"-sourced rows, transfers one unit into the
+## player's inventory for "shuttle"-sourced rows (see _make_draggable()).
 class _DraggableItem extends Control:
 	var _item:     Dictionary  = {}
 	var _source:   String      = ""
@@ -757,12 +853,28 @@ class _DropZone extends ScrollContainer:
 	var accept_source: String   = ""
 	var on_drop:       Callable = Callable()
 
-	func _can_drop_data(at_pos: Vector2, data: Variant) -> bool:
-		return (data is Dictionary
-			and data.get("source", "") == accept_source
-			and data.get("item", {}).get("category", "") == "EQUIPMENT")
+	## Optional — when set, a drag originating from a hand slot ("source":
+	## "hand") is routed here instead of on_drop, regardless of accept_source.
+	## Used by the player's own inventory column to unequip on drop (there
+	## was previously no valid drop target for a "hand"-sourced drag at all,
+	## so dragging an equipped item back to the inventory silently did
+	## nothing — see player.gd's _HandSlot for the matching double-click fix).
+	var on_hand_drop: Callable = Callable()
 
-	func _drop_data(at_pos: Vector2, data: Variant) -> void:
+	func _can_drop_data(_at_pos: Vector2, data: Variant) -> bool:
+		if not data is Dictionary:
+			return false
+		if data.get("source", "") == "hand" and on_hand_drop.is_valid():
+			return true
+		# Crew aren't draggable cargo (mirrors the shuttle-hold listing
+		# filter) — everything else (equipment, mined resources, etc.) is.
+		return (data.get("source", "") == accept_source
+			and data.get("item", {}).get("category", "") != "PERSONNEL")
+
+	func _drop_data(_at_pos: Vector2, data: Variant) -> void:
+		if data.get("source", "") == "hand" and on_hand_drop.is_valid():
+			on_hand_drop.call(data)
+			return
 		if on_drop.is_valid():
 			on_drop.call(data["item"])
 

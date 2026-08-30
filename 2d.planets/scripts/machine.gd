@@ -73,6 +73,12 @@ var _label_canvas: CanvasLayer = null
 # World-space position to anchor the tooltip above (set in set_area).
 var _tooltip_world_anchor: Vector2 = Vector2.ZERO
 
+## Optional callable returning fresh tooltip text (e.g. EatingChair's live
+## ration count — see spacecraft_base.gd's _eating_chair_tooltip()). Falls
+## back to the plain machine_name when unset/invalid. Recomputed on hover
+## start and every frame while visible so it can't go stale mid-hover.
+var tooltip_fn: Callable = Callable()
+
 
 func _ready() -> void:
 	pass
@@ -84,11 +90,18 @@ func _process(_delta: float) -> void:
 	# Keep the screen-space CanvasLayer positioned over the machine every frame.
 	if _label_canvas == null or _label == null or not _label.visible:
 		return
+	_refresh_tooltip_text()
 	var vp := get_viewport()
 	if vp == null:
 		return
 	var screen_pos: Vector2 = vp.get_canvas_transform() * to_global(_tooltip_world_anchor)
 	_label_canvas.offset = screen_pos
+
+
+func _refresh_tooltip_text() -> void:
+	if _label == null:
+		return
+	_label.text = String(tooltip_fn.call()) if tooltip_fn.is_valid() else machine_name
 
 
 func set_area(width, height, x_pos=0, y_pos=0) -> void:
@@ -125,6 +138,7 @@ func set_area(width, height, x_pos=0, y_pos=0) -> void:
 
 	area.mouse_entered.connect(func() -> void:
 		if _label != null:
+			_refresh_tooltip_text()
 			_label.visible = true)
 	area.mouse_exited.connect(func() -> void:
 		if _label != null:

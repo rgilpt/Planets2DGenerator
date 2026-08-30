@@ -12,12 +12,9 @@ extends Control
 signal close_requested
 signal repair_requested(room_id: String)
 
-const COLOR_CYAN  := Color(0.20, 0.90, 0.90)
-const COLOR_LIGHT := Color(0.88, 0.88, 0.88)
-const COLOR_DIM   := Color(0.40, 0.45, 0.50)
-const COLOR_RED   := Color(1.00, 0.25, 0.10)
-const COLOR_GREEN := Color(0.20, 1.00, 0.40)
-const COLOR_WARN  := Color(1.00, 0.70, 0.20)
+# Shared semantic colors and card chrome live in UITheme (scripts/ui_theme.gd)
+# — use UITheme.COLOR_*. Former local COLOR_RED/COLOR_GREEN are now
+# UITheme.COLOR_DANGER/UITheme.COLOR_VALUE.
 
 const ROOM_DISPLAY_NAMES: Dictionary = {
 	"corridor_bay":    "Corridor",
@@ -44,13 +41,14 @@ func _build_ui() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
+	add_child(UITheme.make_backdrop())
+
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(center)
 
-	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(450, 0)
+	var panel := UITheme.make_card(Vector2(450, 0))
 	center.add_child(panel)
 
 	var margin := MarginContainer.new()
@@ -70,13 +68,13 @@ func _build_ui() -> void:
 	title.text = "DAMAGE REPORT"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.add_theme_font_size_override("font_size", Global.fs(13))
-	title.add_theme_color_override("font_color", COLOR_CYAN)
+	title.add_theme_color_override("font_color", UITheme.COLOR_CYAN)
 	header.add_child(title)
 
 	var close_btn := Button.new()
 	close_btn.text = "X"
 	close_btn.flat = true
-	close_btn.add_theme_color_override("font_color", COLOR_DIM)
+	close_btn.add_theme_color_override("font_color", UITheme.COLOR_DIM)
 	close_btn.pressed.connect(func() -> void: close_requested.emit())
 	header.add_child(close_btn)
 
@@ -91,7 +89,7 @@ func _build_ui() -> void:
 	_status_lbl = Label.new()
 	_status_lbl.text = "Scanning ship systems…"
 	_status_lbl.add_theme_font_size_override("font_size", Global.fs(10))
-	_status_lbl.add_theme_color_override("font_color", COLOR_DIM)
+	_status_lbl.add_theme_color_override("font_color", UITheme.COLOR_DIM)
 	_status_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status_lbl.custom_minimum_size = Vector2(0, 28)
 	vbox.add_child(_status_lbl)
@@ -117,10 +115,10 @@ func _rebuild_list() -> void:
 		var ok_lbl := Label.new()
 		ok_lbl.text = "All systems nominal. No structural damage detected."
 		ok_lbl.add_theme_font_size_override("font_size", Global.fs(11))
-		ok_lbl.add_theme_color_override("font_color", COLOR_GREEN)
+		ok_lbl.add_theme_color_override("font_color", UITheme.COLOR_VALUE)
 		ok_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_list_box.add_child(ok_lbl)
-		_set_status("All systems nominal.", COLOR_GREEN)
+		_set_status("All systems nominal.", UITheme.COLOR_VALUE)
 		return
 
 	# Column headers
@@ -132,7 +130,7 @@ func _rebuild_list() -> void:
 		var h := Label.new()
 		h.text = col_text
 		h.add_theme_font_size_override("font_size", Global.fs(9))
-		h.add_theme_color_override("font_color", COLOR_DIM)
+		h.add_theme_color_override("font_color", UITheme.COLOR_DIM)
 		if col_text == "Room":
 			h.custom_minimum_size = Vector2(140, 0)
 		elif col_text == "":
@@ -153,7 +151,7 @@ func _rebuild_list() -> void:
 	_set_status(
 		"%d room%s damaged. Assign an engineer from the crew to each." % [
 			count, "s" if count != 1 else ""],
-		COLOR_WARN)
+		UITheme.COLOR_WARN)
 
 
 func _add_room_row(room_id: String) -> void:
@@ -172,7 +170,7 @@ func _add_room_row(room_id: String) -> void:
 	name_lbl.text = room_name
 	name_lbl.custom_minimum_size = Vector2(140, 0)
 	name_lbl.add_theme_font_size_override("font_size", Global.fs(11))
-	name_lbl.add_theme_color_override("font_color", COLOR_LIGHT)
+	name_lbl.add_theme_color_override("font_color", UITheme.COLOR_LIGHT)
 	row.add_child(name_lbl)
 
 	# Damage % number
@@ -181,7 +179,7 @@ func _add_room_row(room_id: String) -> void:
 	pct_lbl.custom_minimum_size = Vector2(44, 0)
 	pct_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	pct_lbl.add_theme_font_size_override("font_size", Global.fs(10))
-	pct_lbl.add_theme_color_override("font_color", COLOR_RED if hp >= 0.6 else COLOR_WARN)
+	pct_lbl.add_theme_color_override("font_color", UITheme.COLOR_DANGER if hp >= 0.6 else UITheme.COLOR_WARN)
 	row.add_child(pct_lbl)
 
 	# Damage bar
@@ -211,7 +209,7 @@ func _add_room_row(room_id: String) -> void:
 	if is_repairing:
 		btn.text     = "↺ Repairing…"
 		btn.disabled = true
-		btn.add_theme_color_override("font_color", COLOR_GREEN)
+		btn.add_theme_color_override("font_color", UITheme.COLOR_VALUE)
 	else:
 		btn.text     = "Assign Engineer"
 		btn.disabled = false

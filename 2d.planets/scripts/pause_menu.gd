@@ -28,7 +28,7 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel"):
+	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("toggle_pause"):
 		_resume()
 		get_viewport().set_input_as_handled()
 
@@ -87,6 +87,9 @@ func _build() -> void:
 	_add_btn(vbox, "LOAD GAME",  COLOR_KEY,     _open_load)
 
 	_add_sep(vbox)
+	_add_music_slider(vbox)
+
+	_add_sep(vbox)
 
 	_add_btn(vbox, "MAIN MENU",  COLOR_CAUTION, _main_menu)
 	_add_btn(vbox, "EXIT GAME",  COLOR_DANGER,  _exit)
@@ -104,6 +107,32 @@ func _add_spacer(parent: VBoxContainer, h: int) -> void:
 	var s := Control.new()
 	s.custom_minimum_size = Vector2(0, h)
 	parent.add_child(s)
+
+
+func _add_music_slider(parent: VBoxContainer) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	parent.add_child(row)
+
+	var lbl := Label.new()
+	lbl.text = "MUSIC"
+	lbl.add_theme_font_size_override("font_size", Global.fs(10))
+	lbl.add_theme_color_override("font_color", COLOR_KEY)
+	lbl.custom_minimum_size = Vector2(56, 0)
+	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(lbl)
+
+	var slider := HSlider.new()
+	slider.min_value = 0.0
+	slider.max_value = 1.0
+	slider.step      = 0.05
+	slider.value     = Global.music_volume
+	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slider.value_changed.connect(func(v: float) -> void:
+		Global.music_volume = v
+		Global.apply_music_volume()
+		Global.save_player_data())
+	row.add_child(slider)
 
 
 func _add_btn(parent: VBoxContainer, label_text: String,

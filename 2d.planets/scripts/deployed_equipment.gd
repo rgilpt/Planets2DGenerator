@@ -24,10 +24,22 @@ var _show_bar:  bool               = false
 
 var _eq_id: String = ""   # item_data.id, cached for _draw dispatch
 
+# ── Portable Miner state ─────────────────────────────────────────────────────
+## Buffered ore, same schema as InventoryComponent items — merged by name.
+## Collected into the player's inventory via on_player_interact().
+var _miner_inventory:   Array = []
+var _mine_interval:     float = 15.0   # seconds per ore unit (item_data.mine_interval)
+var _storage_capacity:  int   = 30     # max buffered units    (item_data.storage_capacity)
+var _mine_elapsed:      float = 0.0
+
 
 func _ready() -> void:
 	_eq_id  = item_data.get("id", "")
 	add_to_group("DeployedEquipment")
+
+	if _eq_id == "portable_miner":
+		_mine_interval    = float(item_data.get("mine_interval", 15.0))
+		_storage_capacity = int(item_data.get("storage_capacity", 30))
 
 	_build_sprite()
 	_build_label()
@@ -112,11 +124,15 @@ func _build_equipment() -> void:
 
 ## Capture position, item identity, and full equipment state for save/load.
 func serialize() -> Dictionary:
-	return {
+	var data: Dictionary = {
 		"item_data": item_data.duplicate(),
 		"position":  { "x": global_position.x, "y": global_position.y },
 		"equipment": _equipment.serialize() if _equipment != null else {},
 	}
+	if _eq_id == "portable_miner":
+		data["miner_inventory"] = _miner_inventory.duplicate(true)
+		data["mine_elapsed"]    = _mine_elapsed
+	return data
 
 
 ## Restore equipment state after the node has been added to the scene tree.
@@ -125,6 +141,18 @@ func restore_equipment_state(data: Dictionary) -> void:
 	if _equipment == null or data.is_empty():
 		return
 	_equipment.deserialize(data)
+	_refresh_label()
+
+
+## Restore buffered ore + mining timer. Pass the full serialize() dict for
+## this equipment (not just its "equipment" sub-dict) — no-op for anything
+## other than a Portable Miner.
+func restore_miner_state(data: Dictionary) -> void:
+	if _eq_id != "portable_miner":
+		return
+	var arr: Variant = data.get("miner_inventory", [])
+	_miner_inventory = (arr as Array).duplicate(true) if arr is Array else []
+	_mine_elapsed    = float(data.get("mine_elapsed", 0.0))
 	_refresh_label()
 
 
@@ -148,9 +176,80 @@ func on_player_interact(player: CharacterBody2D) -> void:
 	if _eq_id == "portable_o2_refill" and _equipment.is_operational():
 		_do_o2_refill(player)
 		return
+	if _eq_id == "portable_miner" and not _equipment.is_failed():
+		_collect_miner_ore(player)
+		return
 	if _equipment.is_failed():
 		_equipment.begin_repair(player.skills)
 		_refresh_label()
+
+
+# ── Portable Miner ────────────────────────────────────────────────────────────
+
+func _tick_mining(delta: float) -> void:
+	if _equipment == null or not _equipment.is_operational():
+		return
+	if _miner_buffered_qty() >= _storage_capacity:
+		return
+	_mine_elapsed += delta
+	if _mine_elapsed < _mine_interval:
+		return
+	_mine_elapsed -= _mine_interval
+	var deposit_name: String = Global.random_surface_deposit_name(Global.current_planet_index)
+	if deposit_name.is_empty():
+		return   # planet not surveyed yet, or no level-1 deposits here
+	_add_to_miner_inventory(Global.mined_ore_item(deposit_name, 1))
+	_refresh_label()
+
+
+func _miner_buffered_qty() -> int:
+	var total := 0
+	for entry: Dictionary in _miner_inventory:
+		total += int(entry.get("quantity", 0))
+	return total
+
+
+func _add_to_miner_inventory(item: Dictionary) -> void:
+	var iname: String = item.get("name", "")
+	for entry: Dictionary in _miner_inventory:
+		if entry.get("name", "") == iname:
+			entry["quantity"] = int(entry.get("quantity", 0)) + int(item.get("quantity", 1))
+			return
+	_miner_inventory.append(item.duplicate())
+
+
+## Transfers as much buffered ore as fits in the player's carried inventory
+## (weight-limited, one unit at a time so a partial haul still empties what
+## it can). Whatever doesn't fit stays in the miner for next time.
+func _collect_miner_ore(player: CharacterBody2D) -> void:
+	if _miner_inventory.is_empty():
+		print("[Portable Miner] Nothing mined yet.")
+		return
+	var inv: InventoryComponent = player.get_node_or_null("InventoryComponent") as InventoryComponent
+	if inv == null:
+		return
+
+	var collected := 0
+	for i in range(_miner_inventory.size() - 1, -1, -1):
+		var entry: Dictionary = _miner_inventory[i]
+		var remaining: int = int(entry.get("quantity", 1))
+		while remaining > 0:
+			var unit_item: Dictionary = entry.duplicate()
+			unit_item["quantity"] = 1
+			if not inv.add_item(unit_item):
+				break
+			remaining -= 1
+			collected += 1
+		if remaining <= 0:
+			_miner_inventory.remove_at(i)
+		else:
+			entry["quantity"] = remaining
+
+	if collected == 0:
+		print("[Portable Miner] Can't carry any more — inventory full.")
+	else:
+		print("[Portable Miner] Collected %d unit(s) of ore." % collected)
+	_refresh_label()
 
 
 func _do_o2_refill(player: CharacterBody2D) -> void:
@@ -176,7 +275,10 @@ func _refresh_label() -> void:
 			_label.text = "MOUNTING…"
 			_label.add_theme_color_override("font_color", Color(0.85, 0.85, 0.30, 0.9))
 		EquipmentComponent.State.OPERATIONAL:
-			_label.text = item_name
+			if _eq_id == "portable_miner":
+				_label.text = "%s  [E] %d/%d" % [item_name, _miner_buffered_qty(), _storage_capacity]
+			else:
+				_label.text = item_name
 			_label.add_theme_color_override("font_color", Color(0.80, 0.95, 1.0, 0.9))
 		EquipmentComponent.State.FAILED:
 			_label.text = "FAILED  [E]"
@@ -190,6 +292,8 @@ func _refresh_label() -> void:
 
 func _process(delta: float) -> void:
 	_pulse = fmod(_pulse + delta * 2.2, TAU)
+	if _eq_id == "portable_miner":
+		_tick_mining(delta)
 	if _equipment != null:
 		queue_redraw()
 

@@ -373,12 +373,10 @@ func _build_ui() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
-	# Dark screen overlay
-	var bg := ColorRect.new()
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.color       = Color(0.0, 0.0, 0.0, 0.65)
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(bg)
+	# Dim backdrop shared with every other overlay — see UITheme. This panel
+	# keeps its own deliberate green "terminal printout" card style below
+	# rather than the standard dark-cyan chrome.
+	add_child(UITheme.make_backdrop())
 
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)

@@ -1,0 +1,20 @@
+[gd_scene load_steps=6 format=3 uid="uid://bvnc6rqa40f4"]
+
+[ext_resource type="Script" path="res://scripts/water_system_example.gd" id="1_12345"]
+[ext_resource type="PackedScene" uid="uid://d8m3b1a7x4k5" path="res://scenes/player.tscn" id="2_abcde"]
+[ext_resource type="PackedScene" uid="uid://dqx0p3sm3s3n3" path="res://scenes/open_water_control.tscn" id="3_fghij"]
+[ext_resource type="PackedScene" uid="uid://cu3xw2dtkm30m" path="res://scenes/open_water_overlay.tscn" id="4_klmno"]
+[ext_resource type="PackedScene" uid="uid://dq8bjv0p5s96u" path="res://scenes/water_debug_panel.tscn" id="5_debug"]
+
+[node name="WaterSystemTest" type="Node2D"]
+script = ExtResource("1_12345")
+
+[node name="Player" parent="." instance=ExtResource("2_abcde")]
+position = Vector2(200, 200)
+
+[node name="WaterControl" parent="." instance=ExtResource("3_fghij")]
+position = Vector2(210, 210)
+
+[node name="WaterOverlay" parent="." instance=ExtResource("4_klmno")]
+
+[node name="WaterDebugPanel" parent="." instance=ExtResource("5_debug")]

@@ -34,6 +34,23 @@ func save_game(slot: int) -> bool:
 		if spacecraft != null and spacecraft.has_method("flush_research_to_global"):
 			spacecraft.flush_research_to_global()
 
+	# Flush the live player's vitals + personal inventory + skills too — all
+	# three are only otherwise synced to Global on a scene transition
+	# (ship↔surface), so a save taken mid-visit without transitioning first
+	# would persist stale data (or, for inventory/skills, nothing at all)
+	# without this.
+	var players := get_tree().get_nodes_in_group("Player")
+	if not players.is_empty():
+		var v: VitalsComponent = players[0].get("vitals")
+		if v != null:
+			Global.player_vitals = v.serialize()
+		var inv: InventoryComponent = players[0].get("inventory")
+		if inv != null:
+			Global.player_inventory = inv.serialize()
+		var sk: SkillComponent = players[0].get("skills")
+		if sk != null:
+			Global.player_skills = sk.serialize()
+
 	var data: Dictionary = {
 		"version":   SAVE_VERSION,
 		"timestamp": Time.get_datetime_string_from_system(),
@@ -126,6 +143,7 @@ func _ser_player() -> Dictionary:
 		"shoes_color":  _c(Global.shoes_color),
 		"inventory":    Global.player_inventory.duplicate(true),
 		"vitals":       Global.player_vitals.duplicate(true),
+		"skills":       Global.player_skills.duplicate(true),
 		"eva_oxygen":   Global.eva_oxygen,
 	}
 
@@ -148,6 +166,9 @@ func _ser_ship() -> Dictionary:
 		"dark_energy":        Global.dark_energy,
 		"shuttle_o2":         Global.shuttle_o2,
 		"hydroponics_active": Global.hydroponics_active,
+		"water_active":       Global.water_active,
+		"hydroponics_tilled": Global.hydroponics_tilled.map(func(c: Vector2i) -> String: return _v2i(c)),
+		"hydroponics_plants": Global.hydroponics_plants.duplicate(true),
 		"ship_storage":       Global.ship_storage.duplicate(true),
 		"shuttle_inventory":  Global.shuttle_inventory.duplicate(true),
 	}
@@ -261,6 +282,7 @@ func _des_player(d: Dictionary) -> void:
 	Global.shoes_color   = _dc(d.get("shoes_color",  {}))
 	Global.player_inventory = (d.get("inventory", []) as Array).duplicate(true)
 	Global.player_vitals    = (d.get("vitals",    {}) as Dictionary).duplicate(true)
+	Global.player_skills    = (d.get("skills",    {}) as Dictionary).duplicate(true)
 	Global.eva_oxygen       = float(d.get("eva_oxygen", 100.0))
 
 
@@ -281,6 +303,12 @@ func _des_ship(d: Dictionary) -> void:
 	Global.dark_energy        = float(d.get("dark_energy",      Global.MAX_DARK_ENERGY))
 	Global.shuttle_o2         = float(d.get("shuttle_o2",       Global.MAX_SHUTTLE_O2))
 	Global.hydroponics_active = bool(d.get("hydroponics_active", true))
+	Global.water_active       = bool(d.get("water_active",       false))
+	var tilled: Array[Vector2i] = []
+	for c: String in (d.get("hydroponics_tilled", []) as Array):
+		tilled.append(_iv2(c))
+	Global.hydroponics_tilled = tilled
+	Global.hydroponics_plants = (d.get("hydroponics_plants", []) as Array).duplicate(true)
 	Global.ship_storage       = (d.get("ship_storage",     []) as Array).duplicate(true)
 	Global.shuttle_inventory  = (d.get("shuttle_inventory", []) as Array).duplicate(true)
 	Global.fuel_changed.emit()

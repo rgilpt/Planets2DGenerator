@@ -1,0 +1,8 @@
+[gd_scene format=3 uid="uid://cu3xw2dtkm30m"]
+
+[ext_resource type="Script" path="res://scripts/open_water_overlay.gd" id="1_e7pxc"]
+
+[node name="OpenWaterOverlay" type="Control"]
+offset_left = 16.0
+offset_top = 16.0
+script = ExtResource("1_e7pxc")

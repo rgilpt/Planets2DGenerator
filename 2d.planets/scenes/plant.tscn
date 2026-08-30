@@ -1,0 +1,13 @@
+[gd_scene format=3 uid="uid://lulfvxx1oxen"]
+
+[ext_resource type="Script" uid="uid://d0wtpymwawnc8" path="res://scripts/plant.gd" id="1_odjdt"]
+[ext_resource type="Texture2D" uid="uid://cscvscfs7omcs" path="res://assets/plant1.png" id="2_a88lo"]
+
+[node name="Plant" type="Node2D" unique_id=1047992294]
+script = ExtResource("1_odjdt")
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1142040861]
+texture_filter = 1
+texture = ExtResource("2_a88lo")
+hframes = 4
+vframes = 2

@@ -78,13 +78,8 @@ const CATEGORY_TYPES: Dictionary = {
 	"xenoarchaeology":    GENERAL,
 }
 
-# ── Palette ────────────────────────────────────────────────────────────────────
-const COLOR_BG    := Color(0.06, 0.08, 0.11, 0.97)
-const COLOR_CYAN  := Color(0.20, 0.90, 0.90)
-const COLOR_LIGHT := Color(0.88, 0.88, 0.88)
-const COLOR_DIM   := Color(0.35, 0.40, 0.45)
-const COLOR_GREEN := Color(0.25, 1.00, 0.40)
-const COLOR_WARN  := Color(1.00, 0.70, 0.20)
+# Shared semantic colors and card chrome live in UITheme (scripts/ui_theme.gd)
+# — use UITheme.COLOR_*; former local COLOR_GREEN is UITheme.COLOR_VALUE.
 
 # ── Zoom / pan ─────────────────────────────────────────────────────────────────
 const ZOOM_MIN  := 0.3
@@ -154,19 +149,11 @@ func _build_ui() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
-	var bd := ColorRect.new()
-	bd.color = Color(0.0, 0.0, 0.0, 0.72)
-	bd.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(bd)
+	add_child(UITheme.make_backdrop())
 
 	var card := PanelContainer.new()
 	card.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var sbox := StyleBoxFlat.new()
-	sbox.bg_color = COLOR_BG
-	sbox.set_border_width_all(1)
-	sbox.border_color = Color(COLOR_CYAN, 0.28)
-	sbox.set_corner_radius_all(4)
-	card.add_theme_stylebox_override("panel", sbox)
+	card.add_theme_stylebox_override("panel", UITheme.make_card_style())
 	add_child(card)
 
 	var margin := MarginContainer.new()
@@ -185,14 +172,14 @@ func _build_ui() -> void:
 	var title := Label.new()
 	title.text = "RESEARCH  —  PUZZLE BOARD"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.add_theme_color_override("font_color", COLOR_CYAN)
+	title.add_theme_color_override("font_color", UITheme.COLOR_CYAN)
 	title.add_theme_font_size_override("font_size", Global.fs(14))
 	hdr.add_child(title)
 
 	var close_btn := Button.new()
 	close_btn.text = "  X  "
 	close_btn.flat = true
-	close_btn.add_theme_color_override("font_color", COLOR_DIM)
+	close_btn.add_theme_color_override("font_color", UITheme.COLOR_DIM)
 	close_btn.add_theme_font_size_override("font_size", Global.fs(18))
 	close_btn.pressed.connect(func() -> void: close_requested.emit())
 	hdr.add_child(close_btn)
@@ -202,7 +189,7 @@ func _build_ui() -> void:
 	_hint_lbl = Label.new()
 	_hint_lbl.text = "Place papers on board. Scroll / R = rotate held paper, or zoom when none held. Middle drag = pan. Right-click = cancel."
 	_hint_lbl.add_theme_font_size_override("font_size", Global.fs(9))
-	_hint_lbl.add_theme_color_override("font_color", COLOR_DIM)
+	_hint_lbl.add_theme_color_override("font_color", UITheme.COLOR_DIM)
 	vbox.add_child(_hint_lbl)
 
 	# 3-column body
@@ -288,20 +275,20 @@ func _build_ui() -> void:
 	_target_lbl = Label.new()
 	_target_lbl.text = "< Select a tech"
 	_target_lbl.add_theme_font_size_override("font_size", Global.fs(10))
-	_target_lbl.add_theme_color_override("font_color", COLOR_DIM)
+	_target_lbl.add_theme_color_override("font_color", UITheme.COLOR_DIM)
 	footer.add_child(_target_lbl)
 
 	_sum_lbl = Label.new()
 	_sum_lbl.text = "Chain: 0 pts"
 	_sum_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_sum_lbl.add_theme_font_size_override("font_size", Global.fs(11))
-	_sum_lbl.add_theme_color_override("font_color", COLOR_LIGHT)
+	_sum_lbl.add_theme_color_override("font_color", UITheme.COLOR_LIGHT)
 	footer.add_child(_sum_lbl)
 
 	_discover_btn = Button.new()
 	_discover_btn.text = "▶  Discover Tech"
 	_discover_btn.disabled = true
-	_discover_btn.add_theme_color_override("font_color", COLOR_CYAN)
+	_discover_btn.add_theme_color_override("font_color", UITheme.COLOR_CYAN)
 	_discover_btn.pressed.connect(_on_discover)
 	footer.add_child(_discover_btn)
 
@@ -335,7 +322,7 @@ func _build_ui() -> void:
 
 	_status_lbl = Label.new()
 	_status_lbl.add_theme_font_size_override("font_size", Global.fs(9))
-	_status_lbl.add_theme_color_override("font_color", COLOR_DIM)
+	_status_lbl.add_theme_color_override("font_color", UITheme.COLOR_DIM)
 	_status_lbl.custom_minimum_size = Vector2(0, 20)
 	hand_vbox.add_child(_status_lbl)
 
@@ -360,7 +347,7 @@ func _populate_tech_list() -> void:
 		var active_lbl := Label.new()
 		active_lbl.text = "ACTIVE RESEARCH"
 		active_lbl.add_theme_font_size_override("font_size", Global.fs(8))
-		active_lbl.add_theme_color_override("font_color", COLOR_CYAN)
+		active_lbl.add_theme_color_override("font_color", UITheme.COLOR_CYAN)
 		_tech_box.add_child(active_lbl)
 
 		var info := Button.new()
@@ -369,7 +356,7 @@ func _populate_tech_list() -> void:
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		info.add_theme_font_size_override("font_size", Global.fs(9))
 		info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		info.add_theme_color_override("font_color", COLOR_CYAN)
+		info.add_theme_color_override("font_color", UITheme.COLOR_CYAN)
 		info.disabled = true
 		_tech_box.add_child(info)
 
@@ -414,7 +401,7 @@ func _populate_tech_list() -> void:
 		var lbl := Label.new()
 		lbl.text = "No techs available."
 		lbl.add_theme_font_size_override("font_size", Global.fs(9))
-		lbl.add_theme_color_override("font_color", COLOR_DIM)
+		lbl.add_theme_color_override("font_color", UITheme.COLOR_DIM)
 		_tech_box.add_child(lbl)
 
 
@@ -458,7 +445,7 @@ func _populate_hand() -> void:
 		var lbl := Label.new()
 		lbl.text = "No papers.\nConvert reports below:"
 		lbl.add_theme_font_size_override("font_size", Global.fs(9))
-		lbl.add_theme_color_override("font_color", COLOR_DIM)
+		lbl.add_theme_color_override("font_color", UITheme.COLOR_DIM)
 		_hand_box.add_child(lbl)
 	else:
 		for paper: Dictionary in Global.science_papers:
@@ -517,7 +504,7 @@ func _make_hand_card(paper: Dictionary) -> Control:
 	var val_lbl := Label.new()
 	val_lbl.text = "%d pts" % val
 	val_lbl.add_theme_font_size_override("font_size", Global.fs(12))
-	val_lbl.add_theme_color_override("font_color", COLOR_LIGHT)
+	val_lbl.add_theme_color_override("font_color", UITheme.COLOR_LIGHT)
 	val_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	txt.add_child(val_lbl)
 
@@ -597,7 +584,7 @@ func _populate_convert_box() -> void:
 		var lbl := Label.new()
 		lbl.text = "No reports in ship storage."
 		lbl.add_theme_font_size_override("font_size", Global.fs(9))
-		lbl.add_theme_color_override("font_color", COLOR_DIM)
+		lbl.add_theme_color_override("font_color", UITheme.COLOR_DIM)
 		_cvt_box.add_child(lbl)
 
 
@@ -1004,7 +991,7 @@ func _update_sum() -> void:
 	var target: int = int(_selected_tech.get("research_points", 0))
 	var can_discover := not _selected_tech.is_empty() and _sum >= target
 	if _sum_lbl != null:
-		var c := COLOR_GREEN if can_discover else COLOR_LIGHT
+		var c := UITheme.COLOR_VALUE if can_discover else UITheme.COLOR_LIGHT
 		_sum_lbl.add_theme_color_override("font_color", c)
 	if _discover_btn != null:
 		_discover_btn.disabled = not can_discover
@@ -1022,7 +1009,7 @@ func _on_discover() -> void:
 	if not Global.completed_research.has(tid):
 		Global.completed_research.append(tid)
 	tech_discovered.emit(tid)
-	_show_status("%s DISCOVERED!" % _selected_tech.get("name", tid), COLOR_GREEN)
+	_show_status("%s DISCOVERED!" % _selected_tech.get("name", tid), UITheme.COLOR_VALUE)
 	_selected_tech = {}
 	_target_lbl.text = "< Select a tech"
 	_discover_btn.disabled = true
@@ -1158,18 +1145,18 @@ func _draw_board() -> void:
 	# Start cell glow (visible even when empty, disappears without a selected tech)
 	if not _selected_tech.is_empty():
 		var stl := Vector2(START_COL * CELL, START_ROW * CELL)
-		_board_bg.draw_rect(Rect2(stl, Vector2(CELL, CELL)), Color(COLOR_CYAN, 0.06))
-		_board_bg.draw_rect(Rect2(stl, Vector2(CELL, CELL)), Color(COLOR_CYAN, 0.35), false, 1.0)
+		_board_bg.draw_rect(Rect2(stl, Vector2(CELL, CELL)), Color(UITheme.COLOR_CYAN, 0.06))
+		_board_bg.draw_rect(Rect2(stl, Vector2(CELL, CELL)), Color(UITheme.COLOR_CYAN, 0.35), false, 1.0)
 
 	# Hover highlight
 	if _cell_valid(_hover_cell):
 		var htl := Vector2(_hover_cell.x * CELL, _hover_cell.y * CELL)
 		if not _held_paper.is_empty():
 			var col: Color = Color(0.90, 0.25, 0.10, 0.15) if _board.has(_hover_cell) \
-							 else Color(COLOR_CYAN, 0.12)
+							 else Color(UITheme.COLOR_CYAN, 0.12)
 			_board_bg.draw_rect(Rect2(htl, Vector2(CELL, CELL)), col)
 		elif _board.has(_hover_cell):
-			_board_bg.draw_rect(Rect2(htl, Vector2(CELL, CELL)), Color(COLOR_CYAN, 0.07))
+			_board_bg.draw_rect(Rect2(htl, Vector2(CELL, CELL)), Color(UITheme.COLOR_CYAN, 0.07))
 
 	# Connection lines between compatible adjacent paper pairs
 	var drawn_edges: Dictionary = {}
@@ -1244,10 +1231,10 @@ func _update_hint(text: String) -> void:
 	if _hint_lbl != null:
 		_hint_lbl.text = text
 		_hint_lbl.add_theme_color_override("font_color",
-			COLOR_CYAN if not _held_paper.is_empty() else COLOR_DIM)
+			UITheme.COLOR_CYAN if not _held_paper.is_empty() else UITheme.COLOR_DIM)
 
 
-func _show_status(text: String, color: Color = COLOR_DIM) -> void:
+func _show_status(text: String, color: Color = UITheme.COLOR_DIM) -> void:
 	if _status_lbl != null:
 		_status_lbl.text = text
 		_status_lbl.add_theme_color_override("font_color", color)
@@ -1257,7 +1244,7 @@ func _add_col_header(parent: Control, text: String) -> void:
 	var lbl := Label.new()
 	lbl.text = text
 	lbl.add_theme_font_size_override("font_size", Global.fs(9))
-	lbl.add_theme_color_override("font_color", COLOR_DIM)
+	lbl.add_theme_color_override("font_color", UITheme.COLOR_DIM)
 	parent.add_child(lbl)
 
 

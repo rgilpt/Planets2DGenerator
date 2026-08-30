@@ -78,12 +78,17 @@
 	{"name":"EatingChair", "action": "eat_food", "initial":"true", "actor_limit": 2,
 	"file":"interactables.png", "x_pos": 64, "y_pos": 32, "width": 16, "height": 16,
 	"area_x": 0, "area_y": 0, "area_width": 16, "area_height": 10,
-	"spacecraft_x_pos":36, "spacecraft_y_pos":40, "offset_x": 3, "offset_y": -8
+	"spacecraft_x_pos":36, "spacecraft_y_pos":35, "offset_x": 3, "offset_y": -8
 	},
 	{"name":"EatingChair", "action": "eat_food", "initial":"true", "actor_limit": 2,
 	"file":"interactables.png", "x_pos": 64, "y_pos": 32, "width": 16, "height": 16,
 	"area_x": 0, "area_y": 0, "area_width": 16, "area_height": 10,
 	"spacecraft_x_pos":36, "spacecraft_y_pos":23, "offset_x": 3, "offset_y": -8
+	},
+	{"name":"CookingStation", "action": "cook_food", "initial":"true", "actor_limit": 1,
+	"file":"interactables.png", "x_pos": 80, "y_pos": 48, "width": 16, "height": 16,
+	"area_x": 0, "area_y": 0, "area_width": 16, "area_height": 10,
+	"spacecraft_x_pos":39, "spacecraft_y_pos":45, "offset_x": 3, "offset_y": -8
 	},
 	{"name":"Medical Bed", "action": "sleep_in_medical_bed", "initial":"true", "type": "work", "subtype": "medicine", "actor_limit": 1,
 	"file":"interactables.png", "x_pos": 32, "y_pos": 48, "width": 16, "height": 16,
@@ -126,9 +131,9 @@
 	"spacecraft_x_pos": 90, "spacecraft_y_pos": 0, "offset_x": 3, "offset_y": -3
 	},
 	{"name":"Water control", "action": "open_water_control", "initial":"true", "type": "switch", "subtype": "control", "actor_limit": 1,
-	"file":"interactables.png", "x_pos": 64, "y_pos": 0, "width": 16, "height": 16,
+	"file":"interactables.png", "x_pos": 64, "y_pos": 48, "width": 16, "height": 16,
 	"area_x": 0, "area_y": 0, "area_width": 10, "area_height": 9,
-	"spacecraft_x_pos": 0, "spacecraft_y_pos": 0, "offset_x": 3, "offset_y": -3
+	"spacecraft_x_pos": 12, "spacecraft_y_pos": -8, "offset_x": 3, "offset_y": -3
 	},
 	{"name":"Hole", "action": "fix_hole", "actor_limit": 4, "initial":"false", "type": "hazard",
 	"file":"interactables.png", "x_pos": 96, "y_pos": 32, "width": 16, "height": 16,

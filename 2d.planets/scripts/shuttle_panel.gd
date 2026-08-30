@@ -17,13 +17,8 @@ extends Control
 signal board_requested
 signal close_requested
 
-# ── Palette ────────────────────────────────────────────────────────────────────
-const COLOR_CYAN    := Color(0.20, 0.90, 0.90, 1.0)
-const COLOR_LIGHT   := Color(0.88, 0.88, 0.88, 1.0)
-const COLOR_KEY     := Color(0.55, 0.65, 0.60, 1.0)
-const COLOR_DIM     := Color(0.30, 0.35, 0.40, 1.0)
-const COLOR_VALUE   := Color(0.20, 1.00, 0.40, 1.0)
-const COLOR_WARM    := Color(1.00, 0.70, 0.20, 1.0)
+# Shared semantic colors and card chrome live in UITheme (scripts/ui_theme.gd)
+# — use UITheme.COLOR_*; former local COLOR_WARM is UITheme.COLOR_WARN.
 const TINT_ACTIVE   := Color(1.0, 1.0, 1.0, 1.0)
 const TINT_INACTIVE := Color(0.5, 0.5, 0.5, 1.0)
 
@@ -68,23 +63,13 @@ func _build_ui() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-	var backdrop := ColorRect.new()
-	backdrop.color = Color(0, 0, 0, 0.72)
-	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(backdrop)
+	add_child(UITheme.make_backdrop())
 
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
 
-	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(560, 440)
-	var sty := StyleBoxFlat.new()
-	sty.bg_color     = Color(0.06, 0.08, 0.11, 1.0)
-	sty.border_color = Color(0.20, 0.90, 0.90, 0.35)
-	sty.set_border_width_all(1)
-	sty.set_corner_radius_all(4)
-	card.add_theme_stylebox_override("panel", sty)
+	var card := UITheme.make_card(Vector2(560, 440))
 	center.add_child(card)
 
 	var vbox := VBoxContainer.new()
@@ -98,14 +83,14 @@ func _build_ui() -> void:
 	var title := Label.new()
 	title.text = "SHUTTLE"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.add_theme_color_override("font_color", COLOR_CYAN)
+	title.add_theme_color_override("font_color", UITheme.COLOR_CYAN)
 	title.add_theme_font_size_override("font_size", Global.fs(11))
 	hdr.add_child(title)
 
 	var close_btn := Button.new()
 	close_btn.text = "X"
 	close_btn.flat = true
-	close_btn.add_theme_color_override("font_color", COLOR_DIM)
+	close_btn.add_theme_color_override("font_color", UITheme.COLOR_DIM)
 	close_btn.pressed.connect(func() -> void: close_requested.emit())
 	hdr.add_child(close_btn)
 
@@ -153,7 +138,7 @@ func _build_board_view() -> Control:
 	var board_btn := Button.new()
 	board_btn.text = "BOARD SHUTTLE  ^"
 	board_btn.custom_minimum_size = Vector2(260, 56)
-	board_btn.add_theme_color_override("font_color", COLOR_WARM)
+	board_btn.add_theme_color_override("font_color", UITheme.COLOR_WARN)
 	board_btn.add_theme_font_size_override("font_size", Global.fs(14))
 	board_btn.pressed.connect(func() -> void: board_requested.emit())
 	root.add_child(board_btn)
@@ -161,7 +146,7 @@ func _build_board_view() -> Control:
 	var hint := Label.new()
 	hint.text = "Ascend to spacecraft"
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint.add_theme_color_override("font_color", COLOR_DIM)
+	hint.add_theme_color_override("font_color", UITheme.COLOR_DIM)
 	hint.add_theme_font_size_override("font_size", Global.fs(9))
 	root.add_child(hint)
 
@@ -172,7 +157,7 @@ func _build_board_view() -> Control:
 	var status_hdr := Label.new()
 	status_hdr.text = "SHUTTLE TANKS"
 	status_hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	status_hdr.add_theme_color_override("font_color", COLOR_KEY)
+	status_hdr.add_theme_color_override("font_color", UITheme.COLOR_KEY)
 	status_hdr.add_theme_font_size_override("font_size", Global.fs(8))
 	status_box.add_child(status_hdr)
 
@@ -193,7 +178,7 @@ func _build_cargo_view() -> Control:
 
 	var hint := Label.new()
 	hint.text = "Click [>] to carry an item  |  Click [<] to store it back"
-	hint.add_theme_color_override("font_color", COLOR_DIM)
+	hint.add_theme_color_override("font_color", UITheme.COLOR_DIM)
 	hint.add_theme_font_size_override("font_size", Global.fs(8))
 	root.add_child(hint)
 
@@ -212,7 +197,7 @@ func _build_cargo_view() -> Control:
 	var svc_lbl := Label.new()
 	svc_lbl.text = "SERVICES"
 	svc_lbl.add_theme_font_size_override("font_size", Global.fs(8))
-	svc_lbl.add_theme_color_override("font_color", COLOR_KEY)
+	svc_lbl.add_theme_color_override("font_color", UITheme.COLOR_KEY)
 	svc_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	actions_row.add_child(svc_lbl)
 
@@ -245,12 +230,12 @@ func _build_cargo_view() -> Control:
 
 	var sh_hdr := Label.new()
 	sh_hdr.text = "SHUTTLE HOLD"
-	sh_hdr.add_theme_color_override("font_color", COLOR_KEY)
+	sh_hdr.add_theme_color_override("font_color", UITheme.COLOR_KEY)
 	sh_hdr.add_theme_font_size_override("font_size", Global.fs(9))
 	sh_col.add_child(sh_hdr)
 
 	var sh_sep := ColorRect.new()
-	sh_sep.color = COLOR_DIM
+	sh_sep.color = UITheme.COLOR_DIM
 	sh_sep.custom_minimum_size = Vector2(0, 1)
 	sh_col.add_child(sh_sep)
 
@@ -261,7 +246,7 @@ func _build_cargo_view() -> Control:
 	sh_col.add_child(_shuttle_rows_box)
 
 	_shuttle_weight_lbl = Label.new()
-	_shuttle_weight_lbl.add_theme_color_override("font_color", COLOR_DIM)
+	_shuttle_weight_lbl.add_theme_color_override("font_color", UITheme.COLOR_DIM)
 	_shuttle_weight_lbl.add_theme_font_size_override("font_size", Global.fs(8))
 	sh_col.add_child(_shuttle_weight_lbl)
 
@@ -280,12 +265,12 @@ func _build_cargo_view() -> Control:
 
 	var pl_hdr := Label.new()
 	pl_hdr.text = "CARRIED"
-	pl_hdr.add_theme_color_override("font_color", COLOR_KEY)
+	pl_hdr.add_theme_color_override("font_color", UITheme.COLOR_KEY)
 	pl_hdr.add_theme_font_size_override("font_size", Global.fs(9))
 	pl_col.add_child(pl_hdr)
 
 	var pl_sep := ColorRect.new()
-	pl_sep.color = COLOR_DIM
+	pl_sep.color = UITheme.COLOR_DIM
 	pl_sep.custom_minimum_size = Vector2(0, 1)
 	pl_col.add_child(pl_sep)
 
@@ -296,7 +281,7 @@ func _build_cargo_view() -> Control:
 	pl_col.add_child(_player_rows_box)
 
 	_player_weight_lbl = Label.new()
-	_player_weight_lbl.add_theme_color_override("font_color", COLOR_DIM)
+	_player_weight_lbl.add_theme_color_override("font_color", UITheme.COLOR_DIM)
 	_player_weight_lbl.add_theme_font_size_override("font_size", Global.fs(8))
 	pl_col.add_child(_player_weight_lbl)
 
@@ -308,9 +293,9 @@ func _make_tab_btn(label: String) -> Button:
 	btn.text = label
 	btn.flat = true
 	btn.add_theme_font_size_override("font_size", Global.fs(10))
-	btn.add_theme_color_override("font_color",       COLOR_LIGHT)
-	btn.add_theme_color_override("font_hover_color", COLOR_CYAN)
-	btn.add_theme_color_override("font_focus_color", COLOR_CYAN)
+	btn.add_theme_color_override("font_color",       UITheme.COLOR_LIGHT)
+	btn.add_theme_color_override("font_hover_color", UITheme.COLOR_CYAN)
+	btn.add_theme_color_override("font_focus_color", UITheme.COLOR_CYAN)
 	return btn
 
 
@@ -324,12 +309,12 @@ func _rebuild_shuttle_column() -> void:
 
 	var visible_items: Array = Global.shuttle_inventory.filter(
 		func(i: Dictionary) -> bool:
-			return int(i.get("quantity", 0)) > 0
+			return int(i.get("quantity", 0)) > 0 and i.get("category", "") != "PERSONNEL"
 	)
 	if visible_items.is_empty():
 		var lbl := Label.new()
 		lbl.text = "Shuttle hold is empty."
-		lbl.add_theme_color_override("font_color", COLOR_DIM)
+		lbl.add_theme_color_override("font_color", UITheme.COLOR_DIM)
 		lbl.add_theme_font_size_override("font_size", Global.fs(9))
 		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_shuttle_rows_box.add_child(lbl)
@@ -352,7 +337,7 @@ func _rebuild_player_column() -> void:
 	if items.is_empty():
 		var lbl := Label.new()
 		lbl.text = "Nothing carried."
-		lbl.add_theme_color_override("font_color", COLOR_DIM)
+		lbl.add_theme_color_override("font_color", UITheme.COLOR_DIM)
 		lbl.add_theme_font_size_override("font_size", Global.fs(9))
 		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_player_rows_box.add_child(lbl)
@@ -374,7 +359,7 @@ func _make_item_row(item: Dictionary, source: String) -> Control:
 			if e.get("name", "") == item.get("name", ""):
 				db_entry = e
 				break
-	var tex: Texture2D = Global.get_item_texture(db_entry) if db_entry != null else null
+	var tex: Texture2D = Global.get_item_texture(db_entry if db_entry != null else item)
 
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 4)
@@ -473,8 +458,23 @@ func _transfer_to_shuttle(item_data: Dictionary) -> void:
 			var to_add := item_data.duplicate()
 			to_add["quantity"] = 1
 			Global.shuttle_inventory.append(to_add)
+		_unequip_hand_if_orphaned(iname)
 		_rebuild_shuttle_column()
 		_rebuild_player_column()
+
+
+## Equipping never removes the item from the carried inventory (see
+## player.gd), so storing away the last unit of something that's currently
+## equipped would otherwise leave the hand slot showing a stale icon until
+## the player next tries to use it. Clear it right away instead. Mirrors
+## player_hud_panel.gd's helper of the same name.
+func _unequip_hand_if_orphaned(iname: String) -> void:
+	if _player_ref == null or _inventory_ref == null or _inventory_ref.has_item(iname):
+		return
+	if String(_player_ref.get("left_hand").get("name", "")) == iname:
+		_player_ref.call("_equip_to_hand", 0, {})
+	if String(_player_ref.get("right_hand").get("name", "")) == iname:
+		_player_ref.call("_equip_to_hand", 1, {})
 
 
 func _shuttle_total_weight() -> int:

@@ -17,7 +17,10 @@
 	"daily_low_threshold":       0.40,
 	"daily_critical_threshold":  0.20,
 	"sprint_drain_rate":         20.0,
-	"sprint_regen_rate":         8.0
+	"sprint_regen_rate":         8.0,
+
+	"medical_bay_heal_rate":       0.3,
+	"medical_bay_medic_multiplier": 2.0
   },
 
   "time_warp": {
@@ -67,7 +70,21 @@
 	"shuttle_damage_min":    0.10,
 	"shuttle_damage_max":    0.25,
 	"mineral_samples_per_crew": 1,
-	"atmo_sample_chance":    0.50
+	"atmo_sample_chance":    0.50,
+
+	"mission_danger_values": {
+	  "LOW":      0.0,
+	  "MODERATE": 0.3,
+	  "HIGH":     0.65,
+	  "EXTREME":  1.0,
+	  "UNKNOWN":  0.0
+	},
+
+	"mission_goals": {
+	  "samples": { "display_name": "Surface Samples", "base_risk": 1.0, "duration_mult": 1.0 },
+	  "water":   { "display_name": "Water",           "base_risk": 0.6, "duration_mult": 0.8, "quantity_per_crew": 20 },
+	  "ore":     { "display_name": "Mineral Ore",      "base_risk": 1.4, "duration_mult": 1.3, "quantity_per_crew": 3 }
+	}
   },
 
   "mood": {
@@ -99,7 +116,14 @@
 	"cryo_wake_npc_cost":        15.0,
 	"disaster_cryo_penalty_min": 20.0,
 	"disaster_cryo_penalty_max": 40.0,
-	"disaster_drain_rate":        1.5
+	"disaster_drain_rate":        1.5,
+
+	"hydroponics_mood_rate":      0.1
+  },
+
+  "labs": {
+	"_comment": "Science Analyser / Biotech NPC auto-production — see spacecraft_base.gd's _tick_lab_auto_production().",
+	"auto_report_generation_time": 300.0
   },
 
   "planet_information_computer": {

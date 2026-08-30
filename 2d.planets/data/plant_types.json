@@ -1,0 +1,71 @@
+{
+	"_readme": "Plant/crop species grown in the hydroponics bay (see plant.gd, hydroponics_soil.gd). Each entry: id (matches Plant.plant_type and the seed item's 'plant_type' field), name, description, rarity (common|uncommon|rare|very_rare), discovered_by_default (true = available from game start; false = must be found/researched before its seeds appear — a hook for a future discovery system), growth_stages ([seedling_time, growing_time, mature_time] in seconds — same 3-stage model as plant.gd's life_stages), fertility_sensitivity (>1.0 = fussier about tile fertility than the plant.gd baseline, <1.0 = hardier), harvest (item_id from items.json + quantity_min/quantity_max range), nutrition (informational — food/mood value the harvested item is expected to restore; not yet auto-applied), effects.dangerous + poison_chance/poison_damage (rolled once per harvest in plant.gd's _harvest() — a gamble, not a guarantee), sprite.file (currently all point at the placeholder plant1.png; swap per-species art in later and update this field, no code changes needed).",
+
+	"plants": [
+		{
+			"id": "corn",
+			"name": "Corn",
+			"description": "Tall, starchy, reliable. The first thing anyone plants because it's the hardest thing to kill.",
+			"rarity": "common",
+			"discovered_by_default": true,
+			"growth_stages": [40.0, 240.0, 360.0],
+			"fertility_sensitivity": 0.9,
+			"harvest": { "item_id": "corn", "quantity_min": 2, "quantity_max": 4 },
+			"nutrition": { "food": 20.0, "mood": 1.0 },
+			"effects": { "dangerous": false, "poison_chance": 0.0, "poison_damage": 0.0 },
+			"sprite": { "file": "corn_plant.png", "note": "" }
+		},
+		{
+			"id": "carrot",
+			"name": "Carrot",
+			"description": "Fast-growing root vegetable. Low yield, low fuss — good for keeping a plot productive between slower crops.",
+			"rarity": "common",
+			"discovered_by_default": true,
+			"growth_stages": [20.0, 140.0, 220.0],
+			"fertility_sensitivity": 1.0,
+			"harvest": { "item_id": "carrot", "quantity_min": 2, "quantity_max": 5 },
+			"nutrition": { "food": 10.0, "mood": 2.0 },
+			"effects": { "dangerous": false, "poison_chance": 0.0, "poison_damage": 0.0 },
+			"sprite": { "file": "carrot_plant.png", "note": "placeholder — swap for carrot-specific art" }
+		},
+		{
+			"id": "cabbage",
+			"name": "Cabbage",
+			"description": "Dense, heavy leaves. Takes its time but rewards patience with a big single head per plant.",
+			"rarity": "common",
+			"discovered_by_default": true,
+			"growth_stages": [50.0, 280.0, 420.0],
+			"fertility_sensitivity": 1.1,
+			"harvest": { "item_id": "cabbage", "quantity_min": 1, "quantity_max": 2 },
+			"nutrition": { "food": 16.0, "mood": 1.5 },
+			"effects": { "dangerous": false, "poison_chance": 0.0, "poison_damage": 0.0 },
+			"sprite": { "file": "cabbage_plant.png", "note": "" }
+		},
+		{
+			"id": "potato",
+			"name": "Potato",
+			"description": "Underground tubers, several per plant. The crew's staple calorie source — unglamorous and dependable.",
+			"rarity": "common",
+			"discovered_by_default": true,
+			"growth_stages": [40.0, 260.0, 380.0],
+			"fertility_sensitivity": 0.85,
+			"harvest": { "item_id": "potato", "quantity_min": 3, "quantity_max": 6 },
+			"nutrition": { "food": 22.0, "mood": 1.0 },
+			"effects": { "dangerous": false, "poison_chance": 0.0, "poison_damage": 0.0 },
+			"sprite": { "file": "potato_plant.png", "note": "" }
+		},
+		{
+			"id": "nightshade_berry",
+			"name": "Nightshade Berry",
+			"description": "Glossy, dark, unnervingly tempting fruit found on worlds no one asked to be found on. Analysis flagged it edible. Analysis has been wrong before.",
+			"rarity": "rare",
+			"discovered_by_default": false,
+			"growth_stages": [60.0, 200.0, 300.0],
+			"fertility_sensitivity": 1.3,
+			"harvest": { "item_id": "nightshade_berry", "quantity_min": 1, "quantity_max": 3 },
+			"nutrition": { "food": 14.0, "mood": 4.0 },
+			"effects": { "dangerous": true, "poison_chance": 0.35, "poison_damage": 12.0 },
+			"sprite": { "file": "plant1.png", "note": "placeholder — swap for nightshade-specific art" }
+		}
+	]
+}

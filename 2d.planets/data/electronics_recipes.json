@@ -1,0 +1,45 @@
+{
+	"_readme": "Electronics Station recipes — two tiers. 'Middle' recipes fabricate a component from Smelter output (or another middle component). 'End' recipes assemble components into a finished item (see data/items.json's 'Electronics Station' section). Same field convention as printer_recipes.json/smelter_recipes.json: id, item_id (items.json id to produce), tech_required (tech_tree.json id or \"\"), materials (array of {item, qty}), craft_time (base seconds at 1x time scale, scaled down by engineering skill), xp ({skill: amount}). Materials are consumed from the player's carried inventory or ship storage (see LabPanel._remove_one_matching()).",
+
+	"recipes": [
+		{ "id": "fab_copper_wire", "item_id": "copper_wire", "tech_required": "",
+		  "materials": [ { "item": "copper", "qty": 2 } ],
+		  "craft_time": 15.0, "xp": { "engineering": 3 } },
+
+		{ "id": "fab_silicon_wafer", "item_id": "silicon_wafer", "tech_required": "",
+		  "materials": [ { "item": "silicon", "qty": 2 } ],
+		  "craft_time": 15.0, "xp": { "engineering": 3 } },
+
+		{ "id": "fab_capacitor", "item_id": "capacitor", "tech_required": "",
+		  "materials": [ { "item": "aluminium", "qty": 1 }, { "item": "copper_wire", "qty": 1 } ],
+		  "craft_time": 20.0, "xp": { "engineering": 4 } },
+
+		{ "id": "fab_circuit_board", "item_id": "circuit_board", "tech_required": "",
+		  "materials": [ { "item": "copper_wire", "qty": 1 }, { "item": "silicon_wafer", "qty": 1 } ],
+		  "craft_time": 25.0, "xp": { "engineering": 5 } },
+
+		{ "id": "fab_sensor_coil", "item_id": "sensor_coil", "tech_required": "",
+		  "materials": [ { "item": "copper_wire", "qty": 1 }, { "item": "iron", "qty": 1 } ],
+		  "craft_time": 20.0, "xp": { "engineering": 4 } },
+
+		{ "id": "fab_battery_cell", "item_id": "battery_cell", "tech_required": "",
+		  "materials": [ { "item": "lithium", "qty": 1 }, { "item": "cobalt", "qty": 1 } ],
+		  "craft_time": 30.0, "xp": { "engineering": 5 } },
+
+		{ "id": "fab_microchip", "item_id": "microchip", "tech_required": "advanced_mineralogy",
+		  "materials": [ { "item": "silicon_wafer", "qty": 1 }, { "item": "rare_earth_concentrate", "qty": 1 } ],
+		  "craft_time": 50.0, "xp": { "engineering": 9, "science": 6 } },
+
+		{ "id": "fab_electronic_components", "item_id": "electronic_components", "tech_required": "",
+		  "materials": [ { "item": "circuit_board", "qty": 1 }, { "item": "capacitor", "qty": 1 }, { "item": "copper_wire", "qty": 1 } ],
+		  "craft_time": 35.0, "xp": { "engineering": 7 } },
+
+		{ "id": "fab_repair_parts", "item_id": "repair_parts", "tech_required": "",
+		  "materials": [ { "item": "iron", "qty": 1 }, { "item": "copper", "qty": 1 } ],
+		  "craft_time": 25.0, "xp": { "engineering": 5 } },
+
+		{ "id": "fab_neural_interface_chip", "item_id": "neural_interface_chip", "tech_required": "advanced_mineralogy",
+		  "materials": [ { "item": "microchip", "qty": 2 }, { "item": "beryllium", "qty": 1 } ],
+		  "craft_time": 90.0, "xp": { "engineering": 12, "science": 10 } }
+	]
+}

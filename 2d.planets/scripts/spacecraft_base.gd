@@ -68,6 +68,14 @@ var _science_layer: CanvasLayer = null
 var _science_panel: LabPanel    = null
 var _biotech_layer: CanvasLayer = null
 var _biotech_panel: LabPanel    = null
+var _cooking_layer: CanvasLayer = null
+var _cooking_panel: LabPanel    = null
+var _printer_layer: CanvasLayer = null
+var _printer_panel: LabPanel    = null
+var _smelter_layer: CanvasLayer = null
+var _smelter_panel: LabPanel    = null
+var _electronics_layer: CanvasLayer = null
+var _electronics_panel: LabPanel    = null
 var _research_layer: CanvasLayer = null
 var _research_panel: ResearchPanel = null
 
@@ -85,10 +93,60 @@ var _cryo_machine: Machine     = null
 var _oc_layer: CanvasLayer          = null
 var _oc_panel: OfficerComputerPanel = null
 
+var _water_layer: CanvasLayer       = null
+var _water_overlay: OpenWaterOverlay = null
+
+var _room_labels: RoomLabels = null
+
+var _hydroponics_soil: HydroponicsSoil = null
+const _PLANT_SCENE := preload("res://scenes/plant.tscn")
+
+## Harvested crop item id → the seed item saved from it (see items.json —
+## "Corn Seeds" etc. each bake in a "plant_type" field matching the id here).
+const CROP_TO_SEED := {
+	"corn":             "corn_seeds",
+	"carrot":           "carrot_seeds",
+	"cabbage":          "cabbage_seeds",
+	"potato":           "potato_seeds",
+	"nightshade_berry": "nightshade_berry_seeds",
+}
+
+## Maps a surveyed ore's display name (data/planet_resources.json) to one of
+## the 3D Printer's registered raw-ore items (items.json's "Raw ores"
+## section) — several survey entries across different planet types describe
+## the same underlying material under different names. Anything not listed
+## here still falls back to a generic "Ore Sample" trade good — see
+## _grant_mission_reward()'s "ore" case.
+const ORE_SURVEY_TO_ITEM := {
+	"Iron Ore":              "iron_ore",
+	"Iron Oxide":            "iron_ore",
+	"Magnetite":             "iron_ore",
+	"Hematite":              "iron_ore",
+	"Frozen Iron Dust":      "iron_ore",
+	"Iron-Nickel Fragments": "iron_ore",
+	"Copper Ore":            "copper_ore",
+	"Copper Veins":          "copper_ore",
+	"Titanium Deposits":     "titanium_ore",
+	"Silica Sand":           "silica_sand",
+}
+
 var _eva_panel_layer: CanvasLayer = null
+
+## Distance from interactable before overlay auto-closes
+const INTERACTABLE_MAX_DISTANCE = 50.0
+var _player_ref: Node = null
+
+## Track the currently active interactable and its overlay
+var _active_interactable_pos: Vector2 = Vector2.ZERO
+var _has_active_overlay: bool = false
 
 ## Active repair assignments: room_id → NPC currently repairing it.
 var _repair_tasks: Dictionary = {}
+
+## Repair Kit health spent so far on the current job, per active engineer
+## task (room_id → float). Mirrors _player_repair_kit_spent below — see
+## _consume_repair_kit().
+var _repair_kit_spent: Dictionary = {}
 
 ## Spawned hazard Hole machines: room_id → Machine node.
 var _room_holes: Dictionary = {}
@@ -97,6 +155,12 @@ var _room_holes: Dictionary = {}
 var _player_repair_room: String = ""
 var _player_repair_last_pos: Vector2 = Vector2(-9999.0, -9999.0)
 var _player_repair_notified: bool = false
+
+## Repair Kit health spent so far on the player's current job (persists
+## across interruptions — a partially-used kit stays partially used) and
+## whether the "no Repair Kit" warning has already been shown this stint.
+var _player_repair_kit_spent: float = 0.0
+var _player_repair_kit_warned: bool = false
 
 ## For pulsing damage indicators drawn in world space.
 var _dmg_pulse: float = 0.0
@@ -146,7 +210,7 @@ var ROOM_CENTERS: Dictionary = {
 	"corridor_bay":    Vector2( -30,   0),
 	"supply_bay":      Vector2( -52, -30),
 	"shuttle_bay":     Vector2( -75,   0),
-	"hydroponics_bay": Vector2( -10,   0),
+	"hydroponics_bay": Vector2(  -4, -35),
 }
 
 var _pre_sleep_time_scale: float = 1.0
@@ -192,6 +256,19 @@ var _tech_panel: TechTreePanel
 var HYDROPONICS_BASE_INTERVAL: float = 120.0
 var _hydroponics_timer: float = 0.0
 
+## Mood gained per second while the player stands inside the hydroponics
+## bay — being around living plants is calming. Loaded from balance.json.
+var HYDROPONICS_MOOD_RATE: float = 0.1
+
+## Health gained per second for any crew member standing in the medical bay
+## — passive resting, doubled while a medic is also aboard. Loaded from
+## balance.json. NPCs have no "go use the Medical Bed" behaviour yet (that's
+## planned NPC-AI work, not implemented here) — this is their only medical
+## bay benefit until then; the player still gets the stronger, explicit
+## Medical Bed action (sleep_in_medical_bed()) above.
+var MEDICAL_BAY_HEAL_RATE: float = 0.3
+var MEDICAL_BAY_MEDIC_MULTIPLIER: float = 2.0
+
 ## Seconds at 1× time scale for one worker to complete a research cycle.
 ## Full config (tiers, reports, xp) loaded from balance.json.
 var PLANET_INFO_GENERATION_TIME: float = 600.0
@@ -222,17 +299,26 @@ func _ready() -> void:
 	_build_time_warp_hud()
 	_create_tech_tree_ui()
 	_create_oc_ui()
+	_create_water_ui()
+	_create_room_labels()
+	_create_hydroponics_soil()
+	_restore_hydroponics_plants()
 	_start_disaster_manager()
 	_setup_room_oxygen_visuals()
 	HYDROPONICS_BASE_INTERVAL    = Global.bget("hydroponics", "base_interval", HYDROPONICS_BASE_INTERVAL)
+	HYDROPONICS_MOOD_RATE        = Global.bget("mood", "hydroponics_mood_rate", HYDROPONICS_MOOD_RATE)
+	MEDICAL_BAY_HEAL_RATE        = Global.bget("vitals", "medical_bay_heal_rate",        MEDICAL_BAY_HEAL_RATE)
+	MEDICAL_BAY_MEDIC_MULTIPLIER = Global.bget("vitals", "medical_bay_medic_multiplier", MEDICAL_BAY_MEDIC_MULTIPLIER)
 	_transit_seconds_per_au      = Global.bget("travel", "seconds_per_au",    _transit_seconds_per_au)
 	_planet_info_config         = Global.balance.get("planet_information_computer", {})
 	PLANET_INFO_GENERATION_TIME = float(_planet_info_config.get("generation_time", PLANET_INFO_GENERATION_TIME))
+	LAB_REPORT_GENERATION_TIME  = Global.bget("labs", "auto_report_generation_time", LAB_REPORT_GENERATION_TIME)
 	_officer_cfg                = Global.balance.get("officer_computer", {})
 	solar_system_viewer.travel_requested.connect(_on_travel_requested)
 	_last_system_seed = Global.system_seed
 	
 	randomize()
+	audio_stream_player_2d.bus = "Music"
 	audio_stream_player_2d.play()
 	#var sci_paper:SciencePaper2D = SCIENCE_ELEMENT.instantiate()
 	#self.add_child(sci_paper)
@@ -241,7 +327,33 @@ func _ready() -> void:
 	#sci_paper.scale = Vector2(.3, .3)
 	#sci_paper.rotate(randf_range(0,2*PI))
 	
-	animated_sprite_2d.play("water_on")
+	#animated_sprite_2d.play("water_start")
+	await get_tree().process_frame
+	var water_control = _find_water_control()
+	if water_control:
+		# Jump straight to the correct steady-state animation on load — the
+		# water_on/water_off signals only fire on a future toggle, not when
+		# the state is silently restored from a save (Global.water_active).
+		animated_sprite_2d.play("water_on" if water_control.water_active else "water_off")
+		water_control.water_on.connect(_on_water_activated)
+		water_control.water_off.connect(_on_water_deactivated)
+	else:
+		animated_sprite_2d.play("water_off")
+
+	# Find and cache player reference
+	var player_group = get_tree().get_nodes_in_group("Player")
+	if player_group.size() > 0:
+		_player_ref = player_group[0]
+		_player_ref.actions.set_context(ActionComponent.Context.SPACECRAFT)
+		_player_ref.actions.register_handler("hoe", _use_hoe)
+		_player_ref.actions.register_handler("seeds_container", _use_seeds_container)
+		for seed_id: String in CROP_TO_SEED.values():
+			_player_ref.actions.register_handler(seed_id, _use_seeds_container)
+		for crop_id: String in CROP_TO_SEED:
+			_player_ref.actions.register_handler(crop_id, _use_crop_for_seeds)
+		if not _player_ref.item_placed_on_world.is_connected(_on_item_placed_on_world):
+			_player_ref.item_placed_on_world.connect(_on_item_placed_on_world)
+
 
 
 func _start_disaster_manager() -> void:
@@ -279,9 +391,13 @@ func _process(delta: float) -> void:
 	_tick_repairs(delta)
 	_tick_player_repair(delta)
 	_tick_planet_info_computer(delta)
+	_tick_lab_auto_production(delta)
 	_tick_missions(delta)
 	_tick_room_oxygen(delta)
 	_check_room_oxygen_hazard(delta)
+	_tick_hydroponics_mood(delta)
+	_tick_medical_bay_healing(delta)
+	_tick_cargo_proximity()
 	if not Global.room_damage.is_empty() or not Global.room_oxygen.is_empty():
 		_dmg_pulse = fmod(_dmg_pulse + delta * 3.5, TAU)
 		queue_redraw()
@@ -303,6 +419,15 @@ func _process(delta: float) -> void:
 	if _jump_anim_active:
 		_jump_anim_elapsed += delta
 		_tick_jump_animation()
+		
+	# Auto-close any overlay if player moves too far from the interactable
+	if _has_active_overlay and _player_ref != null:
+		var distance = _player_ref.global_position.distance_to(_active_interactable_pos)
+		if distance > INTERACTABLE_MAX_DISTANCE:
+			_close_all_overlays()
+			_has_active_overlay = false
+			print("[Spacecraft] Auto-closed overlay (distance: %.1f)" % distance)
+
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -398,6 +523,8 @@ func _create_machines():
 		new_machine.machine_subtype = m.get("subtype", "")
 		new_machine.machine_name    = m.name
 		new_machine.actor_limit     = m.get("actor_limit", 1)
+		if m.action == "eat_food":
+			new_machine.tooltip_fn = Callable(self, "_eating_chair_tooltip")
 		#new_machine.setup_area()
 		new_machine.set_area(m.area_width, m.area_height, m.area_x, m.area_y)
 		new_machine.position = Vector2(m.spacecraft_x_pos, m.spacecraft_y_pos)
@@ -599,12 +726,17 @@ func _build_transit_hud() -> void:
 		sty.border_color = Color(0.20, 0.55, 1.00, 0.60)
 		sty.set_border_width_all(0)
 		sty.border_width_bottom = 1
+		# Pinned to the left rather than centered — the warp/cryo/hull cluster
+		# (_build_time_warp_hud) is independently centered on screen, and both
+		# used to collide there ("IN TRANSIT" under "REAL TIME", ETA under
+		# CRYO ON). Left-anchoring keeps transit status entirely clear of it.
+		sty.content_margin_left = 16.0
 		panel.add_theme_stylebox_override("panel", sty)
 		_transit_layer.add_child(panel)
 
 		var hbox := HBoxContainer.new()
 		hbox.add_theme_constant_override("separation", 14)
-		hbox.alignment = BoxContainer.ALIGNMENT_CENTER
+		hbox.alignment = BoxContainer.ALIGNMENT_BEGIN
 		panel.add_child(hbox)
 
 		var title := Label.new()
@@ -663,6 +795,9 @@ func _update_transit_hud() -> void:
 		_transit_eta_lbl.text = "ETA  %dm %02ds" % [mins, secs]
 
 func show_planet_information() -> void:
+	if _in_transit:
+		_notify_transit_blocked()
+		return
 	_refresh_current_planet()
 	print("[SpacecraftBase] show_planet_information → index=%d  type=%s" % [
 		current_planet,
@@ -698,12 +833,22 @@ func _on_manifest_board() -> void:
 	# Return any papers left on the research board to the player's hand.
 	if _research_panel != null:
 		_research_panel.save_board_to_hand()
-	# Save vitals before leaving so the surface scene can restore them.
+	# Save vitals, personal inventory and skills before leaving — the player
+	# node is destroyed with this scene, so anything not flushed to Global is
+	# lost (this is what was wiping the player's inventory and skills on
+	# save/load too, since SaveManager just persists whatever's currently in
+	# Global.player_inventory / Global.player_skills).
 	var players := get_tree().get_nodes_in_group("Player")
 	if not players.is_empty():
 		var v: VitalsComponent = players[0].get("vitals")
 		if v != null:
 			Global.player_vitals = v.serialize()
+		var inv: InventoryComponent = players[0].get("inventory")
+		if inv != null:
+			Global.player_inventory = inv.serialize()
+		var sk: SkillComponent = players[0].get("skills")
+		if sk != null:
+			Global.player_skills = sk.serialize()
 	Global.shuttle_on_board = false
 	get_tree().change_scene_to_file("res://scenes/world.tscn")
 
@@ -747,6 +892,34 @@ func _spawn_crew() -> void:
 		var saved: Variant = Global.mission_tasks.get(npc.npc_id, null)
 		if saved is Dictionary:
 			npc.assign_tasks(saved)
+
+
+## Called by an NPC's own death handler (npc.gd's _on_stat_depleted) when
+## its health reaches 0. Removes every reference to the dead NPC — crew
+## roster, repair assignment, the master Global.crew manifest, the player's
+## carry-team — shows the same red alert banner disasters use, then frees
+## the body after a short pause.
+func on_npc_died(npc: NPC) -> void:
+	if npc == null or not is_instance_valid(npc):
+		return
+	var died_name: String = npc.npc_name
+
+	crew_npcs.erase(npc)
+	for room_id: String in _repair_tasks.keys():
+		if _repair_tasks[room_id] == npc:
+			_repair_tasks.erase(room_id)
+	Global.remove_crew_member(npc.npc_id)
+
+	var player := _get_player()
+	if player != null and player.has_method("remove_from_team"):
+		player.remove_from_team(npc)
+
+	if _disaster_manager != null:
+		_disaster_manager._show_alert("%s has died." % died_name, UITheme.COLOR_DANGER)
+
+	await get_tree().create_timer(1.5).timeout
+	if is_instance_valid(npc):
+		npc.queue_free()
 
 
 func open_ship_storage() -> void:
@@ -799,6 +972,9 @@ func is_panel_open() -> bool:
 		or (_oc_layer             != null and _oc_layer.visible) \
 		or (_science_layer        != null and _science_layer.visible) \
 		or (_biotech_layer        != null and _biotech_layer.visible) \
+		or (_printer_layer        != null and _printer_layer.visible) \
+		or (_smelter_layer        != null and _smelter_layer.visible) \
+		or (_electronics_layer    != null and _electronics_layer.visible) \
 		or (_tech_layer           != null and _tech_layer.visible) \
 		or (_research_layer       != null and _research_layer.visible) \
 		or (_sleep_layer          != null and _sleep_layer.visible) \
@@ -921,11 +1097,14 @@ func eat_food() -> void:
 		_have_drink_player(vitals)
 		return
 
-	if not _consume_food_ration():
+	var ration := _consume_food_ration()
+	if ration.is_empty():
 		_have_drink_player(vitals)
 		return
 
 	var meal := _get_meal_values()
+	meal.food += float(ration.get("food_bonus", 0.0))
+	meal.mood += float(ration.get("mood_bonus", 0.0))
 	_eat_layer.visible = true
 	_eat_panel.start(vitals, meal.food, meal.mood, meal.label)
 
@@ -947,12 +1126,14 @@ func eat_food_npc(npc: NPC) -> void:
 		_have_drink_npc(npc)
 		return
 
-	if not _consume_food_ration():
+	var ration := _consume_food_ration()
+	if ration.is_empty():
 		_have_drink_npc(npc)   # no rations — drink instead
 		return
 
 	var meal := _get_meal_values()
-	npc.vitals.eat(meal.food, meal.mood)
+	npc.vitals.eat(meal.food + float(ration.get("food_bonus", 0.0)),
+		meal.mood + float(ration.get("mood_bonus", 0.0)))
 	_trigger_npc_social(npc)
 
 
@@ -1019,17 +1200,59 @@ func _get_meal_values() -> Dictionary:
 	}
 
 
-## Remove one Food Rations unit from ship_storage.
-## Returns true on success, false if storage is empty.
-func _consume_food_ration() -> bool:
+## Machine.tooltip_fn for EatingChair — live Food Rations count in ship storage.
+func _eating_chair_tooltip() -> String:
+	return "Eating Chair: %d rations" % _food_ration_count()
+
+
+## Sums every "Food Rations" stack in ship storage, any quality tier — same
+## name-matching convention as _consume_food_ration() below.
+func _food_ration_count() -> int:
+	var total := 0
 	for entry: Dictionary in Global.ship_storage:
-		if entry.get("name", "") == "Food Rations":
-			var qty: int = int(entry.get("quantity", 0))
-			if qty <= 0:
-				return false
-			entry["quantity"] = qty - 1
-			return true
-	return false
+		var name: String = entry.get("name", "")
+		if name == "Food Rations" or name.begins_with("Food Rations ("):
+			total += int(entry.get("quantity", 0))
+	return total
+
+
+## Removes one Food Rations unit from ship_storage — any quality tier,
+## preferring the best available first (see spacecraft_base.gd's
+## _make_cooked_rations(): Cooking Station output is named e.g.
+## "Food Rations (Good)" so different tiers stack separately rather than
+## merging into plain stock and losing their bonus).
+## Returns {} if storage has none, otherwise {food_bonus, mood_bonus} to
+## add on top of the ambient _get_meal_values() result — plain default-
+## stock rations have no quality fields, so both default to 0.0.
+func _consume_food_ration() -> Dictionary:
+	var best_i := -1
+	var best_score := -1.0
+	for i in range(Global.ship_storage.size()):
+		var entry: Dictionary = Global.ship_storage[i]
+		var name: String = entry.get("name", "")
+		if name != "Food Rations" and not name.begins_with("Food Rations ("):
+			continue
+		if int(entry.get("quantity", 0)) <= 0:
+			continue
+		var score: float = float(entry.get("quality_score", 0.0))
+		if score > best_score:
+			best_score = score
+			best_i = i
+
+	if best_i < 0:
+		return {}
+
+	var entry: Dictionary = Global.ship_storage[best_i]
+	var bonus := {
+		"food_bonus": float(entry.get("food_bonus", 0.0)),
+		"mood_bonus": float(entry.get("mood_bonus", 0.0)),
+	}
+	var qty: int = int(entry.get("quantity", 0))
+	if qty <= 1:
+		Global.ship_storage.remove_at(best_i)
+	else:
+		entry["quantity"] = qty - 1
+	return bonus
 
 
 func sleep_in_bed() -> void:
@@ -1205,6 +1428,13 @@ func _restore_player_vitals() -> void:
 		var v: VitalsComponent = p.get("vitals")
 		if v != null:
 			v.deserialize(Global.player_vitals)
+	if not Global.player_skills.is_empty():
+		var sk: SkillComponent = p.get("skills")
+		if sk != null:
+			sk.deserialize(Global.player_skills)
+	var inv: InventoryComponent = p.get("inventory")
+	if inv != null:
+		inv.deserialize(Global.player_inventory)
 	var comp: PlayerComposition = p.get("player_composition")
 	if comp == null:
 		return
@@ -1570,14 +1800,7 @@ func open_science_analyser() -> void:
 		add_child(_science_layer)
 		_science_panel = LabPanel.new()
 		_science_panel.lab_name = "Science Analyser"
-		_science_panel.report_types = [
-			{ "id": "geological_report",    "name": "Geological Report",    "skill": "science", "xp": 8,  "value": 350,
-			  "consumes": ["mineral_sample"],
-			  "short_desc": "Mineral composition, tectonic stress maps and isotope ratios." },
-			{ "id": "thermodynamic_report", "name": "Thermodynamic Report", "skill": "science", "xp": 6,  "value": 300,
-			  "consumes": ["mineral_sample", "atmospheric_sample"],
-			  "short_desc": "Thermal gradients, heat-flux profiles and phase-transition data." },
-		]
+		_science_panel.report_types = _science_analyser_report_types()
 		_science_panel.extra_buttons = [
 			{ "label": "Research Papers",
 			  "callback": func() -> void: _science_layer.visible = false; open_research_panel() },
@@ -1588,10 +1811,350 @@ func open_science_analyser() -> void:
 		_science_layer.add_child(_science_panel)
 	_science_panel.populate()
 	_science_layer.visible = true
+	_set_active_interactable(Vector2(18, 14))  # Science Analyser position
 
 
-func open_electronics():
-	print("[Electronics] Not yet implemented.")
+func _create_water_ui() -> void:
+	var water_control = preload("res://scenes/open_water_control.tscn").instantiate()
+	water_control.position = Vector2(-4, -16)
+	add_child(water_control)
+	print("[Spacecraft] Water control initialized")
+
+
+func _create_hydroponics_soil() -> void:
+	_hydroponics_soil = HydroponicsSoil.new()
+	# Tile grid resolution — override here, or change the defaults directly
+	# on tile_width/tile_height in hydroponics_soil.gd. Must match
+	# assets/hydroponics_soil.png's layout (two tiles side by side, each
+	# tile_width × tile_height) — see the comment at the top of that script.
+	_hydroponics_soil.tile_width = 4
+	_hydroponics_soil.tile_height = 4
+	# Matches the "Spacecraft" background sprite's own z_index (-1, see
+	# spacecraft_base.tscn). Added to the tree after it, so it draws on top
+	# of the background at that same layer while staying under characters
+	# (default z_index 0) — a lower value (e.g. -10) rendered completely
+	# invisible, hidden behind the opaque background art.
+	_hydroponics_soil.z_index = -1
+	add_child(_hydroponics_soil)
+
+
+## Recreates every Plant listed in Global.hydroponics_plants — the Plant
+## nodes (like HydroponicsSoil itself) are destroyed along with the rest of
+## this scene on every reload (e.g. a trip to the surface). Growth continues
+## seamlessly because each plant's life_time is computed from a
+## play_time_seconds anchor rather than a local timer that would simply
+## reset — see plant.gd's restore_state() and the Global.hydroponics_plants
+## doc comment.
+func _restore_hydroponics_plants() -> void:
+	for entry: Dictionary in Global.hydroponics_plants.duplicate():
+		var plant := _PLANT_SCENE.instantiate()
+		plant.restore_state(entry)
+		var cell := Vector2i(int(entry.get("cell_x", 0)), int(entry.get("cell_y", 0)))
+		plant.position = _hydroponics_soil.map_to_local(cell)
+		add_child(plant)
+
+
+## Keeps the player's near_shuttle / near_ship_storage flags current while
+## aboard ship. near_shuttle is also set on the surface by shuttle.gd's
+## Area2D (that flag doubles as "the Shuttle Hold column in the HUD's
+## Inventory tab is worth showing" — see player_hud_panel.gd — so being near
+## either the ship's Shuttle machine or its Ship Storage machine should
+## count here too, matching how being near the surface shuttle prop does).
+func _tick_cargo_proximity() -> void:
+	if _player_ref == null:
+		return
+	var pos: Vector2 = _player_ref.global_position
+
+	var shuttle_machine = get_machine("enter_shuttle")
+	_player_ref.set("near_shuttle", shuttle_machine != null \
+		and pos.distance_to(shuttle_machine.global_position) <= INTERACTABLE_MAX_DISTANCE)
+
+	var storage_machine = get_machine("open_ship_storage")
+	_player_ref.set("near_ship_storage", storage_machine != null \
+		and pos.distance_to(storage_machine.global_position) <= INTERACTABLE_MAX_DISTANCE)
+
+
+## Slowly restores mood while the player is standing inside the hydroponics
+## bay (HydroponicsSoil.bounds) — being around living plants is calming.
+func _tick_hydroponics_mood(delta: float) -> void:
+	if _hydroponics_soil == null or _player_ref == null:
+		return
+	if not _hydroponics_soil.bounds.has_point(_player_ref.global_position):
+		return
+	var vitals: VitalsComponent = _player_ref.get("vitals")
+	if vitals != null:
+		vitals.restore_mood(HYDROPONICS_MOOD_RATE * delta * Global.time_scale)
+
+
+## Slowly restores health for any crew member standing in the medical bay —
+## passive resting, no explicit Medical Bed interaction required. Doubled
+## while a medic is aboard (anywhere on the ship, not just present in the room).
+func _tick_medical_bay_healing(delta: float) -> void:
+	if crew_npcs.is_empty():
+		return
+	var has_medic: bool = crew_npcs.any(func(n: NPC) -> bool:
+		return is_instance_valid(n) and n.role.to_lower().contains("medic"))
+	var rate: float = MEDICAL_BAY_HEAL_RATE * (MEDICAL_BAY_MEDIC_MULTIPLIER if has_medic else 1.0)
+	for npc: NPC in crew_npcs:
+		if not is_instance_valid(npc) or npc.vitals == null:
+			continue
+		if npc.vitals.health >= VitalsComponent.MAX_HEALTH:
+			continue
+		if _room_of(npc) != "medical_bay":
+			continue
+		npc.vitals.heal(rate * delta * Global.time_scale)
+
+
+## "hoe" item handler — tills the ground under the player, indoors only
+## inside the hydroponics bay (HydroponicsSoil.bounds).
+## Food cost of a single till — tilling is manual labour.
+const HOE_FOOD_COST := 2.0
+
+func _use_hoe(_item: Dictionary) -> void:
+	if _hydroponics_soil == null or _player_ref == null:
+		return
+	var pos: Vector2 = _player_ref.global_position
+	if _hydroponics_soil.till_at(pos):
+		var vitals: VitalsComponent = _player_ref.get("vitals")
+		if vitals != null:
+			vitals.eat(-HOE_FOOD_COST)
+		print("[Hoe] Soil tilled.")
+	else:
+		print("[Hoe] Nothing to till here — you need to be in the hydroponics bay.")
+		print("[Hoe] Player position: (%.1f, %.1f)" % [pos.x, pos.y])
+		print("[Hoe] Hydroponics bay bounds: %s (room center per spacecraft_rooms.json: %s)" \
+			% [_hydroponics_soil.bounds, ROOM_CENTERS.get("hydroponics_bay", "?")])
+
+
+## "seeds_container" item handler — plants one seed on the tilled cell under
+## the player, consuming 1 unit of the container's inventory quantity (a
+## container holding 10 seeds is just 10 units of this item — the same
+## mechanic every other stackable resource in this game already uses, no
+## separate per-instance charge count needed).
+func _use_seeds_container(item: Dictionary) -> void:
+	if _hydroponics_soil == null or _player_ref == null:
+		return
+	var pos: Vector2 = _player_ref.global_position
+	if not _hydroponics_soil.is_tilled_at(pos):
+		print("[Seeds Container] Needs tilled soil — work the ground with a Hoe first.")
+		return
+	if Plant.too_close_to_existing(pos, get_tree()):
+		print("[Seeds Container] Something's already growing there — move to open ground.")
+		return
+
+	var inv: InventoryComponent = _player_ref.get("inventory")
+	if inv == null or not inv.remove_item(item.get("name", "Seeds Container"), 1):
+		return
+
+	var plant := _PLANT_SCENE.instantiate()
+	var requested_type: String = item.get("plant_type", "")
+	plant.plant_type = requested_type if not requested_type.is_empty() else Plant.random_starter_type()
+	plant.position = pos
+	add_child(plant)
+	print("[Seeds Container] Planted %s." % plant.plant_type)
+
+
+## Crop item handler (corn, carrot, cabbage, potato, nightshade_berry) —
+## equip a harvested crop to a hand slot and press [E] to convert 1 unit of
+## it into 1 seed of the matching species (see CROP_TO_SEED), closing the
+## harvest → save seeds → replant loop. Crops are RESOURCES, not EQUIPMENT,
+## so drag-to-hand won't accept them (see player.gd's _HandSlot) — equip via
+## double-click in the inventory panel instead, same as any other item.
+func _use_crop_for_seeds(item: Dictionary) -> void:
+	var crop_id: String = item.get("id", "")
+	if not CROP_TO_SEED.has(crop_id) or _player_ref == null:
+		return
+	var inv: InventoryComponent = _player_ref.get("inventory")
+	if inv == null or not inv.remove_item(item.get("name", ""), 1):
+		return
+
+	var seed_id: String = CROP_TO_SEED[crop_id]
+	var db: Variant = Global.get_item(seed_id)
+	if db == null:
+		return
+	var seed_item: Dictionary = (db as Dictionary).duplicate()
+	seed_item["quantity"] = 1
+	inv.add_item(seed_item)
+	print("[Farming] Saved 1 %s." % db.get("name", seed_id))
+
+
+## Indoor counterpart to world.gd's _plant_seed(): sows a Plant on tilled
+## hydroponics soil when a "seed" item is dropped inside spacecraft_base.
+func _on_item_placed_on_world(item: Dictionary, world_pos: Vector2) -> void:
+	var db: Variant = Global.get_item(item.get("id", ""))
+	if db == null:
+		for e in Global.items_db:
+			if e.get("name", "") == item.get("name", ""):
+				db = e
+				break
+	if db == null or not (db.get("tags", []) as Array).has("seed"):
+		return
+	if _hydroponics_soil == null or not _hydroponics_soil.is_tilled_at(world_pos):
+		print("[Plant Seeds] Needs tilled soil — work the ground with a Hoe first.")
+		return
+	if Plant.too_close_to_existing(world_pos, get_tree()):
+		print("[Plant Seeds] Something's already growing there — move to open ground.")
+		return
+
+	var plant := _PLANT_SCENE.instantiate()
+	var requested_type: String = item.get("plant_type", "")
+	plant.plant_type = requested_type if not requested_type.is_empty() else Plant.random_starter_type()
+	plant.world = self
+	plant.position = world_pos
+	add_child(plant)
+	print("[%s] Sown in the hydroponics bay." % db.get("name", "?"))
+
+
+func _create_room_labels() -> void:
+	_room_labels = RoomLabels.new()
+	add_child(_room_labels)
+
+	# Add button to toggle room labels (bottom-right corner)
+	var label_btn = Button.new()
+	label_btn.text = "Rooms"
+	label_btn.custom_minimum_size = Vector2(60, 28)
+	label_btn.anchor_left = 1.0
+	label_btn.anchor_top = 1.0
+	label_btn.anchor_right = 1.0
+	label_btn.anchor_bottom = 1.0
+	label_btn.offset_left = -70
+	label_btn.offset_top = -36
+	label_btn.offset_right = -8
+	label_btn.offset_bottom = -8
+	label_btn.pressed.connect(func() -> void: _room_labels.toggle_labels())
+
+	var ui_layer = CanvasLayer.new()
+	ui_layer.layer = 20
+	add_child(ui_layer)
+	ui_layer.add_child(label_btn)
+
+
+func open_water_control() -> void:
+	if _water_layer == null:
+		# Create water control if it doesn't exist
+		var water_control = _find_water_control()
+		if water_control == null:
+			water_control = preload("res://scenes/open_water_control.tscn").instantiate()
+			water_control.position = Vector2(-4, -16)
+			add_child(water_control)
+
+		# Create and show overlay
+		_water_layer = CanvasLayer.new()
+		_water_layer.layer = 8
+		_water_layer.visible = true
+		add_child(_water_layer)
+		_water_overlay = OpenWaterOverlay.new()
+		_water_overlay.set_water_control(water_control)
+		_water_layer.add_child(_water_overlay)
+		_set_active_interactable(water_control.global_position)
+	else:
+		_water_layer.visible = !_water_layer.visible
+		if _water_layer.visible:
+			var water_control = _find_water_control()
+			if water_control:
+				_set_active_interactable(water_control.global_position)
+
+
+func _set_active_interactable(interactable_pos: Vector2) -> void:
+	_active_interactable_pos = interactable_pos
+	_has_active_overlay = true
+
+
+func _close_all_overlays() -> void:
+	# Close all open overlays
+	if _water_layer != null:
+		_water_layer.visible = false
+	if _science_layer != null:
+		_science_layer.visible = false
+	if _biotech_layer != null:
+		_biotech_layer.visible = false
+	if _research_layer != null:
+		_research_layer.visible = false
+	if _sleep_layer != null:
+		_sleep_layer.visible = false
+	if _eat_layer != null:
+		_eat_layer.visible = false
+	if _cryo_layer != null:
+		_cryo_layer.visible = false
+	if _oc_layer != null:
+		_oc_layer.visible = false
+	if _briefing_layer != null:
+		_briefing_layer.visible = false
+
+
+func _find_water_control() -> OpenWaterControl:
+	# Search all nodes in the tree for a water control
+	for node in get_tree().get_nodes_in_group("WaterControl"):
+		if node is OpenWaterControl:
+			return node
+	return null
+
+
+## Electronics Station — fabricates middle-tier electronic components from
+## Smelter output (Copper Wire, Silicon Wafer, Capacitor, Circuit Board,
+## Sensor Coil, Battery Cell, Microchip) and assembles those into finished
+## items (Electronic Components, Repair Parts, Neural Interface Chip) — see
+## data/electronics_recipes.json. Reuses LabPanel's conversion_recipes
+## system, same as the Smelter and 3D Printer above.
+func open_electronics() -> void:
+	if _electronics_layer == null:
+		_electronics_layer = CanvasLayer.new()
+		_electronics_layer.layer = 8
+		add_child(_electronics_layer)
+		_electronics_panel = LabPanel.new()
+		_electronics_panel.lab_name = "Electronics Station"
+		_electronics_panel.conversion_recipes = _build_electronics_recipes()
+		_electronics_panel.close_requested.connect(func() -> void: _electronics_layer.visible = false)
+		_electronics_layer.add_child(_electronics_panel)
+	else:
+		_electronics_panel.conversion_recipes = _build_electronics_recipes()
+	_electronics_panel.populate()
+	_electronics_layer.visible = true
+
+
+## Same formula/floor as the Smelter's/3D Printer's duration functions.
+func _electronics_duration_seconds(base_seconds: float) -> float:
+	var player := _get_player()
+	var eng_lvl: int = player.skills.get_level(SkillComponent.ENGINEERING) \
+		if player != null and player.skills != null else 0
+	var proficiency: float = clampf(float(eng_lvl) / 5.0, 0.0, 1.0)
+	return base_seconds * (1.5 - proficiency)
+
+
+func _build_electronics_recipes() -> Array:
+	var recipes: Array = []
+	for er: Dictionary in Global.electronics_recipes:
+		var item_id: String = er.get("item_id", "")
+		var item_db: Variant = Global.get_item(item_id)
+		if item_db == null:
+			continue
+		var item_dict: Dictionary = item_db as Dictionary
+
+		var materials: Array = []
+		var input_names: Array = []
+		for m: Dictionary in (er.get("materials", []) as Array):
+			var mat_db: Variant = Global.get_item(m.get("item", ""))
+			var mat_name: String = (mat_db as Dictionary).get("name", m.get("item", "")) if mat_db != null else m.get("item", "")
+			var qty: int = int(m.get("qty", 1))
+			materials.append({"name": mat_name, "qty": qty})
+			for i in range(qty):
+				input_names.append(mat_name)
+
+		var base_seconds: float = float(er.get("craft_time", 25.0))
+		recipes.append({
+			"id": er.get("id", "fab_%s" % item_id),
+			"name": "Fabricate %s" % item_dict.get("name", item_id.capitalize()),
+			"materials": materials,
+			"input_names": input_names,
+			"tech_required": er.get("tech_required", ""),
+			"output_item": item_dict,
+			"output_quantity": 1,
+			"output_to": "player",
+			"duration_fn": func() -> float: return _electronics_duration_seconds(base_seconds),
+			"xp_map": er.get("xp", {"engineering": 4}),
+			"short_desc": item_dict.get("description", ""),
+		})
+	return recipes
 
 
 func open_biotech() -> void:
@@ -1601,30 +2164,365 @@ func open_biotech() -> void:
 		add_child(_biotech_layer)
 		_biotech_panel = LabPanel.new()
 		_biotech_panel.lab_name = "Biotech Lab"
-		_biotech_panel.report_types = [
-			{ "id": "flora_report",          "name": "Flora Report",           "skill": "biology", "xp": 9,  "value": 420,
-			  "consumes": ["atmospheric_sample"],
-			  "short_desc": "Plant-form organism biochemistry, photosynthesis pathways and cell structure." },
-			{ "id": "fauna_report",          "name": "Fauna Report",           "skill": "biology", "xp": 10, "value": 480,
-			  "consumes": ["atmospheric_sample"],
-			  "short_desc": "Biological traces, shed material and neural complexity markers from fauna." },
-			{ "id": "virus_bacteria_report", "name": "Virus & Bacteria Report","skill": "biology", "xp": 12, "value": 560,
-			  "consumes": ["atmospheric_sample"],
-			  "short_desc": "Microbial and viral catalogue with pathogenicity and host-compatibility assessment." },
-		]
+		_biotech_panel.report_types = _biotech_report_types()
+		_biotech_panel.conversion_recipes = _build_seed_conversion_recipes()
 		_biotech_panel.close_requested.connect(func() -> void: _biotech_layer.visible = false)
 		_biotech_layer.add_child(_biotech_panel)
 	_biotech_panel.populate()
 	_biotech_layer.visible = true
 
+
+## Biotech "convert produce into seeds" recipes — one per crop in
+## CROP_TO_SEED. Output is a properly-typed Seeds Container: the crop's
+## plant_type is baked into both the item's plant_type field and its name
+## (see Global.display_name_for_item), same as ship_storage_panel.gd's
+## unpacking logic, so different species stack separately instead of
+## merging under one generic "Seeds Container" name and losing their type.
+func _build_seed_conversion_recipes() -> Array:
+	var recipes: Array = []
+	var container_db: Variant = Global.get_item("seeds_container")
+	if container_db == null:
+		return recipes
+	var seed_count: int = maxi(int(container_db.get("seed_count", 10)), 1)
+
+	for crop_id: String in CROP_TO_SEED:
+		var crop_db: Variant = Global.get_item(crop_id)
+		if crop_db == null:
+			continue
+		var crop_name: String = crop_db.get("name", crop_id.capitalize())
+
+		var output_item: Dictionary = (container_db as Dictionary).duplicate()
+		output_item["plant_type"] = crop_id
+		output_item["name"] = Global.display_name_for_item(output_item)
+		# Weight is per-container in the DB; a full container's worth of
+		# charges should total that same weight, not charges × full weight
+		# (matches ship_storage_panel.gd's unpacking convention).
+		output_item["weight"] = float(container_db.get("weight", 1)) / float(seed_count)
+
+		recipes.append({
+			"id": "seeds_from_%s" % crop_id,
+			"name": "%s → Seeds" % crop_name,
+			"input_id": crop_id,
+			"input_name": crop_name,
+			"output_item": output_item,
+			"output_quantity": seed_count,
+			"skill": "biology",
+			"xp": 4,
+			"short_desc": "Extract %d plantable seeds from %s." % [seed_count, crop_name],
+		})
+	return recipes
+
+
+## Cooking Station — converts 1 harvested crop into 1 Food Rations. Reuses
+## LabPanel's conversion_recipes system (same as Biotech's seed conversion)
+## but sends the result to ship storage instead of the player's own bag,
+## and computes it dynamically (output_item_fn) since quality depends on
+## the player's cooking skill, which can change between visits.
+## Matches interactables.json's CookingStation entry — "action": "cook_food"
+## is called by the Machine dispatch as a literal method name (see
+## player.gd's _trigger_interact()), so this must be named exactly that,
+## unlike the open_* convention used elsewhere.
+func cook_food() -> void:
+	if _cooking_layer == null:
+		_cooking_layer = CanvasLayer.new()
+		_cooking_layer.layer = 8
+		add_child(_cooking_layer)
+		_cooking_panel = LabPanel.new()
+		_cooking_panel.lab_name = "Cooking Station"
+		_cooking_panel.conversion_recipes = _build_cooking_recipes()
+		_cooking_panel.mix_config = _build_mix_config()
+		_cooking_panel.close_requested.connect(func() -> void: _cooking_layer.visible = false)
+		_cooking_layer.add_child(_cooking_panel)
+	else:
+		_cooking_panel.conversion_recipes = _build_cooking_recipes()
+		_cooking_panel.mix_config = _build_mix_config()
+	_cooking_panel.populate()
+	_cooking_layer.visible = true
+
+
+## Cooking Station recipes — one per crop in CROP_TO_SEED. Quality is
+## resolved at the moment of cooking (see _make_cooked_rations()), not when
+## this list is built, so a mid-session skill-up is reflected immediately.
+func _build_cooking_recipes() -> Array:
+	var recipes: Array = []
+	var rations_db: Variant = Global.get_item("food_rations")
+	if rations_db == null:
+		return recipes
+
+	for crop_id: String in CROP_TO_SEED:
+		var crop_db: Variant = Global.get_item(crop_id)
+		if crop_db == null:
+			continue
+		var crop_name: String = crop_db.get("name", crop_id.capitalize())
+
+		recipes.append({
+			"id": "cook_%s" % crop_id,
+			"name": "Cook %s" % crop_name,
+			"input_id": crop_id,
+			"input_name": crop_name,
+			"output_item_fn": func() -> Dictionary: return _make_cooked_rations([crop_id], rations_db as Dictionary),
+			"output_quantity": 1,
+			"output_to": "ship_storage",
+			"duration_fn": func() -> float: return _cooking_duration_seconds(),
+			"skill": "cooking",
+			"xp": 5,
+			"short_desc": "Prepare Food Rations from %s — quality depends on the crop and your cooking skill." % crop_name,
+		})
+	return recipes
+
+
+## Cooking Station base prep time — see _cooking_duration_seconds().
+const BASE_COOK_SECONDS := 8.0
+
+## Cooking takes time, faster with a higher cooking skill — currently only
+## the player can operate the station (see NPC AI note below), so this
+## reads their skill specifically. Uses the same /5.0 normalisation as
+## COOKING_QUALITY_TIERS and the ambient galley bonuses, so skill 5 is
+## consistently "maxed" everywhere cooking appears in this game. Skill can
+## at most halve the base time, never eliminate it.
+##
+## Written to take an explicit cooking_level rather than reading the player
+## directly, so it's trivially reusable once NPCs can operate the station
+## too (planned — full NPC work-assignment AI, mirroring how ai.gd already
+## handles research, is a separate future feature, not implemented here).
+func _cooking_duration_seconds(cooking_level: int = -1) -> float:
+	if cooking_level < 0:
+		var player := _get_player()
+		cooking_level = player.skills.get_level(SkillComponent.COOKING) \
+			if player != null and player.skills != null else 0
+	var proficiency: float = clampf(float(cooking_level) / 5.0, 0.0, 1.0)
+	return BASE_COOK_SECONDS * (1.5 - proficiency)
+
+
+## Quality tiers for cooked Food Rations, cheapest-first. The chosen tier's
+## multiplier is applied to the base food/mood restore amounts already used
+## by the ambient galley system (EatPanel.BASE_FOOD_RESTORE / balance.json's
+## "eat_mood_restore") — see _consume_food_ration() for how the bonus is
+## actually applied when the ration is eaten.
+const COOKING_QUALITY_TIERS := [
+	{ "name": "Bad",       "min_score": 0.0,  "food_mult": 0.85, "mood_mult": 0.3 },
+	{ "name": "Basic",     "min_score": 0.30, "food_mult": 1.0,  "mood_mult": 1.0 },
+	{ "name": "Good",      "min_score": 0.55, "food_mult": 1.3,  "mood_mult": 1.3 },
+	{ "name": "Excellent", "min_score": 0.80, "food_mult": 1.6,  "mood_mult": 1.6 },
+]
+
+## Ingredient quality factor for one or more crops. A single crop just uses
+## its own nutrition value; mixing distinct crops averages their nutrition
+## AND adds a variety bonus (+8% per extra distinct type, capped at +16% for
+## 3) — this is what makes mixing actually better than cooking the best
+## ingredient alone, per the Cooking Station's "mix for better results".
+func _ingredient_factor(crop_ids: Array) -> float:
+	var distinct: Array = []
+	for crop_id: String in crop_ids:
+		if not distinct.has(crop_id):
+			distinct.append(crop_id)
+
+	var total := 0.0
+	for crop_id: String in distinct:
+		var nutrition: Dictionary = Plant.get_def(crop_id).get("nutrition", {})
+		total += clampf(float(nutrition.get("food", 10.0)) / 25.0, 0.0, 1.0)
+	var avg: float = total / maxf(float(distinct.size()), 1.0)
+
+	var variety_bonus: float = clampf(float(distinct.size() - 1) * 0.08, 0.0, 0.16)
+	return clampf(avg + variety_bonus, 0.0, 1.0)
+
+
+## Builds one Food Rations unit whose quality blends the ingredient(s)'
+## nutrition value (data/plant_types.json "nutrition.food") with the
+## player's current cooking skill. The tier is baked into the item's name
+## ("Food Rations (Good)") so different tiers stack separately instead of
+## merging and losing their bonus — same fix as Seeds Container's
+## plant_type-in-name convention. crop_ids is 1 entry for a normal single
+## recipe, 2+ for a Mix Ingredients batch (see _make_mixed_rations).
+func _make_cooked_rations(crop_ids: Array, rations_db: Dictionary) -> Dictionary:
+	var ingredient_factor: float = _ingredient_factor(crop_ids)
+
+	var player := _get_player()
+	var cooking_level: int = 0
+	if player != null and player.skills != null:
+		cooking_level = player.skills.get_level(SkillComponent.COOKING)
+	var cooking_factor: float = clampf(float(cooking_level) / 5.0, 0.0, 1.0)
+
+	# Cooking skill dominates the outcome (70/30) — good ingredients alone
+	# can't carry a low-skill cook past "Basic"; a maxed cook (skill 5)
+	# reaches "Excellent" with almost any ingredient. See COOKING_QUALITY_TIERS.
+	var score: float = 0.7 * cooking_factor + 0.3 * ingredient_factor
+	var tier: Dictionary = COOKING_QUALITY_TIERS[0]
+	for t: Dictionary in COOKING_QUALITY_TIERS:
+		if score >= float(t.get("min_score", 0.0)):
+			tier = t
+
+	var base_food: float = EatPanel.BASE_FOOD_RESTORE
+	var base_mood: float = Global.bget("mood", "eat_mood_restore", 5.0)
+
+	var rations: Dictionary = rations_db.duplicate()
+	rations["name"] = "%s (%s)" % [rations_db.get("name", "Food Rations"), tier.get("name", "Basic")]
+	rations["food_bonus"] = (base_food * float(tier.get("food_mult", 1.0))) - base_food
+	rations["mood_bonus"] = (base_mood * float(tier.get("mood_mult", 1.0))) - base_mood
+	rations["quality_score"] = score
+	return rations
+
+
+## mix_config.output_fn — called with the player's live checkbox selection
+## (2–3 distinct crop ids) from the Cooking Station's Mix Ingredients section.
+func _make_mixed_rations(crop_ids: Array) -> Dictionary:
+	var rations_db: Variant = Global.get_item("food_rations")
+	if rations_db == null:
+		return {}
+	return _make_cooked_rations(crop_ids, rations_db as Dictionary)
+
+
+## mix_config.duration_fn — mixing takes a bit longer than a single-crop
+## recipe, scaling with how many distinct ingredients went in.
+func _mix_cooking_duration_seconds(ingredient_count: int) -> float:
+	return _cooking_duration_seconds() * (1.0 + 0.15 * float(maxi(ingredient_count - 1, 0)))
+
+
+## Cooking Station's mix_config — see LabPanel's mix_config doc comment.
+func _build_mix_config() -> Dictionary:
+	return {
+		"ingredient_ids":     CROP_TO_SEED.keys(),
+		"max_ingredients":    3,
+		"output_fn":          Callable(self, "_make_mixed_rations"),
+		"duration_fn":        Callable(self, "_mix_cooking_duration_seconds"),
+		"output_to":          "ship_storage",
+		"skill":              "cooking",
+		"xp_per_ingredient":  4,
+	}
+
+
 func open_quantum_lab():
 	print("[Quantum Lab] Not yet implemented.")
 
-func open_3d_printer():
-	print("[3D Printer] Not yet implemented.")
+## 3D Printer — manufactures EQUIPMENT/RESOURCES items from raw ore carried
+## by the player (see data/printer_recipes.json). Reuses LabPanel's
+## conversion_recipes system, same as Cooking Station's Mix Ingredients:
+## multi-material recipes via "materials", tech-gating via "tech_required"
+## (locked recipes show greyed out with the required tech named — see
+## LabPanel._rebuild_conversion_buttons()).
+func open_3d_printer() -> void:
+	if _printer_layer == null:
+		_printer_layer = CanvasLayer.new()
+		_printer_layer.layer = 8
+		add_child(_printer_layer)
+		_printer_panel = LabPanel.new()
+		_printer_panel.lab_name = "3D Printer"
+		_printer_panel.conversion_recipes = _build_printer_recipes()
+		_printer_panel.close_requested.connect(func() -> void: _printer_layer.visible = false)
+		_printer_layer.add_child(_printer_panel)
+	else:
+		_printer_panel.conversion_recipes = _build_printer_recipes()
+	_printer_panel.populate()
+	_printer_layer.visible = true
 
-func open_smelter():
-	print("[Smelter] Not yet implemented.")
+
+## Base manufacturing time — faster with a higher engineering skill, same
+## formula/floor as the Cooking Station's _cooking_duration_seconds().
+func _printer_duration_seconds(base_seconds: float) -> float:
+	var player := _get_player()
+	var eng_lvl: int = player.skills.get_level(SkillComponent.ENGINEERING) \
+		if player != null and player.skills != null else 0
+	var proficiency: float = clampf(float(eng_lvl) / 5.0, 0.0, 1.0)
+	return base_seconds * (1.5 - proficiency)
+
+
+func _build_printer_recipes() -> Array:
+	var recipes: Array = []
+	for pr: Dictionary in Global.printer_recipes:
+		var item_id: String = pr.get("item_id", "")
+		var item_db: Variant = Global.get_item(item_id)
+		if item_db == null:
+			continue
+		var item_dict: Dictionary = item_db as Dictionary
+
+		var materials: Array = []
+		var input_names: Array = []
+		for m: Dictionary in (pr.get("materials", []) as Array):
+			var mat_db: Variant = Global.get_item(m.get("item", ""))
+			var mat_name: String = (mat_db as Dictionary).get("name", m.get("item", "")) if mat_db != null else m.get("item", "")
+			var qty: int = int(m.get("qty", 1))
+			materials.append({"name": mat_name, "qty": qty})
+			for i in range(qty):
+				input_names.append(mat_name)
+
+		var base_seconds: float = float(pr.get("print_time", 30.0))
+		recipes.append({
+			"id": pr.get("id", "print_%s" % item_id),
+			"name": "Print %s" % item_dict.get("name", item_id.capitalize()),
+			"materials": materials,
+			"input_names": input_names,
+			"tech_required": pr.get("tech_required", ""),
+			"output_item": item_dict,
+			"output_quantity": 1,
+			"output_to": "player",
+			"duration_fn": func() -> float: return _printer_duration_seconds(base_seconds),
+			"xp_map": pr.get("xp", {"engineering": 5}),
+			"short_desc": item_dict.get("description", ""),
+		})
+	return recipes
+
+## Smelter — refines raw ore/minerals carried by the player into the refined
+## metals in items.json (see data/smelter_recipes.json). Reuses LabPanel's
+## conversion_recipes system, same as the 3D Printer above.
+func open_smelter() -> void:
+	if _smelter_layer == null:
+		_smelter_layer = CanvasLayer.new()
+		_smelter_layer.layer = 8
+		add_child(_smelter_layer)
+		_smelter_panel = LabPanel.new()
+		_smelter_panel.lab_name = "Smelter"
+		_smelter_panel.conversion_recipes = _build_smelter_recipes()
+		_smelter_panel.close_requested.connect(func() -> void: _smelter_layer.visible = false)
+		_smelter_layer.add_child(_smelter_panel)
+	else:
+		_smelter_panel.conversion_recipes = _build_smelter_recipes()
+	_smelter_panel.populate()
+	_smelter_layer.visible = true
+
+
+## Same formula/floor as the 3D Printer's _printer_duration_seconds().
+func _smelter_duration_seconds(base_seconds: float) -> float:
+	var player := _get_player()
+	var eng_lvl: int = player.skills.get_level(SkillComponent.ENGINEERING) \
+		if player != null and player.skills != null else 0
+	var proficiency: float = clampf(float(eng_lvl) / 5.0, 0.0, 1.0)
+	return base_seconds * (1.5 - proficiency)
+
+
+func _build_smelter_recipes() -> Array:
+	var recipes: Array = []
+	for sr: Dictionary in Global.smelter_recipes:
+		var item_id: String = sr.get("item_id", "")
+		var item_db: Variant = Global.get_item(item_id)
+		if item_db == null:
+			continue
+		var item_dict: Dictionary = item_db as Dictionary
+
+		var materials: Array = []
+		var input_names: Array = []
+		for m: Dictionary in (sr.get("materials", []) as Array):
+			var mat_db: Variant = Global.get_item(m.get("item", ""))
+			var mat_name: String = (mat_db as Dictionary).get("name", m.get("item", "")) if mat_db != null else m.get("item", "")
+			var qty: int = int(m.get("qty", 1))
+			materials.append({"name": mat_name, "qty": qty})
+			for i in range(qty):
+				input_names.append(mat_name)
+
+		var base_seconds: float = float(sr.get("smelt_time", 25.0))
+		recipes.append({
+			"id": sr.get("id", "smelt_%s" % item_id),
+			"name": "Smelt %s" % item_dict.get("name", item_id.capitalize()),
+			"materials": materials,
+			"input_names": input_names,
+			"tech_required": sr.get("tech_required", ""),
+			"output_item": item_dict,
+			"output_quantity": 1,
+			"output_to": "player",
+			"duration_fn": func() -> float: return _smelter_duration_seconds(base_seconds),
+			"xp_map": sr.get("xp", {"engineering": 4}),
+			"short_desc": item_dict.get("description", ""),
+		})
+	return recipes
 
 
 # ── Time Warp HUD ─────────────────────────────────────────────────────────────
@@ -1916,12 +2814,150 @@ func _award_planet_info_xp(worker: NPC, xp_map: Dictionary) -> void:
 			worker.skills.add_xp(skill_map[skill_key], int(xp_map[skill_key]))
 
 
+# ── Science Analyser / Biotech — NPC auto-production ──────────────────────────
+# Same idea as Planet Info Computer above (an idle crew member already walks to
+# any "work"-type machine on their own via FSMWork/get_random_work_machine — see
+# Componenets/AI/Secondary/fsm_work.gd — so no new NPC behaviour is added here,
+# just production ticking for a worker who's already standing there). Unlike
+# Planet Info Computer, these report_types each consume a shuttle_inventory
+# sample per report (mirrors LabPanel._on_analyse()'s player-driven flow), so a
+# worker with no samples on hand just idles instead of producing for free.
+
+## Seconds at 1× time scale for an unattended worker to complete one lab report.
+var LAB_REPORT_GENERATION_TIME: float = 300.0
+
+## Elapsed seconds per machine action, keyed the same as get_machine("...").
+var _lab_worker_timers: Dictionary = {}
+
+func _science_analyser_report_types() -> Array:
+	return [
+		{ "id": "geological_report",    "name": "Geological Report",    "skill": "science", "xp": 8,  "value": 350,
+		  "consumes": ["mineral_sample"],
+		  "short_desc": "Mineral composition, tectonic stress maps and isotope ratios." },
+		{ "id": "thermodynamic_report", "name": "Thermodynamic Report", "skill": "science", "xp": 6,  "value": 300,
+		  "consumes": ["mineral_sample", "atmospheric_sample"],
+		  "short_desc": "Thermal gradients, heat-flux profiles and phase-transition data." },
+	]
+
+
+func _biotech_report_types() -> Array:
+	return [
+		{ "id": "flora_report",          "name": "Flora Report",           "skill": "biology", "xp": 9,  "value": 420,
+		  "consumes": ["atmospheric_sample"],
+		  "short_desc": "Plant-form organism biochemistry, photosynthesis pathways and cell structure." },
+		{ "id": "fauna_report",          "name": "Fauna Report",           "skill": "biology", "xp": 10, "value": 480,
+		  "consumes": ["atmospheric_sample"],
+		  "short_desc": "Biological traces, shed material and neural complexity markers from fauna." },
+		{ "id": "virus_bacteria_report", "name": "Virus & Bacteria Report","skill": "biology", "xp": 12, "value": 560,
+		  "consumes": ["atmospheric_sample"],
+		  "short_desc": "Microbial and viral catalogue with pathogenicity and host-compatibility assessment." },
+	]
+
+
+func _tick_lab_auto_production(delta: float) -> void:
+	_tick_lab_machine("open_science_analyser", _science_analyser_report_types(), delta)
+	_tick_lab_machine("open_biotech",          _biotech_report_types(),          delta)
+
+
+func _tick_lab_machine(action: String, report_types: Array, delta: float) -> void:
+	var machine = get_machine(action)
+	if machine == null:
+		return
+	var worker := _npc_near(machine.global_position, 25.0)
+	if worker == null:
+		return
+	var elapsed: float = float(_lab_worker_timers.get(action, 0.0)) + delta * Global.time_scale
+	if elapsed < LAB_REPORT_GENERATION_TIME:
+		_lab_worker_timers[action] = elapsed
+		return
+	_lab_worker_timers[action] = elapsed - LAB_REPORT_GENERATION_TIME
+	_produce_lab_reports(worker, report_types)
+
+
+## Produces one unit of every report in report_types whose required sample is
+## currently in shuttle_inventory, consuming it — skips any report it can't
+## afford rather than blocking the whole batch on one missing sample.
+func _produce_lab_reports(worker: NPC, report_types: Array) -> void:
+	var planet_type: String = current_planet_information.get("planet_type_name", "UNKNOWN")
+	var names_produced: Array[String] = []
+
+	for rt: Dictionary in report_types:
+		var sample_id := _best_available_sample(rt.get("consumes", []))
+		if sample_id.is_empty():
+			continue
+		_consume_shuttle_sample(sample_id)
+
+		var report_name: String = rt.get("name", "Report")
+		var stacked := false
+		for existing: Dictionary in Global.ship_storage:
+			if existing.get("id", "") == rt.get("id", "") \
+			and existing.get("planet_type", "") == planet_type:
+				existing["quantity"] = int(existing.get("quantity", 0)) + 1
+				stacked = true
+				break
+		if not stacked:
+			Global.ship_storage.append({
+				"id":            rt.get("id", "report"),
+				"name":          report_name,
+				"category":      "RESOURCES",
+				"quantity":      1,
+				"unit":          "reports",
+				"weight":        1,
+				"value":         int(rt.get("value", 0)),
+				"container_type":"solid",
+				"stackable":     true,
+				"planet_type":   planet_type,
+			})
+
+		_award_planet_info_xp(worker, {rt.get("skill", "science"): rt.get("xp", 5)})
+		names_produced.append(report_name)
+
+	if not names_produced.is_empty() and _disaster_manager != null:
+		_disaster_manager._show_alert(
+			"Lab work complete: %s" % "  |  ".join(names_produced),
+			Color(0.20, 0.90, 0.90))
+
+
+## Picks the id (from `consumes`) with the most stock in shuttle_inventory, or
+## "" if none are available — mirrors LabPanel._consume_for_report()'s
+## "prefer the type with the highest count" rule so small stacks aren't stranded.
+func _best_available_sample(consumes: Array) -> String:
+	var best_id := ""
+	var best_count := 0
+	for sid: String in consumes:
+		var count := 0
+		for item: Dictionary in Global.shuttle_inventory:
+			if item.get("id", "") == sid:
+				count += int(item.get("quantity", 0))
+		if count > best_count:
+			best_count = count
+			best_id = sid
+	return best_id
+
+
+func _consume_shuttle_sample(sample_id: String) -> void:
+	for i: int in range(Global.shuttle_inventory.size()):
+		var item: Dictionary = Global.shuttle_inventory[i]
+		if item.get("id", "") == sample_id:
+			var qty: int = int(item.get("quantity", 1))
+			if qty <= 1:
+				Global.shuttle_inventory.remove_at(i)
+			else:
+				Global.shuttle_inventory[i]["quantity"] = qty - 1
+			return
+
+
 # ── Officer Computer — surface missions ───────────────────────────────────────
 
 func open_officer_computer() -> void:
 	if _in_transit:
 		_notify_transit_blocked()
 		return
+	var ore_choices: Array = []
+	if Global.is_planet_surveyed(Global.current_planet_index):
+		for entry: Dictionary in Global.get_planet_resources(Global.current_planet_index):
+			ore_choices.append(entry.get("name", ""))
+	_oc_panel.set_mission_goals(_officer_cfg.get("mission_goals", {}), ore_choices)
 	_oc_panel.populate_missions(crew_npcs, _active_missions)
 	_oc_panel.open_tab(1)
 	_oc_layer.visible = true
@@ -1930,15 +2966,16 @@ func open_officer_computer() -> void:
 		_lock_player_movement(p)
 
 
-func _launch_mission(selected_crew: Array) -> void:
+func _launch_mission(selected_crew: Array, goal_id: String = "samples", goal_target: String = "") -> void:
 	if selected_crew.is_empty():
 		return
 	if _in_transit:
 		_notify_transit_blocked()
 		return
+	var goal: Dictionary = _officer_cfg.get("mission_goals", {}).get(goal_id, {})
 	var dur_min: float = float(_officer_cfg.get("mission_duration_min", 300.0))
 	var dur_max: float = float(_officer_cfg.get("mission_duration_max", 900.0))
-	var duration: float = randf_range(dur_min, dur_max)
+	var duration: float = randf_range(dur_min, dur_max) * float(goal.get("duration_mult", 1.0))
 
 	var names: Array[String] = []
 	for npc in selected_crew:
@@ -1951,9 +2988,11 @@ func _launch_mission(selected_crew: Array) -> void:
 		names.append(npc.npc_name)
 
 	_active_missions.append({
-		"crew":     selected_crew.duplicate(),
-		"timer":    duration,
-		"duration": duration,
+		"crew":        selected_crew.duplicate(),
+		"timer":       duration,
+		"duration":    duration,
+		"goal_id":     goal_id,
+		"goal_target": goal_target,
 	})
 
 	var shuttle = get_machine("enter_shuttle")
@@ -1984,6 +3023,9 @@ func _tick_missions(delta: float) -> void:
 func _complete_mission(mission: Dictionary) -> void:
 	var crew: Array = mission.get("crew", [])
 	var planet_type: String = current_planet_information.get("planet_type_name", "UNKNOWN")
+	var goal_id: String = mission.get("goal_id", "samples")
+	var goal_target: String = mission.get("goal_target", "")
+	var goal: Dictionary = _officer_cfg.get("mission_goals", {}).get(goal_id, {})
 
 	# Shuttle returns first.
 	var shuttle = get_machine("enter_shuttle")
@@ -2007,59 +3049,45 @@ func _complete_mission(mission: Dictionary) -> void:
 			fsm.is_on = true
 		names.append(npc.npc_name)
 
-	# ── Roll outcomes ─────────────────────────────────────────────────────────
+	# ── Danger roll — mission-type risk × planet hazard ─────────────────────────
+	var danger_values: Dictionary = _officer_cfg.get("mission_danger_values", {})
+	var hazard: String = String(current_planet_information.get("hazard_level", "UNKNOWN"))
+	var danger_norm: float = float(danger_values.get(hazard, 0.0))
+	var risk_mult: float = float(goal.get("base_risk", 1.0))
+	var risk: float = clampf(0.5 * risk_mult * (1.0 + danger_norm), 0.0, 0.9)
+	var success: bool = randf() >= risk
+
 	var bad_events: Array[String] = []
 
-	# Health issues — each crew member rolls independently.
-	var hp_chance: float = float(_officer_cfg.get("health_issue_chance", 0.35))
-	var hp_min:    float = float(_officer_cfg.get("health_damage_min",   15.0))
-	var hp_max:    float = float(_officer_cfg.get("health_damage_max",   45.0))
-	for npc in crew:
-		if not is_instance_valid(npc):
-			continue
-		if randf() < hp_chance:
-			var dmg: float = randf_range(hp_min, hp_max)
-			var v: VitalsComponent = npc.get("vitals")
-			if v != null:
-				v.take_damage(dmg)
-			bad_events.append("%s injured (−%.0f hp)" % [npc.npc_name, dmg])
+	if success:
+		_grant_mission_reward(goal_id, goal_target, crew.size(), planet_type)
+	else:
+		# Health issues — each crew member rolls independently, scaled by mission risk.
+		var hp_chance: float = float(_officer_cfg.get("health_issue_chance", 0.35)) * risk_mult
+		var hp_min:    float = float(_officer_cfg.get("health_damage_min",   15.0))
+		var hp_max:    float = float(_officer_cfg.get("health_damage_max",   45.0))
+		for npc in crew:
+			if not is_instance_valid(npc):
+				continue
+			if randf() < hp_chance:
+				var dmg: float = randf_range(hp_min, hp_max)
+				var v: VitalsComponent = npc.get("vitals")
+				if v != null:
+					v.take_damage(dmg)
+				bad_events.append("%s injured (−%.0f hp)" % [npc.npc_name, dmg])
 
-	# Shuttle / shuttle-bay damage.
-	var sd_chance: float = float(_officer_cfg.get("shuttle_damage_chance", 0.20))
-	if randf() < sd_chance:
-		var sd_min: float = float(_officer_cfg.get("shuttle_damage_min", 0.10))
-		var sd_max: float = float(_officer_cfg.get("shuttle_damage_max", 0.25))
-		var sd_amt: float = randf_range(sd_min, sd_max)
-		Global.room_damage["shuttle_bay"] = minf(
-			Global.room_damage.get("shuttle_bay", 0.0) + sd_amt, 1.0)
-		_update_damage_btn()
-		bad_events.append("Shuttle bay damaged (%.0f%%)" % (Global.room_damage["shuttle_bay"] * 100.0))
+		# Shuttle / shuttle-bay damage.
+		var sd_chance: float = float(_officer_cfg.get("shuttle_damage_chance", 0.20)) * risk_mult
+		if randf() < sd_chance:
+			var sd_min: float = float(_officer_cfg.get("shuttle_damage_min", 0.10))
+			var sd_max: float = float(_officer_cfg.get("shuttle_damage_max", 0.25))
+			var sd_amt: float = randf_range(sd_min, sd_max)
+			Global.room_damage["shuttle_bay"] = minf(
+				Global.room_damage.get("shuttle_bay", 0.0) + sd_amt, 1.0)
+			_update_damage_btn()
+			bad_events.append("Shuttle bay damaged (%.0f%%)" % (Global.room_damage["shuttle_bay"] * 100.0))
 
-	# ── Resources gathered ────────────────────────────────────────────────────
-	var minerals: int = crew.size() * int(_officer_cfg.get("mineral_samples_per_crew", 1))
-	if minerals > 0:
-		var found := false
-		for entry: Dictionary in Global.shuttle_inventory:
-			if entry.get("id", "") == "mineral_sample" and entry.get("planet_type", "") == planet_type:
-				entry["quantity"] = int(entry.get("quantity", 0)) + minerals
-				found = true
-				break
-		if not found:
-			Global.shuttle_inventory.append({
-				"id": "mineral_sample", "name": "Mineral Sample",
-				"category": "RESOURCES", "quantity": minerals, "unit": "units",
-				"weight": 2, "value": 80, "container_type": "solid",
-				"stackable": true, "planet_type": planet_type,
-			})
-
-	if randf() < float(_officer_cfg.get("atmo_sample_chance", 0.50)):
-		Global.shuttle_inventory.append({
-			"id": "atmospheric_sample", "name": "Atmo Sample [T1]",
-			"category": "RESOURCES", "quantity": 1, "unit": "canisters",
-			"weight": 1, "value": 90, "container_type": "gas",
-			"stackable": false, "tier": 1, "tier_name": "Standard",
-			"planet_type": planet_type,
-		})
+		bad_events.append("Mission failed — team returned empty-handed")
 
 	# ── Alert ─────────────────────────────────────────────────────────────────
 	if _disaster_manager != null:
@@ -2073,6 +3101,60 @@ func _complete_mission(mission: Dictionary) -> void:
 	# Refresh panel if still open.
 	if _oc_panel != null:
 		_oc_panel.populate_missions(crew_npcs, _active_missions)
+
+
+## Grants the guaranteed goal-specific reward for a successful mission.
+func _grant_mission_reward(goal_id: String, goal_target: String, crew_size: int, planet_type: String) -> void:
+	var goals_cfg: Dictionary = _officer_cfg.get("mission_goals", {})
+	match goal_id:
+		"water":
+			var qty: int = crew_size * int(goals_cfg.get("water", {}).get("quantity_per_crew", 20))
+			_add_shuttle_stack("water", "Water", qty, "L", 1, 3, "liquid")
+		"ore":
+			var qty: int = crew_size * int(goals_cfg.get("ore", {}).get("quantity_per_crew", 3))
+			var mapped_id: String = ORE_SURVEY_TO_ITEM.get(goal_target, "")
+			var ore_db: Variant = Global.get_item(mapped_id) if mapped_id != "" else null
+			if ore_db != null:
+				# Surveyed ore matches one of the 3D Printer's registered raw
+				# materials (items.json) — grant the real item so it's usable
+				# as printer feedstock, not just a generic trade sample.
+				var ore_item: Dictionary = ore_db as Dictionary
+				_add_shuttle_stack(mapped_id, ore_item.get("name", mapped_id), qty,
+					ore_item.get("unit", "kg"), int(ore_item.get("weight", 2)),
+					int(ore_item.get("value", 20)), ore_item.get("container_type", "solid"), planet_type)
+			else:
+				var display_name: String = "%s Sample" % (goal_target if goal_target != "" else "Ore")
+				_add_shuttle_stack("ore_sample", display_name, qty, "kg", 2, 120, "solid", planet_type)
+		_:
+			var minerals: int = crew_size * int(_officer_cfg.get("mineral_samples_per_crew", 1))
+			_add_shuttle_stack("mineral_sample", "Mineral Sample", minerals, "units", 2, 80, "solid", planet_type)
+			if randf() < float(_officer_cfg.get("atmo_sample_chance", 0.50)):
+				Global.shuttle_inventory.append({
+					"id": "atmospheric_sample", "name": "Atmo Sample [T1]",
+					"category": "RESOURCES", "quantity": 1, "unit": "canisters",
+					"weight": 1, "value": 90, "container_type": "gas",
+					"stackable": false, "tier": 1, "tier_name": "Standard",
+					"planet_type": planet_type,
+				})
+
+
+## Finds a matching shuttle_inventory stack (by id + name + planet_type) and adds
+## to it, or creates a new one. Mirrors the merge-by-name convention used elsewhere
+## (Global.display_name_for_item) — variant info must live in `name`, not a side field.
+func _add_shuttle_stack(id: String, item_name: String, qty: int, unit: String,
+		weight: int, value: int, container_type: String, planet_type: String = "") -> void:
+	if qty <= 0:
+		return
+	for entry: Dictionary in Global.shuttle_inventory:
+		if entry.get("id", "") == id and entry.get("name", "") == item_name \
+				and entry.get("planet_type", "") == planet_type:
+			entry["quantity"] = int(entry.get("quantity", 0)) + qty
+			return
+	Global.shuttle_inventory.append({
+		"id": id, "name": item_name, "category": "RESOURCES", "quantity": qty, "unit": unit,
+		"weight": weight, "value": value, "container_type": container_type,
+		"stackable": true, "planet_type": planet_type,
+	})
 
 
 func _mission_return_pos() -> Vector2:
@@ -2266,6 +3348,59 @@ func fix_hole() -> void:
 			"Repairing %s — stay in place." % rname, Color(0.20, 0.75, 1.00))
 
 
+# ── Repair Kit consumption ──────────────────────────────────────────────────
+# Shared by both repair paths below (player stand-and-repair, NPC engineer
+# assignment): repairing requires carrying a Repair Kit, and repair work
+# drains its health (items.json "repair_health") proportional to the damage
+# fraction actually repaired — roughly one kit per badly-damaged room fully
+# fixed. A depleted kit is swapped for a "Broken Repair Kit" (smeltable scrap
+# — see items.json) rather than just vanishing.
+
+func _repair_kit_max_health() -> float:
+	var db: Variant = Global.get_item("repair_kit")
+	return float(db.get("repair_health", 100.0)) if db != null else 100.0
+
+
+## `progress` is the 0..1 fraction of room damage just repaired this tick.
+## `spent` is the running health total spent on the kit currently in use.
+## Returns the updated spent total (0.0 right after a kit gets consumed).
+## Caller must already know `inv` has a Repair Kit before calling this.
+func _consume_repair_kit(inv: InventoryComponent, progress: float, spent: float) -> float:
+	var max_health := _repair_kit_max_health()
+	var next_spent := spent + progress * max_health
+	if next_spent >= max_health:
+		if inv.remove_item("Repair Kit", 1):
+			var broken: Variant = Global.get_item("broken_repair_kit")
+			if broken != null:
+				var item: Dictionary = (broken as Dictionary).duplicate()
+				item["quantity"] = 1
+				inv.add_item(item)
+		next_spent = 0.0
+	return next_spent
+
+
+## The player must have a Repair Kit equipped in a hand slot (not just
+## carried) to repair — NPCs have no hand slots, so their engineer-assigned
+## repairs below only check inv.has_item() instead.
+func _player_holding_repair_kit(player: Node) -> bool:
+	return String(player.get("left_hand").get("name", "")) == "Repair Kit" \
+		or String(player.get("right_hand").get("name", "")) == "Repair Kit"
+
+
+## Equipping never removes the item from the carried inventory (see
+## player.gd), so a Repair Kit depleting mid-repair would otherwise leave
+## the hand slot showing a stale icon until the player next tries to use
+## it. Clear it right away instead — same fix as player_hud_panel.gd's and
+## ship_storage_panel.gd's _unequip_hand_if_orphaned().
+func _unequip_hand_if_orphaned(player: Node, inv: InventoryComponent, iname: String) -> void:
+	if player == null or inv.has_item(iname):
+		return
+	if String(player.get("left_hand").get("name", "")) == iname:
+		player.call("_equip_to_hand", 0, {})
+	if String(player.get("right_hand").get("name", "")) == iname:
+		player.call("_equip_to_hand", 1, {})
+
+
 # ── Engineer repair system ────────────────────────────────────────────────────
 
 ## Called from OfficerComputerPanel when the player presses "Assign Engineer".
@@ -2321,10 +3456,18 @@ func _tick_repairs(delta: float) -> void:
 		var npc: NPC = _repair_tasks[room_id]
 		if not is_instance_valid(npc):
 			completed.append(room_id)
+			_repair_kit_spent.erase(room_id)
 			continue
 
 		if _room_of(npc) != room_id:
 			continue   # still walking there
+
+		var inv: InventoryComponent = npc.get("inventory")
+		if inv == null or not inv.has_item("Repair Kit"):
+			completed.append(room_id)
+			_repair_kit_spent.erase(room_id)
+			_cancel_repair_no_kit(npc, room_id)
+			continue
 
 		# Engineer is on-site — reduce damage proportional to engineering skill.
 		var eng_lvl: int = npc.skills.get_level(SkillComponent.ENGINEERING) \
@@ -2332,9 +3475,15 @@ func _tick_repairs(delta: float) -> void:
 		var rate := 0.008 + eng_lvl * 0.003   # ~0.011 @ lvl 1, ~0.038 @ lvl 10
 		var prev = Global.room_damage.get(room_id, 0.0)
 		var next := maxf(0.0, prev - rate * delta)
-		if next <= 0.0:
+		_repair_kit_spent[room_id] = _consume_repair_kit(
+			inv, prev - next, float(_repair_kit_spent.get(room_id, 0.0)))
+		# Snap to fully repaired below the display's rounding floor — otherwise a
+		# residual like 0.003 lingers forever, showing a stuck "0%" label while
+		# the room stays flagged as damaged (hole/oxygen drain never clear).
+		if next <= 0.005:
 			Global.room_damage.erase(room_id)
 			completed.append(room_id)
+			_repair_kit_spent.erase(room_id)
 			_complete_repair(npc, room_id)
 		else:
 			Global.room_damage[room_id] = next
@@ -2346,6 +3495,20 @@ func _tick_repairs(delta: float) -> void:
 		if _oc_panel != null and _oc_layer != null and _oc_layer.visible:
 			_oc_panel.refresh_damage(_repair_tasks)
 		queue_redraw()
+
+
+## An engineer arrived on-site but has no Repair Kit left — free them up
+## instead of leaving them frozen there forever waiting for one to appear.
+func _cancel_repair_no_kit(npc: NPC, room_id: String) -> void:
+	var fsm = npc.ai.get("finite_state_machine") if npc.ai != null else null
+	if fsm != null:
+		fsm.is_on = true
+	var room_name: String = OfficerComputerPanel.ROOM_DISPLAY_NAMES.get(
+		room_id, room_id.replace("_", " ").capitalize())
+	if _disaster_manager != null:
+		_disaster_manager._show_alert(
+			"%s has no Repair Kit — %s repair cancelled." % [npc.npc_name, room_name],
+			Color(1.0, 0.65, 0.20))
 
 
 func _complete_repair(npc: NPC, room_id: String) -> void:
@@ -2394,6 +3557,7 @@ func _tick_player_repair(delta: float) -> void:
 					"Repair interrupted — %s." % rname, Color(1.0, 0.65, 0.20))
 		_player_repair_room = ""
 		_player_repair_notified = false
+		_player_repair_kit_warned = false
 		return
 
 	# Switched to a different damaged room
@@ -2410,6 +3574,18 @@ func _tick_player_repair(delta: float) -> void:
 			_disaster_manager._show_alert(
 				"Repairing %s — stay in place." % rname, Color(0.20, 0.75, 1.00))
 
+	var inv: InventoryComponent = player.get("inventory")
+	if inv == null or not _player_holding_repair_kit(player):
+		if not _player_repair_kit_warned:
+			_player_repair_kit_warned = true
+			var rname = OfficerComputerPanel.ROOM_DISPLAY_NAMES.get(
+				in_room, in_room.replace("_", " ").capitalize())
+			if _disaster_manager != null:
+				_disaster_manager._show_alert(
+					"Equip a Repair Kit in one hand to repair %s." % rname, Color(1.0, 0.65, 0.20))
+		return
+	_player_repair_kit_warned = false
+
 	# Repair rate scales with engineering skill (inverse time relationship)
 	var player_skills = player.get("skills")
 	var eng_lvl: int = player_skills.get_level(SkillComponent.ENGINEERING) \
@@ -2417,8 +3593,13 @@ func _tick_player_repair(delta: float) -> void:
 	var rate: float = 0.005 + eng_lvl * 0.002  # 0.007/s at lvl 1 → 0.025/s at lvl 10
 	var prev: float = Global.room_damage.get(in_room, 0.0)
 	var next: float = maxf(0.0, prev - rate * delta * Global.time_scale)
+	_player_repair_kit_spent = _consume_repair_kit(inv, prev - next, _player_repair_kit_spent)
+	_unequip_hand_if_orphaned(player, inv, "Repair Kit")
 
-	if next <= 0.0:
+	# Snap to fully repaired below the display's rounding floor — otherwise a
+	# residual like 0.003 lingers forever, showing a stuck "0%" label while
+	# the room stays flagged as damaged (hole/oxygen drain never clear).
+	if next <= 0.005:
 		Global.room_damage.erase(in_room)
 		_remove_hole(in_room)
 		_restore_room_oxygen(in_room)
@@ -2471,3 +3652,19 @@ func _on_music_control_timeout() -> void:
 	music_control.start()
 	
 	
+
+
+func _on_animated_sprite_2d_animation_finished() -> void:
+	match animated_sprite_2d.animation:
+		"water_start":
+			animated_sprite_2d.play("water_on")
+		"water_on":
+			animated_sprite_2d.play("water_on")
+		"water_stop":
+			animated_sprite_2d.play("water_off")
+					
+func _on_water_activated():
+	animated_sprite_2d.play("water_start")
+	
+func _on_water_deactivated():
+	animated_sprite_2d.play("water_stop")

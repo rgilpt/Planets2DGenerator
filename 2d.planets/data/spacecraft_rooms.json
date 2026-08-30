@@ -24,7 +24,7 @@
 			"name": "Briefing Room",
 			"description": "Central meeting point for mission planning and crew briefings. Contains the main briefing table where the Commander issues expedition orders.",
 			"location": "bow",
-			"approximate_center": { "x": 75, "y": 0 },
+			"approximate_center": { "x": 70, "y": -10 },
 			"bounds": { "x_min": 60, "x_max": 88, "y_min": -18, "y_max": 18 },
 			"damageable": false,
 			"machines": [
@@ -37,7 +37,7 @@
 			"name": "Crew Quarters",
 			"description": "Sleeping berths for the crew. Two bunks provide rest and daily stamina recovery. Located on the outer hull of the forward section.",
 			"location": "bow — outer hull (port and starboard)",
-			"approximate_center": { "x": 78, "y": 0 },
+			"approximate_center": { "x": 78, "y": -40 },
 			"bounds": { "x_min": 62, "x_max": 95, "y_min": -50, "y_max": 50 },
 			"damageable": false,
 			"machines": [
@@ -47,11 +47,39 @@
 			"crew_roles": ["All crew"]
 		},
 		{
-			"id": "cryogenics_bay_forward",
+			"id": "crew_quarters",
+			"name": "Crew Quarters",
+			"description": "Sleeping berths for the crew. Two bunks provide rest and daily stamina recovery. Located on the outer hull of the forward section.",
+			"location": "bow — outer hull (port and starboard)",
+			"approximate_center": { "x": 78, "y": 35 },
+			"bounds": { "x_min": 62, "x_max": 95, "y_min": -50, "y_max": 50 },
+			"damageable": false,
+			"machines": [
+				"Bed",
+				"Bed"
+			],
+			"crew_roles": ["All crew"]
+		},
+		{
+			"id": "cryogenics_bay_forward_left",
 			"name": "Cryogenics Bay (Forward)",
 			"description": "Forward cryogenic suspension pods for long-duration transit sleep. Two pods located between the crew quarters and the medical bay.",
 			"location": "mid-bow",
-			"approximate_center": { "x": 57, "y": 0 },
+			"approximate_center": { "x": 57, "y": -48 },
+			"bounds": { "x_min": 44, "x_max": 70, "y_min": -60, "y_max": 50 },
+			"damageable": false,
+			"machines": [
+				"Cryogenics Pod",
+				"Cryogenics Pod"
+			],
+			"crew_roles": ["All crew"]
+		},
+		{
+			"id": "cryogenics_bay_forward_right",
+			"name": "Cryogenics Bay (Forward)",
+			"description": "Forward cryogenic suspension pods for long-duration transit sleep. Two pods located between the crew quarters and the medical bay.",
+			"location": "mid-bow",
+			"approximate_center": { "x": 57, "y": 45 },
 			"bounds": { "x_min": 44, "x_max": 70, "y_min": -60, "y_max": 50 },
 			"damageable": false,
 			"machines": [
@@ -65,7 +93,7 @@
 			"name": "Medical Bay",
 			"description": "Infirmary staffed by the ship's Medic. Three medical beds for treating injuries, alien pathogen exposure, and critical health recovery. Essential after planetary surface missions.",
 			"location": "mid-ship — port",
-			"approximate_center": { "x": 42, "y": -30 },
+			"approximate_center": { "x": 35, "y": -22 },
 			"bounds": { "x_min": 28, "x_max": 58, "y_min": -55, "y_max": -8 },
 			"damageable": true,
 			"machines": [
@@ -80,7 +108,7 @@
 			"name": "Galley",
 			"description": "Ship's mess hall and food preparation area. Crew eat here to restore food and mood stats. Food is prepared from ship rations or hydroponics produce.",
 			"location": "mid-ship — starboard",
-			"approximate_center": { "x": 40, "y": 26 },
+			"approximate_center": { "x": 35, "y": 16 },
 			"bounds": { "x_min": 28, "x_max": 58, "y_min": 8, "y_max": 50 },
 			"damageable": true,
 			"machines": [
@@ -94,7 +122,7 @@
 			"name": "Science Bay",
 			"description": "Combined research laboratory spanning both the port and starboard mid-ship sections. Houses all science, biology, and engineering research stations. Crew of multiple disciplines work here simultaneously.",
 			"location": "mid-ship",
-			"approximate_center": { "x": 15, "y": 0 },
+			"approximate_center": { "x": -15, "y": 20 },
 			"bounds": { "x_min": -15, "x_max": 44, "y_min": -38, "y_max": 45 },
 			"damageable": true,
 			"machines": [
@@ -110,7 +138,7 @@
 			"name": "Corridor",
 			"description": "Central mid-aft corridor linking the research section to the supply and shuttle bays. Houses the EVA Station for suit changes and oxygen refills, and the Smelter for refining raw ore.",
 			"location": "mid-aft",
-			"approximate_center": { "x": -30, "y": 0 },
+			"approximate_center": { "x": -10, "y": -5 },
 			"bounds": { "x_min": -46, "x_max": -14, "y_min": -38, "y_max": 38 },
 			"damageable": true,
 			"machines": [
@@ -124,7 +152,7 @@
 			"name": "Supply Bay",
 			"description": "Main cargo storage access point. Houses the 3D Printer for manufacturing components and Ship Storage for the vessel's permanent cargo hold.",
 			"location": "aft — port",
-			"approximate_center": { "x": -52, "y": -30 },
+			"approximate_center": { "x": -70, "y": -35 },
 			"bounds": { "x_min": -72, "x_max": -36, "y_min": -55, "y_max": -5 },
 			"damageable": true,
 			"machines": [
@@ -138,7 +166,7 @@
 			"name": "Shuttle Bay",
 			"description": "Docking and launch bay for the planetary survey shuttle. Crew board here to descend to planet surfaces. The shuttle manifest panel is accessible at this location.",
 			"location": "aft — center",
-			"approximate_center": { "x": -75, "y": 0 },
+			"approximate_center": { "x": -90, "y": 10 },
 			"bounds": { "x_min": -95, "x_max": -55, "y_min": -25, "y_max": 25 },
 			"damageable": true,
 			"machines": [
@@ -151,7 +179,21 @@
 			"name": "Cryogenics Bay (Aft)",
 			"description": "Aft cryogenic suspension pods at the tail of the vessel, used during long interstellar transits when all crew enter suspension simultaneously. Two pods with capacity for up to four crew.",
 			"location": "aft — outer hull (port and starboard)",
-			"approximate_center": { "x": -90, "y": 0 },
+			"approximate_center": { "x": -90, "y": 40 },
+			"bounds": { "x_min": -110, "x_max": -72, "y_min": -65, "y_max": 55 },
+			"damageable": false,
+			"machines": [
+				"Cryogenics Pod",
+				"Cryogenics Pod"
+			],
+			"crew_roles": ["All crew"]
+		},
+		{
+			"id": "cryogenics_bay_aft",
+			"name": "Cryogenics Bay (Aft)",
+			"description": "Aft cryogenic suspension pods at the tail of the vessel, used during long interstellar transits when all crew enter suspension simultaneously. Two pods with capacity for up to four crew.",
+			"location": "aft — outer hull (port and starboard)",
+			"approximate_center": { "x": -90, "y": -60 },
 			"bounds": { "x_min": -110, "x_max": -72, "y_min": -65, "y_max": 55 },
 			"damageable": false,
 			"machines": [
@@ -163,14 +205,14 @@
 		{
 			"id": "hydroponics_bay",
 			"name": "Hydroponics Bay",
-			"description": "Passive food production module sustaining the crew's long-term food supply. Vulnerable to micro-meteorite hull breaches — damage halts food production and accelerates store depletion. Not yet interactive.",
-			"location": "mid-ship — center corridor",
-			"approximate_center": { "x": -10, "y": 0 },
-			"bounds": { "x_min": -20, "x_max": 0, "y_min": -8, "y_max": 8 },
+			"description": "Open dirt-and-water growing bay sustaining the crew's long-term food supply. Ground must be worked with a Hoe before seeds can be sown; the Water Control switch gates crop fertility. Vulnerable to micro-meteorite hull breaches — damage halts food production and accelerates store depletion.",
+			"location": "mid-ship — forward of the corridor, left of the shuttle bay",
+			"approximate_center": { "x": -4, "y": -35 },
+			"bounds": { "x_min": -36, "x_max": 28, "y_min": -58, "y_max": -12 },
 			"damageable": true,
-			"machines": [],
+			"machines": ["Water control"],
 			"crew_roles": ["Engineer", "Biologist"],
-			"status": "planned"
+			"status": "implemented"
 		}
 	],
 	"hazards": [

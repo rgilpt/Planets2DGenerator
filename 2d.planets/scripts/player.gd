@@ -5,9 +5,19 @@ extends CharacterBody2D
 
 
 var movement = Vector2()
-var speed = 50
+@export var speed = 50
 const ACCELERATION := 22.0
 const FRICTION     := 18.0
+
+## True while the player is committed to a timed action that shouldn't be
+## interruptible by walking away (currently just Cooking Station recipes —
+## see lab_panel.gd's _start_convert()/_finish_convert()). Movement input is
+## ignored and velocity decays to a stop; everything else (zoom, hand-item
+## use, UI) still works.
+var _movement_locked: bool = false
+
+func set_movement_locked(locked: bool) -> void:
+	_movement_locked = locked
 @onready var sprite_2d: Sprite2D = $Sprite2D
 @onready var camera_2d: Camera2D = $Camera2D
 
@@ -17,6 +27,8 @@ var _selection_layer: CanvasLayer = null
 var _selection_open: bool = false
 var zoom = 1.0
 var near_shuttle: bool   = false
+## Set by spacecraft_base.gd while aboard ship, near the Ship Storage machine.
+var near_ship_storage: bool = false
 var _pause_menu:  PauseMenu = null
 
 ## Skill progression — shared component with NPCs.
@@ -147,7 +159,8 @@ func _ready() -> void:
 	player_composition._set_globals_elements()
 	sprite_2d.visible = false
 
-	O2_DEPRIVATION_DRAIN = Global.bget("oxygen", "deprivation_drain", O2_DEPRIVATION_DRAIN)
+	O2_DEPRIVATION_DRAIN     = Global.bget("oxygen", "deprivation_drain",         O2_DEPRIVATION_DRAIN)
+	HOSTILE_ATMOSPHERE_DRAIN = Global.bget("oxygen", "hostile_atmosphere_drain",  HOSTILE_ATMOSPHERE_DRAIN)
 	MEDIC_SAVE_CHANCE    = Global.bget("medic",  "save_chance",       MEDIC_SAVE_CHANCE)
 	MEDIC_SAVE_RANGE     = Global.bget("medic",  "save_range",        MEDIC_SAVE_RANGE)
 	_build_o2_dark_overlay()
@@ -194,7 +207,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("ui_cancel") and _selection_open:
 		_close_selection_popup()
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("ui_cancel"):
+	elif event.is_action_pressed("ui_cancel") or event.is_action_pressed("toggle_pause"):
 		_toggle_pause_menu()
 		get_viewport().set_input_as_handled()
 
@@ -221,6 +234,9 @@ func _toggle_pause_menu() -> void:
 ## Health drained per second when the EVA suit is active and oxygen is depleted.
 var O2_DEPRIVATION_DRAIN: float = 6.0
 
+## Health drained per second when suitless outdoors with no oxygen or a poisonous atmosphere.
+var HOSTILE_ATMOSPHERE_DRAIN: float = 8.0
+
 var _o2_dark_alpha: float = 0.0
 var _o2_dark_rect:  ColorRect = null
 
@@ -237,48 +253,71 @@ func _build_o2_dark_overlay() -> void:
 
 func _process(delta: float) -> void:
 	Global.play_time_seconds += delta * Global.time_scale
+	# Suit/atmosphere hazard checks require the player to actually be in
+	# control — world.gd's _enter_landing_selection() sets context to SURFACE
+	# and disables physics/input processing well before the EVA suit gets
+	# activated (that only happens once a landing spot is confirmed), so
+	# without this guard the player takes silent "suitless outdoors" damage
+	# for however long they spend picking a landing site.
+	if not is_physics_processing():
+		return
 	var suit := player_composition.eva_suit
+	var suitless_outdoors := actions.context == ActionComponent.Context.SURFACE and not suit.active
 	if suit.active and suit.oxygen <= 0.0:
 		vitals.take_damage(O2_DEPRIVATION_DRAIN * delta * Global.time_scale)
 		_o2_dark_alpha = minf(0.92, _o2_dark_alpha + delta * 0.06)
+	elif suitless_outdoors and not Global.atmosphere_is_safe_to_breathe():
+		vitals.take_damage(HOSTILE_ATMOSPHERE_DRAIN * delta * Global.time_scale)
+		_o2_dark_alpha = minf(0.92, _o2_dark_alpha + delta * 0.06)
 	else:
 		_o2_dark_alpha = maxf(0.0,  _o2_dark_alpha - delta * 0.8)
+	if suitless_outdoors and Global.atmosphere_is_safe_to_breathe():
+		vitals.begin_unprotected_breathing()
+	else:
+		vitals.end_unprotected_breathing()
 	if _o2_dark_rect != null:
 		_o2_dark_rect.color.a = _o2_dark_alpha
 
 
 func _physics_process(delta: float) -> void:
-	if Input.is_action_pressed("ui_left"):
-		movement.x = -1
-		player_composition.scale.x = -1
-	elif  Input.is_action_pressed("ui_right"):
-		movement.x = 1
-		player_composition.scale.x = 1
-	else:
-		movement.x = 0
-	if Input.is_action_pressed("ui_up"):
-		movement.y = -1
-	elif  Input.is_action_pressed("ui_down"):
-		movement.y = 1
-	else:
-		movement.y = 0
-	# Sprint: hold Shift to run faster while instant stamina lasts.
-	if Input.is_action_pressed("ui_run") and movement != Vector2.ZERO:
-		vitals.begin_sprint()
-	else:
+	if _movement_locked:
+		movement = Vector2.ZERO
 		vitals.end_sprint()
+		velocity = velocity.lerp(Vector2.ZERO, FRICTION * delta)
+		move_and_slide()
+	else:
+		if Input.is_action_pressed("ui_left"):
+			movement.x = -1
+			player_composition.scale.x = -1
+		elif  Input.is_action_pressed("ui_right"):
+			movement.x = 1
+			player_composition.scale.x = 1
+		else:
+			movement.x = 0
+		if Input.is_action_pressed("ui_up"):
+			movement.y = -1
+		elif  Input.is_action_pressed("ui_down"):
+			movement.y = 1
+		else:
+			movement.y = 0
+		# Sprint: hold Shift to run faster while instant stamina lasts.
+		if Input.is_action_pressed("ui_run") and movement != Vector2.ZERO:
+			vitals.begin_sprint()
+		else:
+			vitals.end_sprint()
 
-	var target_vel = movement.normalized() \
-		* speed \
-		* move_modifiers.get_modifier(global_position) \
-		* vitals.get_sprint_modifier()
-	var blend := ACCELERATION if movement != Vector2.ZERO else FRICTION
-	velocity = velocity.lerp(target_vel, blend * delta)
-	move_and_slide()
+		var target_vel = movement.normalized() \
+			* speed \
+			* move_modifiers.get_modifier(global_position) \
+			* vitals.get_sprint_modifier()
+		var blend := ACCELERATION if movement != Vector2.ZERO else FRICTION
+		velocity = velocity.lerp(target_vel, blend * delta)
+		move_and_slide()
 
-	var _panel_open: bool = parent_interaction != null \
-		and parent_interaction.has_method("is_panel_open") \
-		and parent_interaction.call("is_panel_open")
+	var _panel_open: bool = _hud_panel.visible \
+		or (parent_interaction != null \
+			and parent_interaction.has_method("is_panel_open") \
+			and parent_interaction.call("is_panel_open"))
 	if not _panel_open:
 		if Input.is_action_just_released("ui_zoom_in"):
 			zoom = camera_2d.zoom.x + 1.0
@@ -801,7 +840,7 @@ class _HandSlot extends Control:
 				if e.get("name", "") == item.get("name", ""):
 					db_entry = e
 					break
-		_icon_rect.texture = Global.get_item_texture(db_entry) if db_entry != null else null
+		_icon_rect.texture = Global.get_item_texture(db_entry if db_entry != null else item)
 		var label = item.get("name", "?")
 		_name_lbl.text = label if label.length() <= 8 else label.substr(0, 7) + "…"
 		_refresh_context_tint()
@@ -842,6 +881,21 @@ class _HandSlot extends Control:
 				_last_ctx = ctx
 				_refresh_context_tint()
 
+	func _gui_input(event: InputEvent) -> void:
+		# Double-click to unequip — dragging back out has nowhere valid to
+		# land (the inventory panel isn't a drop target for "hand"-sourced
+		# drags), so this is the only way to clear a slot short of using up
+		# the item entirely. Doesn't touch inventory: equipping never removed
+		# the item from it, so clearing the reference is all that's needed.
+		if event is InputEventMouseButton \
+				and event.button_index == MOUSE_BUTTON_LEFT \
+				and event.double_click \
+				and event.pressed \
+				and not _item_data.is_empty() \
+				and _on_equip.is_valid():
+			_on_equip.call(_slot_idx, {})
+			accept_event()
+
 	func _get_drag_data(_at_pos: Vector2) -> Variant:
 		if _item_data.is_empty():
 			return null
@@ -862,7 +916,7 @@ class _HandSlot extends Control:
 		var inner := HBoxContainer.new()
 		inner.add_theme_constant_override("separation", 5)
 		preview.add_child(inner)
-		var tex := Global.get_item_texture(db_entry) if db_entry != null else null
+		var tex := Global.get_item_texture(db_entry if db_entry != null else _item_data)
 		if tex != null:
 			var picon := TextureRect.new()
 			picon.texture             = tex
@@ -878,9 +932,14 @@ class _HandSlot extends Control:
 		return {"item": _item_data.duplicate(), "source": "hand", "hand_idx": _slot_idx}
 
 	func _can_drop_data(_at_pos: Vector2, data: Variant) -> bool:
+		# EQUIPMENT and RESOURCES are both hand-usable (e.g. a Hoe vs. a crop
+		# saved into seeds — see spacecraft_base.gd's action handlers).
+		# Double-click-equip in the inventory panel never had this
+		# restriction; drag now matches that instead of being stricter.
+		var category: String = data.get("item", {}).get("category", "")
 		return (data is Dictionary
 			and data.get("source", "") == "player"
-			and data.get("item", {}).get("category", "") == "EQUIPMENT")
+			and category in ["EQUIPMENT", "RESOURCES"])
 
 	func _drop_data(_at_pos: Vector2, data: Variant) -> void:
 		if _on_equip.is_valid():

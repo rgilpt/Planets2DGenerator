@@ -1,0 +1,25 @@
+{
+	"name": "Standard Ship Storage",
+	"description": "Default cargo hold contents for a new game — permanent spacecraft storage, distinct from the shuttle manifest (standard_shuttle_manifest.json) used for away missions. Same item schema: name, category (EQUIPMENT|RESOURCES|PERSONNEL), quantity, unit, weight (cargo units per item), slot_size ([cols,rows] — EQUIPMENT only), id (optional — resolves the items.json database entry when the name doesn't already match), container_type/stackable (RESOURCES only).",
+	"items": [
+		{ "name": "Geological Scanner",   "category": "EQUIPMENT", "quantity": 5,   "unit": "units", "weight": 10, "slot_size": [1, 1] },
+		{ "name": "Sculpting Tools",      "category": "EQUIPMENT", "quantity": 2,   "unit": "units", "weight":  4, "slot_size": [1, 1], "id": "sculpting_tools" },
+		{ "name": "EVA Suit",             "category": "EQUIPMENT", "quantity": 8,   "unit": "units", "weight": 12, "slot_size": [1, 2] },
+		{ "name": "Repair Kit",           "category": "EQUIPMENT", "quantity": 10,  "unit": "units", "weight": 5,  "slot_size": [1, 1] },
+		{ "name": "Hoe",                  "category": "EQUIPMENT", "quantity": 2,   "unit": "units", "weight": 8,  "slot_size": [1, 1] },
+		{ "name": "Seeds Container",                  "category": "EQUIPMENT", "quantity": 10,   "unit": "units", "weight": 8,  "slot_size": [1, 1], "id": "seeds_container" },
+		{ "name": "Atmospheric Sampler",  "category": "EQUIPMENT", "quantity": 3,   "unit": "units", "weight": 8,  "slot_size": [1, 1] },
+		{ "name": "Portable Miner",       "category": "EQUIPMENT", "quantity": 1,   "unit": "units", "weight": 50, "slot_size": [3, 3], "id": "portable_miner" },
+		{ "name": "Large Batteries",      "category": "EQUIPMENT", "quantity": 4,   "unit": "units", "weight": 40, "slot_size": [1, 2], "id": "large_batteries" },
+		{ "name": "Portable Solar Panel", "category": "EQUIPMENT", "quantity": 10,  "unit": "units", "weight": 14, "slot_size": [2, 1], "id": "portable_solar_panel" },
+
+		{ "name": "Xenon Propellant",     "category": "RESOURCES", "quantity": 500, "unit": "L",     "weight": 1,  "container_type": "liquid", "stackable": false },
+		{ "name": "Water",                "category": "RESOURCES", "quantity": 300, "unit": "L",     "weight": 1,  "container_type": "liquid", "stackable": false },
+		{ "name": "Oxygen Tanks",         "category": "RESOURCES", "quantity": 200, "unit": "L",     "weight": 1,  "container_type": "gas",    "stackable": false },
+		{ "name": "Food Rations",         "category": "RESOURCES", "quantity": 96,  "unit": "packs", "weight": 2,  "container_type": "solid",  "stackable": true },
+
+		{ "name": "Iron",                 "category": "RESOURCES", "quantity": 10,  "unit": "kg",    "weight": 3,  "container_type": "solid",  "stackable": true, "id": "iron" },
+		{ "name": "Copper",               "category": "RESOURCES", "quantity": 10,  "unit": "kg",    "weight": 3,  "container_type": "solid",  "stackable": true, "id": "copper" },
+		{ "name": "Silicon",              "category": "RESOURCES", "quantity": 8,   "unit": "kg",    "weight": 1,  "container_type": "solid",  "stackable": true, "id": "silicon" }
+	]
+}

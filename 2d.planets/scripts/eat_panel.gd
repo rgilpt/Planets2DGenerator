@@ -13,13 +13,11 @@ signal eat_finished
 const EAT_DURATION   := 3.0   # real-time seconds
 const DRINK_DURATION := 2.0   # real-time seconds — shorter social break
 
-const COLOR_CYAN   := Color(0.20, 0.90, 0.90, 1.0)
-const COLOR_DIM    := Color(0.30, 0.35, 0.40, 1.0)
+# Shared semantic colors and card chrome live in UITheme (scripts/ui_theme.gd)
+# — use UITheme.COLOR_*. These three are meal-specific accents and stay local.
 const COLOR_FOOD   := Color(0.88, 0.58, 0.20, 1.0)
 const COLOR_MOOD   := Color(0.40, 0.80, 0.55, 1.0)
 const COLOR_DRINK  := Color(0.15, 0.85, 0.90, 1.0)
-const COLOR_WARN   := Color(1.00, 0.70, 0.20, 1.0)
-const COLOR_DANGER := Color(1.00, 0.30, 0.25, 1.0)
 
 ## Amount of food restored by a standard meal.
 const BASE_FOOD_RESTORE := 40.0
@@ -165,27 +163,15 @@ func _build_ui() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
-	var bd := ColorRect.new()
-	bd.color = Color(0.0, 0.02, 0.04, 0.82)
-	bd.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bd.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(bd)
+	add_child(UITheme.make_backdrop())
 
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(center)
 
-	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(340, 240)
-	var accent  := COLOR_DRINK if _is_drink else COLOR_FOOD
-
-	var sty := StyleBoxFlat.new()
-	sty.bg_color     = Color(0.05, 0.06, 0.08, 0.97)
-	sty.border_color = Color(accent, 0.45)
-	sty.set_border_width_all(1)
-	sty.set_corner_radius_all(6)
-	card.add_theme_stylebox_override("panel", sty)
+	var accent := COLOR_DRINK if _is_drink else COLOR_FOOD
+	var card := UITheme.make_card(Vector2(340, 240), accent)
 	center.add_child(card)
 
 	var vbox := VBoxContainer.new()
@@ -206,14 +192,14 @@ func _build_ui() -> void:
 	title.text = "HAVING A DRINK" if _is_drink else "EATING"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", Global.fs(13))
-	title.add_theme_color_override("font_color", COLOR_CYAN)
+	title.add_theme_color_override("font_color", UITheme.COLOR_CYAN)
 	vbox.add_child(title)
 
 	var subtitle := Label.new()
 	subtitle.text = _label
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	subtitle.add_theme_font_size_override("font_size", Global.fs(8))
-	subtitle.add_theme_color_override("font_color", COLOR_DIM)
+	subtitle.add_theme_color_override("font_color", UITheme.COLOR_DIM)
 	vbox.add_child(subtitle)
 
 	# Duration progress
@@ -247,7 +233,7 @@ func _build_ui() -> void:
 	_status_lbl.text = "Cannot interrupt." if _is_drink else "Cannot interrupt meal."
 	_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_status_lbl.add_theme_font_size_override("font_size", Global.fs(8))
-	_status_lbl.add_theme_color_override("font_color", COLOR_WARN)
+	_status_lbl.add_theme_color_override("font_color", UITheme.COLOR_WARN)
 	vbox.add_child(_status_lbl)
 
 

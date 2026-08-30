@@ -62,6 +62,10 @@ var vitals: VitalsComponent
 ## Social interaction handler — mood changes from crew conversations.
 var social: SocialComponent
 
+## True once this NPC has died (health hit 0) — guards against re-handling
+## the same death if stat_depleted fires again before queue_free() lands.
+var is_dead: bool = false
+
 
 func _ready() -> void:
 	add_to_group("crew_npc")
@@ -89,6 +93,7 @@ func _ready() -> void:
 	vitals = VitalsComponent.new()
 	vitals.name = "VitalsComponent"
 	add_child(vitals)
+	vitals.stat_depleted.connect(_on_stat_depleted)
 
 	social = SocialComponent.new()
 	social.name = "SocialComponent"
@@ -129,6 +134,26 @@ func _restore_from_save() -> void:
 		vitals.food          = float(v.get("food",          100.0))
 		vitals.mood          = float(v.get("mood",          100.0))
 		vitals.daily_stamina = float(v.get("daily_stamina", 100.0))
+
+
+## Fires when any vitals stat hits 0 — only "health" means death.
+## Stops this NPC and hands off to SpacecraftBase.on_npc_died() for cleanup
+## (removing it from crew_npcs/team/repair assignments, showing the red
+## alert, and freeing the body), same as how player.gd owns its own death.
+func _on_stat_depleted(stat_name: String) -> void:
+	if stat_name != "health" or is_dead:
+		return
+	is_dead = true
+	set_physics_process(false)
+	set_process_input(false)
+	if ai != null:
+		ai.set_physics_process(false)
+		ai.set_process(false)
+	var base: Node = ai.spaceship_base if ai != null else get_parent()
+	if base != null and base.has_method("on_npc_died"):
+		base.on_npc_died(self)
+	else:
+		queue_free()
 
 
 func _process(_delta: float) -> void:

@@ -16,15 +16,16 @@ func _draw() -> void:
 
 	for room_id: String in Global.room_damage:
 		var hp: float = Global.room_damage.get(room_id, 0.0)
-		if hp <= 0.0:
-			continue
+		var pct: int = int(hp * 100)
+		if pct <= 0:
+			continue  # rounds to 0% — treat as fully repaired, don't draw a stuck label
 		var pos: Vector2 = room_centers.get(room_id, Vector2.ZERO)
 		if pos == Vector2.ZERO:
 			continue
 		var r := 3.5 + hp * 2.5
 		var repairing: bool = (repair_tasks.has(room_id) and is_instance_valid(repair_tasks.get(room_id))) \
 			or player_room == room_id
-		var pct_text := "%d%%" % int(hp * 100)
+		var pct_text := "%d%%" % pct
 		var label_col := Color(0.25, 1.00, 0.45, 0.95) if repairing \
 			else Color(1.0, 0.55, 0.15, 0.90)
 		draw_string(font, pos + Vector2(-20.0, -r - 5.0),

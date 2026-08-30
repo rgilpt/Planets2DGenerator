@@ -1,0 +1,82 @@
+{
+	"_readme": "Smelter recipes — refines raw ore/minerals (carried inventory) into the refined items in data/items.json. Fields: id (recipe key), item_id (items.json id to produce), tech_required (tech_tree.json id, or \"\" for no gate), materials (array of {item: items.json id, qty}), smelt_time (base seconds at 1x time scale, scaled down by engineering skill same as the 3D Printer), xp ({skill: amount} awarded on completion). Materials are consumed from the player's own carried inventory. Some outputs list two recipes (e.g. iron from Iron Ore OR Magnetite) so a rock that was previously flavor-only gets a use.",
+
+	"recipes": [
+		{ "id": "smelt_iron_from_ore", "item_id": "iron", "tech_required": "",
+		  "materials": [ { "item": "iron_ore", "qty": 2 } ],
+		  "smelt_time": 20.0, "xp": { "engineering": 4 } },
+		{ "id": "smelt_iron_from_magnetite", "item_id": "iron", "tech_required": "",
+		  "materials": [ { "item": "magnetite", "qty": 2 } ],
+		  "smelt_time": 22.0, "xp": { "engineering": 4 } },
+
+		{ "id": "smelt_copper_from_ore", "item_id": "copper", "tech_required": "",
+		  "materials": [ { "item": "copper_ore", "qty": 2 } ],
+		  "smelt_time": 20.0, "xp": { "engineering": 4 } },
+		{ "id": "smelt_copper_from_malachite", "item_id": "copper", "tech_required": "",
+		  "materials": [ { "item": "malachite", "qty": 2 } ],
+		  "smelt_time": 22.0, "xp": { "engineering": 4 } },
+
+		{ "id": "smelt_silicon_from_sand", "item_id": "silicon", "tech_required": "",
+		  "materials": [ { "item": "silica_sand", "qty": 2 } ],
+		  "smelt_time": 18.0, "xp": { "engineering": 3 } },
+		{ "id": "smelt_silicon_from_quartz", "item_id": "silicon", "tech_required": "",
+		  "materials": [ { "item": "quartz_rock", "qty": 2 } ],
+		  "smelt_time": 20.0, "xp": { "engineering": 3 } },
+
+		{ "id": "smelt_titanium", "item_id": "titanium", "tech_required": "",
+		  "materials": [ { "item": "titanium_ore", "qty": 2 } ],
+		  "smelt_time": 30.0, "xp": { "engineering": 6 } },
+
+		{ "id": "smelt_aluminium", "item_id": "aluminium", "tech_required": "",
+		  "materials": [ { "item": "aluminium_ore", "qty": 2 } ],
+		  "smelt_time": 25.0, "xp": { "engineering": 5 } },
+
+		{ "id": "smelt_lithium", "item_id": "lithium", "tech_required": "",
+		  "materials": [ { "item": "lithium_ore", "qty": 2 } ],
+		  "smelt_time": 35.0, "xp": { "engineering": 6 } },
+
+		{ "id": "smelt_cobalt", "item_id": "cobalt", "tech_required": "",
+		  "materials": [ { "item": "cobalt_ore", "qty": 2 } ],
+		  "smelt_time": 35.0, "xp": { "engineering": 6 } },
+
+		{ "id": "smelt_tungsten", "item_id": "tungsten", "tech_required": "",
+		  "materials": [ { "item": "tungsten_ore", "qty": 2 } ],
+		  "smelt_time": 45.0, "xp": { "engineering": 8 } },
+
+		{ "id": "smelt_lead", "item_id": "lead", "tech_required": "",
+		  "materials": [ { "item": "galena", "qty": 2 } ],
+		  "smelt_time": 25.0, "xp": { "engineering": 5 } },
+
+		{ "id": "smelt_metal_ingot", "item_id": "metal_ingot", "tech_required": "",
+		  "materials": [ { "item": "metal_ore", "qty": 2 } ],
+		  "smelt_time": 20.0, "xp": { "engineering": 4 } },
+
+		{ "id": "smelt_rare_earth_concentrate", "item_id": "rare_earth_concentrate", "tech_required": "advanced_mineralogy",
+		  "materials": [ { "item": "rare_metals_ore", "qty": 2 } ],
+		  "smelt_time": 60.0, "xp": { "engineering": 9, "science": 5 } },
+
+		{ "id": "smelt_beryllium", "item_id": "beryllium", "tech_required": "advanced_mineralogy",
+		  "materials": [ { "item": "beryllium_ore", "qty": 2 } ],
+		  "smelt_time": 65.0, "xp": { "engineering": 9, "science": 5 } },
+
+		{ "id": "smelt_platinum", "item_id": "platinum", "tech_required": "",
+		  "materials": [ { "item": "platinum_ore", "qty": 2 } ],
+		  "smelt_time": 60.0, "xp": { "engineering": 9, "science": 4 } },
+
+		{ "id": "smelt_thorium", "item_id": "thorium", "tech_required": "",
+		  "materials": [ { "item": "thorium_ore", "qty": 2 } ],
+		  "smelt_time": 60.0, "xp": { "engineering": 9, "science": 4 } },
+
+		{ "id": "smelt_iridium", "item_id": "iridium", "tech_required": "advanced_mineralogy",
+		  "materials": [ { "item": "iridium_ore", "qty": 2 } ],
+		  "smelt_time": 75.0, "xp": { "engineering": 11, "science": 6 } },
+
+		{ "id": "smelt_enriched_uranium", "item_id": "enriched_uranium", "tech_required": "",
+		  "materials": [ { "item": "uranium_ore", "qty": 2 } ],
+		  "smelt_time": 80.0, "xp": { "engineering": 10, "science": 8 } },
+
+		{ "id": "smelt_refined_plutonium", "item_id": "refined_plutonium", "tech_required": "advanced_mineralogy",
+		  "materials": [ { "item": "plutonium_ore", "qty": 2 } ],
+		  "smelt_time": 90.0, "xp": { "engineering": 14, "science": 10 } }
+	]
+}

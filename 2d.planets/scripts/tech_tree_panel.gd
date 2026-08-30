@@ -7,17 +7,12 @@ extends Control
 
 signal close_requested
 
-# ── Palette ───────────────────────────────────────────────────────────────────
-
-const COLOR_BG          := Color(0.06, 0.08, 0.11, 0.97)
-const COLOR_CYAN        := Color(0.20, 0.90, 0.90, 1.00)
-const COLOR_KEY         := Color(0.55, 0.65, 0.60, 1.00)
-const COLOR_LIGHT       := Color(0.88, 0.88, 0.88, 1.00)
+# Shared semantic colors and card chrome live in UITheme (scripts/ui_theme.gd)
+# — use UITheme.COLOR_*. These four are tech-node-state-specific and stay local.
 const COLOR_LOCKED      := Color(0.32, 0.32, 0.35, 1.00)
 const COLOR_AVAILABLE   := Color(0.82, 0.86, 0.90, 1.00)
 const COLOR_IN_PROGRESS := Color(1.00, 0.85, 0.20, 1.00)
 const COLOR_COMPLETE    := Color(0.25, 1.00, 0.45, 1.00)
-const COLOR_DANGER      := Color(1.00, 0.40, 0.20, 1.00)
 
 const CATEGORY_COLORS := {
 	"planetary_science":  Color(0.85, 0.58, 0.25),
@@ -56,11 +51,8 @@ func refresh() -> void:
 func _build_ui() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
-	# Dim backdrop — clicking outside does nothing (panel is modal)
-	var bd := ColorRect.new()
-	bd.color = Color(0.0, 0.0, 0.0, 0.62)
-	bd.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(bd)
+	# Dim backdrop + card chrome shared with every other overlay — see UITheme.
+	add_child(UITheme.make_backdrop())
 
 	# Centre wrapper
 	var wrap := CenterContainer.new()
@@ -68,14 +60,7 @@ func _build_ui() -> void:
 	add_child(wrap)
 
 	# Main card
-	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(1020, 610)
-	var sbox := StyleBoxFlat.new()
-	sbox.bg_color = COLOR_BG
-	sbox.set_border_width_all(1)
-	sbox.border_color = Color(COLOR_CYAN, 0.35)
-	sbox.set_corner_radius_all(5)
-	card.add_theme_stylebox_override("panel", sbox)
+	var card := UITheme.make_card(Vector2(1020, 610))
 	wrap.add_child(card)
 
 	var margin := MarginContainer.new()
@@ -95,7 +80,7 @@ func _build_ui() -> void:
 
 	var title_lbl := Label.new()
 	title_lbl.text = "RESEARCH  —  TECH TREE"
-	title_lbl.add_theme_color_override("font_color", COLOR_CYAN)
+	title_lbl.add_theme_color_override("font_color", UITheme.COLOR_CYAN)
 	title_lbl.add_theme_font_size_override("font_size", Global.fs(14))
 	title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hdr.add_child(title_lbl)
@@ -104,13 +89,13 @@ func _build_ui() -> void:
 	close_btn.text = "  X  "
 	close_btn.flat = true
 	close_btn.add_theme_color_override("font_color",       Color(0.55, 0.55, 0.55))
-	close_btn.add_theme_color_override("font_hover_color", COLOR_LIGHT)
+	close_btn.add_theme_color_override("font_hover_color", UITheme.COLOR_LIGHT)
 	close_btn.add_theme_font_size_override("font_size", Global.fs(18))
 	close_btn.pressed.connect(func(): emit_signal("close_requested"))
 	hdr.add_child(close_btn)
 
 	var sep_line := ColorRect.new()
-	sep_line.color = Color(COLOR_CYAN, 0.18)
+	sep_line.color = Color(UITheme.COLOR_CYAN, 0.18)
 	sep_line.custom_minimum_size = Vector2(0, 1)
 	vbox.add_child(sep_line)
 
@@ -169,7 +154,7 @@ func _build_ui() -> void:
 
 	# Divider
 	var div := ColorRect.new()
-	div.color = Color(COLOR_CYAN, 0.12)
+	div.color = Color(UITheme.COLOR_CYAN, 0.12)
 	div.custom_minimum_size = Vector2(1, 0)
 	body.add_child(div)
 
@@ -196,7 +181,7 @@ func _show_tier(tier: int) -> void:
 	for i in _tier_btns.size():
 		var btn: Button = _tier_btns[i]
 		if i + 1 == tier:
-			btn.add_theme_color_override("font_color", COLOR_CYAN)
+			btn.add_theme_color_override("font_color", UITheme.COLOR_CYAN)
 		else:
 			btn.remove_theme_color_override("font_color")
 
@@ -429,7 +414,7 @@ func _show_detail(tech: Dictionary) -> void:
 		Color(0.60, 0.65, 0.63))
 
 	if sig_cost > 0.0:
-		_add_item("⚠ PROFILE SIGNATURE  +%.0f%%" % (sig_cost * 100.0), COLOR_DANGER)
+		_add_item("⚠ PROFILE SIGNATURE  +%.0f%%" % (sig_cost * 100.0), UITheme.COLOR_DANGER)
 
 	# Effects
 	var effects: Array = tech.get("effects", [])
@@ -477,7 +462,7 @@ func _show_detail(tech: Dictionary) -> void:
 
 func _add_div() -> void:
 	var cr := ColorRect.new()
-	cr.color = Color(COLOR_CYAN, 0.12)
+	cr.color = Color(UITheme.COLOR_CYAN, 0.12)
 	cr.custom_minimum_size = Vector2(0, 1)
 	_detail_root.add_child(cr)
 

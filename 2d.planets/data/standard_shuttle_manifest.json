@@ -37,6 +37,15 @@
 			"slot_size": [1, 1]
 		},
 		{
+			"name": "Geological Pickaxe",
+			"category": "EQUIPMENT",
+			"id": "geological_pickaxe",
+			"quantity": 2,
+			"unit": "units",
+			"weight": 5,
+			"slot_size": [1, 1]
+		},
+		{
 			"name": "Personal Oxygen Tank",
 			"category": "EQUIPMENT",
 			"id": "personal_oxygen_tank",

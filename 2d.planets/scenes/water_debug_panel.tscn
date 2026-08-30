@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://dq8bjv0p5ta6u"]
+
+[ext_resource type="Script" path="res://scripts/water_debug_panel.gd" id="1_water_debug"]
+
+[node name="WaterDebugPanel" type="CanvasLayer"]
+script = ExtResource("1_water_debug")
